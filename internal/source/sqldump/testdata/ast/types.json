@@ -1,0 +1,3368 @@
+{
+  "array_bad_bound": {
+    "sql": "create table t (c int[x])",
+    "error": "syntax error at or near \"x\""
+  },
+  "array_bounds": {
+    "sql": "create table t (c int[3][])",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "arrayBounds": [
+                        {
+                          "Integer": {
+                            "ival": 3
+                          }
+                        },
+                        {
+                          "Integer": {
+                            "ival": -1
+                          }
+                        }
+                      ],
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "array_kw": {
+    "sql": "create table t (c int array)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "arrayBounds": [
+                        {
+                          "Integer": {
+                            "ival": -1
+                          }
+                        }
+                      ],
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "array_kw_bad": {
+    "sql": "create table t (c int array[])",
+    "error": "syntax error at or near \"]\""
+  },
+  "array_kw_bound": {
+    "sql": "create table t (c integer array[4])",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "arrayBounds": [
+                        {
+                          "Integer": {
+                            "ival": 4
+                          }
+                        }
+                      ],
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "bigint": {
+    "sql": "create table t (c bigint)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int8"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "bit": {
+    "sql": "create table t (c bit)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "bit"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": -1
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "bit8": {
+    "sql": "create table t (c bit(8))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "bit"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 8
+                            },
+                            "location": 22
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "boolean": {
+    "sql": "create table t (c boolean)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "bool"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "char": {
+    "sql": "create table t (c char)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "bpchar"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": -1
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "char10": {
+    "sql": "create table t (c char(10))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "bpchar"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 10
+                            },
+                            "location": 23
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "char_varying": {
+    "sql": "create table t (c char varying)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varchar"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "character_varying": {
+    "sql": "create table t (c character varying(20))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varchar"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 20
+                            },
+                            "location": 36
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "col_name_keyword": {
+    "sql": "create table t (c position)",
+    "error": "syntax error at or near \"position\""
+  },
+  "dec": {
+    "sql": "create table t (c dec)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "numeric"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "decimal": {
+    "sql": "create table t (c decimal(10,2))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "numeric"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 10
+                            },
+                            "location": 26
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 2
+                            },
+                            "location": 29
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "double": {
+    "sql": "create table t (c double precision)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "float8"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "double_generic": {
+    "sql": "create table t (c double)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "double"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "float": {
+    "sql": "create table t (c float)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "float8"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "float0": {
+    "sql": "create table t (c float(0))",
+    "error": "precision for type float must be at least 1 bit"
+  },
+  "float24": {
+    "sql": "create table t (c float(24))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "float4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "float25": {
+    "sql": "create table t (c float(25))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "float8"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "float54": {
+    "sql": "create table t (c float(54))",
+    "error": "precision for type float must be less than 54 bits"
+  },
+  "generic_mods": {
+    "sql": "create table t (c foo(a, 1, 'x', 1.5))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "foo"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "a"
+                                }
+                              }
+                            ],
+                            "location": 22
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 25
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "sval": {
+                              "sval": "x"
+                            },
+                            "location": 28
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "fval": {
+                              "fval": "1.5"
+                            },
+                            "location": 33
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "geometry": {
+    "sql": "create table t (c geometry(Point, 4326))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "geometry"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "point"
+                                }
+                              }
+                            ],
+                            "location": 27
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 4326
+                            },
+                            "location": 34
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "int": {
+    "sql": "create table t (c int)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "integer": {
+    "sql": "create table t (c INTEGER)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval": {
+    "sql": "create table t (c interval)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_bad_range": {
+    "sql": "create table t (c interval year to day)",
+    "error": "syntax error at or near \"day\""
+  },
+  "interval_day": {
+    "sql": "create table t (c interval day)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 8
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_day_hour": {
+    "sql": "create table t (c interval day to hour)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1032
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_day_minute": {
+    "sql": "create table t (c interval day to minute)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 3080
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_day_second": {
+    "sql": "create table t (c interval day to second(4))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 7176
+                            },
+                            "location": 27
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 4
+                            },
+                            "location": 41
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_hour": {
+    "sql": "create table t (c interval hour)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1024
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_hour_minute": {
+    "sql": "create table t (c interval hour to minute)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 3072
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_hour_second": {
+    "sql": "create table t (c interval hour to second)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 7168
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_minute": {
+    "sql": "create table t (c interval minute)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 2048
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_minute_second": {
+    "sql": "create table t (c interval minute to second(1))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 6144
+                            },
+                            "location": 27
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 44
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_month": {
+    "sql": "create table t (c interval month)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 2
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_prec": {
+    "sql": "create table t (c interval(3))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 32767
+                            },
+                            "location": -1
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 3
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_second": {
+    "sql": "create table t (c interval second)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 4096
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_second_prec": {
+    "sql": "create table t (c interval second(2))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 4096
+                            },
+                            "location": 27
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 2
+                            },
+                            "location": 34
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_year": {
+    "sql": "create table t (c interval year)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 4
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "interval_year_month": {
+    "sql": "create table t (c interval year to month)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "interval"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 6
+                            },
+                            "location": 27
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "json": {
+    "sql": "create table t (c json)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "json"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "jsonb": {
+    "sql": "create table t (c jsonb)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "jsonb"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "keyword_type": {
+    "sql": "create table t (c text)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "text"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "national_char": {
+    "sql": "create table t (c national character(3))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "bpchar"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 3
+                            },
+                            "location": 37
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "national_char_varying": {
+    "sql": "create table t (c national char varying(4))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varchar"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 4
+                            },
+                            "location": 40
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "nchar": {
+    "sql": "create table t (c nchar varying)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varchar"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "numeric": {
+    "sql": "create table t (c numeric(12))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "numeric"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 12
+                            },
+                            "location": 26
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "pg_catalog": {
+    "sql": "create table t (c pg_catalog.int4)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "qualified": {
+    "sql": "create table t (c public.my_type)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "public"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "my_type"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "qualified_three": {
+    "sql": "create table t (c db.public.my_type[])",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "db"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "public"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "my_type"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "arrayBounds": [
+                        {
+                          "Integer": {
+                            "ival": -1
+                          }
+                        }
+                      ],
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "quoted": {
+    "sql": "create table t (c \"char\")",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "char"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "quoted_qualified": {
+    "sql": "create table t (c \"My Schema\".\"My Type\"(3))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "My Schema"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "My Type"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 3
+                            },
+                            "location": 40
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "real": {
+    "sql": "create table t (c real)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "float4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "reserved": {
+    "sql": "create table t (c table)",
+    "error": "syntax error at or near \"table\""
+  },
+  "setof": {
+    "sql": "select 1::setof int[]",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "SelectStmt": {
+              "targetList": [
+                {
+                  "ResTarget": {
+                    "val": {
+                      "TypeCast": {
+                        "arg": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 7
+                          }
+                        },
+                        "typeName": {
+                          "names": [
+                            {
+                              "String": {
+                                "sval": "pg_catalog"
+                              }
+                            },
+                            {
+                              "String": {
+                                "sval": "int4"
+                              }
+                            }
+                          ],
+                          "setof": true,
+                          "typemod": -1,
+                          "arrayBounds": [
+                            {
+                              "Integer": {
+                                "ival": -1
+                              }
+                            }
+                          ],
+                          "location": 16
+                        },
+                        "location": 8
+                      }
+                    },
+                    "location": 7
+                  }
+                }
+              ],
+              "limitOption": "LIMIT_OPTION_DEFAULT",
+              "op": "SETOP_NONE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "setof_generic": {
+    "sql": "select 1::setof public.t array",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "SelectStmt": {
+              "targetList": [
+                {
+                  "ResTarget": {
+                    "val": {
+                      "TypeCast": {
+                        "arg": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 7
+                          }
+                        },
+                        "typeName": {
+                          "names": [
+                            {
+                              "String": {
+                                "sval": "public"
+                              }
+                            },
+                            {
+                              "String": {
+                                "sval": "t"
+                              }
+                            }
+                          ],
+                          "setof": true,
+                          "typemod": -1,
+                          "arrayBounds": [
+                            {
+                              "Integer": {
+                                "ival": -1
+                              }
+                            }
+                          ],
+                          "location": 16
+                        },
+                        "location": 8
+                      }
+                    },
+                    "location": 7
+                  }
+                }
+              ],
+              "limitOption": "LIMIT_OPTION_DEFAULT",
+              "op": "SETOP_NONE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "smallint": {
+    "sql": "create table t (c smallint)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int2"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "time": {
+    "sql": "create table t (c time)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "time"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "time_tz": {
+    "sql": "create table t (c time(3) with time zone)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "timetz"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 3
+                            },
+                            "location": 23
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "timestamp": {
+    "sql": "create table t (c timestamp without time zone)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "timestamp"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "timestamp_with_bad": {
+    "sql": "create table t (c timestamp with time)",
+    "error": "syntax error at or near \")\""
+  },
+  "timestamptz": {
+    "sql": "create table t (c timestamp(6) with time zone)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "timestamptz"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 6
+                            },
+                            "location": 28
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "trailing_dot": {
+    "sql": "create table t (c public.)",
+    "error": "syntax error at or near \")\""
+  },
+  "type_func_keyword": {
+    "sql": "create table t (c binary)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "binary"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "varbit": {
+    "sql": "create table t (c bit varying)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varbit"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "varbit8": {
+    "sql": "create table t (c bit varying(8))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varbit"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 8
+                            },
+                            "location": 30
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "varchar": {
+    "sql": "create table t (c varchar)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varchar"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "varchar_array": {
+    "sql": "create table t (c varchar(10)[])",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "varchar"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 10
+                            },
+                            "location": 26
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "arrayBounds": [
+                        {
+                          "Integer": {
+                            "ival": -1
+                          }
+                        }
+                      ],
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "varchar_ident": {
+    "sql": "create table t (c varchar(n))",
+    "error": "syntax error at or near \"n\""
+  }
+}
