@@ -21,7 +21,7 @@ func (g *gram) statement() (*pg_query.Node, error) {
 		return g.createStmt()
 	case g.is("alter"):
 		return g.alterStmt()
-	case g.is("comment") && g.isAt(1, "on"):
+	case g.is("comment"):
 		return g.commentStmt()
 	case g.is("set"):
 		return g.setStmt()
@@ -91,7 +91,13 @@ func (g *gram) skipStatement() (*pg_query.Node, error) {
 func (g *gram) createStmt() (*pg_query.Node, error) {
 	start := g.i
 	g.next() // CREATE
-	if g.acceptSeq("or", "replace") {
+	if t := g.peek(); t.kind == tQIdent || !createWords[t.str] {
+		return nil, g.syntaxError()
+	}
+	if g.accept("or") {
+		if err := g.expect("replace"); err != nil {
+			return nil, err
+		}
 		persistence, err := g.optTemp()
 		if err != nil {
 			return nil, err
@@ -115,9 +121,15 @@ func (g *gram) createStmt() (*pg_query.Node, error) {
 		return g.createMatView(persistence)
 	case persistence != "p" && !g.is("sequence"):
 		return nil, g.syntaxError()
+	case g.is("foreign") && !g.isAt(1, "table") && !g.isAt(1, "data"):
+		g.next()
+		return nil, g.syntaxError()
 	case g.is("foreign") && g.isAt(1, "table"):
 		return g.createForeignTable()
-	case g.is("index"), g.is("unique") && g.isAt(1, "index"):
+	case g.is("unique") && !g.isAt(1, "index"):
+		g.next()
+		return nil, g.syntaxError()
+	case g.is("index"), g.is("unique"):
 		return g.createIndex()
 	case g.is("type"):
 		if n, ok, err := g.createEnum(); ok || err != nil {
@@ -127,6 +139,19 @@ func (g *gram) createStmt() (*pg_query.Node, error) {
 	g.i = start
 	return g.skipStatement()
 }
+
+// createWords are the words that can follow CREATE.
+var createWords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(`access aggregate cast collation constraint conversion
+		database default domain event extension foreign function global group index language
+		local materialized operator or policy procedural procedure publication recursive role
+		rule schema sequence server statistics subscription table tablespace temp temporary
+		text transform trigger trusted type unique unlogged user view`) {
+		m[w] = true
+	}
+	return m
+}()
 
 // optTemp parses OptTemp and returns the relpersistence it gives: "t" for
 // a temporary relation, "u" for an unlogged one, "p" for neither.
@@ -152,15 +177,20 @@ func (g *gram) optTemp() (string, error) {
 // forms, which are ignored.
 func (g *gram) createEnum() (n *pg_query.Node, ok bool, err error) {
 	g.next() // TYPE
-	if !isColID(g.peek()) {
-		return nil, false, nil
-	}
 	names, err := g.anyName()
 	if err != nil {
 		return nil, true, err
 	}
-	if !g.acceptSeq("as", "enum") {
+	// The other forms: AS (attributes), AS RANGE, (definition) and a
+	// shell type without anything.
+	switch {
+	case g.is("as") && (g.isSelfNext("(") || g.isAt(1, "range")), g.isSelf("("), g.atEOF(), g.isSelf(";"):
 		return nil, false, nil
+	case !g.accept("as"):
+		return nil, true, g.syntaxError()
+	}
+	if err := g.expect("enum"); err != nil {
+		return nil, true, err
 	}
 	if err := g.expectSelf("("); err != nil {
 		return nil, true, err

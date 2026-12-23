@@ -1,6 +1,10 @@
 package sqldump
 
-import pg_query "pgdiagram/internal/pgast"
+import (
+	"strings"
+
+	pg_query "pgdiagram/internal/pgast"
+)
 
 // ALTER TABLE, ALTER FOREIGN TABLE, ALTER VIEW and ALTER MATERIALIZED VIEW
 // with the subcommands of alter_table_cmd. The other ALTER statements,
@@ -12,8 +16,12 @@ import pg_query "pgdiagram/internal/pgast"
 func (g *gram) alterStmt() (*pg_query.Node, error) {
 	start := g.i
 	g.next() // ALTER
+	t := g.peek()
 	at := &pg_query.AlterTableStmt{}
 	only := true // whether the name is a relation_expr, which allows ONLY
+	if _, err := g.phrase(words("table", "foreign table", "foreign data", "view", "materialized view")...); err != nil {
+		return nil, err
+	}
 	switch {
 	case g.accept("table"):
 		at.Objtype = pg_query.ObjectType_OBJECT_TABLE
@@ -23,6 +31,8 @@ func (g *gram) alterStmt() (*pg_query.Node, error) {
 		at.Objtype, only = pg_query.ObjectType_OBJECT_VIEW, false
 	case g.acceptSeq("materialized", "view"):
 		at.Objtype, only = pg_query.ObjectType_OBJECT_MATVIEW, false
+	case t.kind == tQIdent || !alterWords[t.str]:
+		return nil, g.syntaxError()
 	default:
 		g.i = start
 		return g.skipStatement()
@@ -31,7 +41,7 @@ func (g *gram) alterStmt() (*pg_query.Node, error) {
 		g.i = start
 		return g.skipStatement() // ALL IN TABLESPACE
 	}
-	at.MissingOk = g.acceptSeq("if", "exists")
+	at.MissingOk = g.ifExists()
 	var err error
 	if only {
 		at.Relation, err = g.relationExpr()
@@ -65,6 +75,18 @@ func (g *gram) alterStmt() (*pg_query.Node, error) {
 	}
 	return &pg_query.Node{Node: &pg_query.Node_AlterTableStmt{AlterTableStmt: at}}, nil
 }
+
+// alterWords are the words that can follow ALTER.
+var alterWords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(`aggregate collation conversion database default
+		domain event extension foreign function group index language large materialized
+		operator policy procedural procedure publication role routine rule schema sequence
+		server statistics subscription system table tablespace text trigger type user view`) {
+		m[w] = true
+	}
+	return m
+}()
 
 // partitionCmd parses partition_cmd: ATTACH PARTITION name bound, or DETACH
 // PARTITION name [CONCURRENTLY | FINALIZE].
@@ -136,8 +158,23 @@ var namedAlterCmds = []struct {
 	{[]string{"disable", "rule"}, pg_query.AlterTableType_AT_DisableRule},
 }
 
+// alterCmdPhrases start the alternatives of alter_table_cmd.
+var alterCmdPhrases = words("add", "alter", "alter constraint", "drop", "set access method",
+	"set without oids", "set without cluster", "set logged", "set unlogged", "set tablespace", "set (",
+	"reset (", "inherit", "no inherit", "no force row level security", "of", "not of", "owner to",
+	"replica identity", "options", "validate constraint", "cluster on", "enable trigger",
+	"enable always trigger", "enable replica trigger", "disable trigger", "enable rule",
+	"enable always rule", "enable replica rule", "disable rule", "enable row level security",
+	"disable row level security", "force row level security")
+
 // alterTableCmd parses one alter_table_cmd.
 func (g *gram) alterTableCmd() (*pg_query.AlterTableCmd, error) {
+	if i, err := g.phrase(alterCmdPhrases...); i < 0 || err != nil {
+		if err == nil {
+			err = g.syntaxError()
+		}
+		return nil, err
+	}
 	for _, c := range simpleAlterCmds {
 		if g.acceptSeq(c.words...) {
 			return newAlterCmd(c.typ), nil
@@ -232,8 +269,10 @@ func (g *gram) alterAdd() (*pg_query.AlterTableCmd, error) {
 	}
 	g.accept("column")
 	cmd := newAlterCmd(pg_query.AlterTableType_AT_AddColumn)
-	cmd.MissingOk = g.acceptSeq("if", "not", "exists")
 	var err error
+	if cmd.MissingOk, err = g.ifNotExists(); err != nil {
+		return nil, err
+	}
 	cmd.Def, err = g.columnDef()
 	return cmd, err
 }
@@ -247,7 +286,7 @@ func (g *gram) alterDrop() (*pg_query.AlterTableCmd, error) {
 	} else {
 		g.accept("column")
 	}
-	cmd.MissingOk = g.acceptSeq("if", "exists")
+	cmd.MissingOk = g.ifExists()
 	var err error
 	if cmd.Name, err = g.colID(); err != nil {
 		return nil, err
@@ -273,6 +312,12 @@ func (g *gram) alterColumn() (*pg_query.AlterTableCmd, error) {
 		}
 		cmd.Name = name
 	}
+	if i, err := g.phrase(alterColumnPhrases...); i < 0 || err != nil {
+		if err == nil {
+			err = g.syntaxError()
+		}
+		return nil, err
+	}
 	var err error
 	switch {
 	case g.acceptSeq("set", "default"):
@@ -287,7 +332,7 @@ func (g *gram) alterColumn() (*pg_query.AlterTableCmd, error) {
 		cmd.Def, err = g.parenExpr()
 	case g.acceptSeq("drop", "expression"):
 		cmd.Subtype = pg_query.AlterTableType_AT_DropExpression
-		cmd.MissingOk = g.acceptSeq("if", "exists")
+		cmd.MissingOk, err = g.ifExistsAfter()
 	case g.acceptSeq("set", "statistics"):
 		cmd.Subtype = pg_query.AlterTableType_AT_SetStatistics
 		if !g.accept("default") {
@@ -328,7 +373,7 @@ func (g *gram) alterColumn() (*pg_query.AlterTableCmd, error) {
 		cmd.Def = constraintNode(c)
 	case g.acceptSeq("drop", "identity"):
 		cmd.Subtype = pg_query.AlterTableType_AT_DropIdentity
-		cmd.MissingOk = g.acceptSeq("if", "exists")
+		cmd.MissingOk, err = g.ifExistsAfter()
 	case g.is("options"):
 		cmd.Subtype = pg_query.AlterTableType_AT_AlterColumnGenericOptions
 		var opts []*pg_query.Node
@@ -350,6 +395,13 @@ func (g *gram) alterColumn() (*pg_query.AlterTableCmd, error) {
 	}
 	return cmd, nil
 }
+
+// alterColumnPhrases start the alternatives of ALTER COLUMN.
+var alterColumnPhrases = words("set default", "drop default", "drop not null", "set not null",
+	"set expression as", "drop expression", "set statistics", "set storage", "set compression", "set (",
+	"reset (", "add generated", "drop identity", "options", "type", "set data type", "restart",
+	"set generated", "set increment", "set start", "set cache", "set cycle", "set no", "set maxvalue",
+	"set minvalue", "set restart")
 
 // alterColumnType parses [SET DATA] TYPE Typename [COLLATE name] [USING
 // expr] into the ColumnDef gram.y makes of it.
@@ -410,6 +462,9 @@ func (g *gram) alterIdentityOptions() ([]*pg_query.Node, error) {
 // replicaIdentity parses the rest of REPLICA IDENTITY {NOTHING | FULL |
 // DEFAULT | USING INDEX name}.
 func (g *gram) replicaIdentity() (*pg_query.AlterTableCmd, error) {
+	if _, err := g.phrase(words("nothing", "full", "default", "using index")...); err != nil {
+		return nil, err
+	}
 	ri := &pg_query.ReplicaIdentityStmt{}
 	switch {
 	case g.accept("nothing"):

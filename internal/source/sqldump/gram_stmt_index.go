@@ -14,8 +14,10 @@ func (g *gram) createIndex() (*pg_query.Node, error) {
 	g.next() // INDEX
 	is.Concurrent = g.accept("concurrently")
 	var err error
-	if g.acceptSeq("if", "not", "exists") {
-		is.IfNotExists = true
+	if is.IfNotExists, err = g.ifNotExists(); err != nil {
+		return nil, err
+	}
+	if is.IfNotExists {
 		if is.Idxname, err = g.colID(); err != nil {
 			return nil, err
 		}
@@ -139,6 +141,8 @@ func (g *gram) indexElem() (*pg_query.Node, error) {
 	case g.accept("desc"):
 		el.Ordering = pg_query.SortByDir_SORTBY_DESC
 	}
+	// NULLS before anything but FIRST or LAST is another token to
+	// PostgreSQL's lexer (NULLS_P, not NULLS_LA): the error is at NULLS.
 	switch {
 	case g.acceptSeq("nulls", "first"):
 		el.NullsOrdering = pg_query.SortByNulls_SORTBY_NULLS_FIRST
@@ -182,6 +186,9 @@ func (g *gram) createView(replace bool, persistence string) (*pg_query.Node, err
 		return nil, err
 	}
 	check := g.peek()
+	if _, err := g.phrase(words("with check option", "with cascaded check option", "with local check option")...); err != nil {
+		return nil, err
+	}
 	switch {
 	case g.acceptSeq("with", "check", "option"), g.acceptSeq("with", "cascaded", "check", "option"):
 		vs.WithCheckOption = pg_query.ViewCheckOption_CASCADED_CHECK_OPTION
@@ -231,7 +238,10 @@ func (g *gram) createMatView(persistence string) (*pg_query.Node, error) {
 	if err := g.expect("materialized", "view"); err != nil {
 		return nil, err
 	}
-	ifNotExists := g.acceptSeq("if", "not", "exists")
+	ifNotExists, err := g.ifNotExists()
+	if err != nil {
+		return nil, err
+	}
 	rel, err := g.qualifiedName()
 	if err != nil {
 		return nil, err

@@ -39,6 +39,9 @@ func (g *gram) tableConstraint() (*pg_query.Node, error) {
 // constraintElem parses ConstraintElem: CHECK, UNIQUE, PRIMARY KEY,
 // EXCLUDE or FOREIGN KEY with their attributes.
 func (g *gram) constraintElem() (*pg_query.Constraint, error) {
+	if _, err := g.phrase(words("check", "unique", "primary key", "exclude", "foreign key")...); err != nil {
+		return nil, err
+	}
 	start := g.peek()
 	c := &pg_query.Constraint{Location: loc(start)}
 	var err error
@@ -85,8 +88,11 @@ func (g *gram) constraintElem() (*pg_query.Constraint, error) {
 // INDEX name, or the columns with INCLUDE, WITH and USING INDEX
 // TABLESPACE; then the attributes.
 func (g *gram) keyConstraint(c *pg_query.Constraint, what string) error {
-	var err error
-	if g.acceptSeq("using", "index") {
+	ok, err := g.optPhrase("using index")
+	if err != nil {
+		return err
+	}
+	if ok {
 		if c.Indexname, err = g.colID(); err != nil {
 			return err
 		}
@@ -142,8 +148,13 @@ func (g *gram) exclusionConstraint(c *pg_query.Constraint) error {
 			return err
 		}
 		var op []*pg_query.Node
-		if g.is("operator") && g.isSelfNext("(") {
-			g.i += 2
+		// OPERATOR is also a name: operator.= is an operator in schema
+		// "operator".
+		if g.is("operator") && !g.isSelfNext(".") {
+			g.next()
+			if err := g.expectSelf("("); err != nil {
+				return err
+			}
 			if op, err = g.anyOperator(); err != nil {
 				return err
 			}
@@ -175,6 +186,9 @@ func (g *gram) exclusionConstraint(c *pg_query.Constraint) error {
 	return g.constraintAttributes(c, "EXCLUDE", nil, nil)
 }
 
+// casPhrases are the phrases of ConstraintAttributeElem.
+var casPhrases = words("not deferrable", "deferrable", "initially immediate", "initially deferred", "not valid", "no inherit")
+
 // constraintAttributes parses ConstraintAttributeSpec and applies it as
 // processCASbits does: notValid and noInherit are nil where the
 // constraint type does not allow those attributes; deferral is allowed
@@ -183,6 +197,12 @@ func (g *gram) constraintAttributes(c *pg_query.Constraint, what string, notVali
 	start := g.peek()
 	bits := 0
 	for {
+		if i, err := g.phrase(casPhrases...); i < 0 || err != nil {
+			if err != nil {
+				return err
+			}
+			break
+		}
 		t := g.peek()
 		var b int
 		switch {
@@ -246,7 +266,10 @@ var partitionStrategies = map[string]pg_query.PartitionStrategy{
 // partitionSpec parses PARTITION BY strategy ( part_elem, ... ).
 func (g *gram) partitionSpec() (*pg_query.PartitionSpec, error) {
 	start := g.peek()
-	g.i += 2 // PARTITION BY
+	g.next() // PARTITION
+	if err := g.expect("by"); err != nil {
+		return nil, err
+	}
 	st := g.peek()
 	name, err := g.colID()
 	if err != nil {
@@ -387,7 +410,8 @@ func (g *gram) hashBound(pb *pg_query.PartitionBoundSpec) error {
 	if err := g.expectSelf("("); err != nil {
 		return err
 	}
-	modulus, remainder := int64(-1), int64(-1)
+	// The whole list is parsed before it is checked, as in gram.y.
+	var names, values []token
 	for {
 		name := g.peek()
 		if !isNonReservedWord(name) {
@@ -399,6 +423,17 @@ func (g *gram) hashBound(pb *pg_query.PartitionBoundSpec) error {
 			return g.syntaxError()
 		}
 		g.next()
+		names, values = append(names, name), append(values, v)
+		if !g.acceptSelf(",") {
+			break
+		}
+	}
+	if err := g.expectSelf(")"); err != nil {
+		return err
+	}
+	modulus, remainder := int64(-1), int64(-1)
+	for k, name := range names {
+		v := values[k]
 		switch {
 		case name.str == "modulus" && modulus != -1:
 			return g.errorAt(name, "modulus for hash partition provided more than once")
@@ -411,12 +446,6 @@ func (g *gram) hashBound(pb *pg_query.PartitionBoundSpec) error {
 		default:
 			return g.errorAt(name, `unrecognized hash partition bound specification "`+name.str+`"`)
 		}
-		if !g.acceptSelf(",") {
-			break
-		}
-	}
-	if err := g.expectSelf(")"); err != nil {
-		return err
 	}
 	// PostgreSQL reports these two without a position.
 	switch {
