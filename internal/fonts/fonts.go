@@ -140,7 +140,11 @@ func parse(ttf []byte) (*parsed, error) {
 		glyph:   make(map[rune]truetype.Index),
 		kern:    make(map[[2]truetype.Index]float64),
 	}
-	face := truetype.NewFace(fnt, &truetype.Options{Size: p.upem, DPI: 72, Hinting: font.HintingNone})
+	// The face only reports the vertical metrics. At one pixel per font unit
+	// its glyph mask cache (512 entries by default) is gigabytes of address
+	// space, which the kernel sometimes had to zero: a second and 3.7 GB of
+	// memory per run. One entry is the least NewFace accepts.
+	face := truetype.NewFace(fnt, &truetype.Options{Size: p.upem, DPI: 72, Hinting: font.HintingNone, GlyphCacheEntries: 1})
 	m := face.Metrics()
 	p.metrics = Metrics{Ascent: p.units(m.Ascent), Descent: p.units(m.Descent)}
 	p.metrics.CapHeight, err = p.glyphTop('H')
