@@ -1,0 +1,44 @@
+{{define "page" -}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgdiagram">
+<title>{{.Title}}</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}</style>
+</head>
+<body>
+{{template "root" .}}
+</body>
+</html>
+{{end}}
+
+{{- define "root" -}}
+<div id="{{.ID}}" class="pgd-root pgd-{{.Mode}}{{if .NoJS}} pgd-nojs{{end}}"{{if .Inline}} tabindex="0" role="group" aria-label="{{.Title}}"{{end}}>
+<style>{{.CSS}}</style>
+<div class="pgd-canvas">{{.SVG}}</div>
+<div class="pgd-bar pgd-panel">
+  <span class="pgd-title">{{.Title}}</span>
+  <span class="pgd-search"><input class="pgd-q" type="search" placeholder="Find table  /" autocomplete="off" spellcheck="false" aria-label="Find table"><span class="pgd-count"></span></span>
+  <span class="pgd-zoom">
+    <button type="button" class="pgd-zout" title="Zoom out (−)" aria-label="Zoom out">−</button>
+    <span class="pgd-lvl">100%</span>
+    <button type="button" class="pgd-zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <button type="button" class="pgd-zfit" title="Fit to screen (0)">Fit</button>
+    <button type="button" class="pgd-z1" title="Actual size (1)">1:1</button>
+    <button type="button" class="pgd-fs" title="Full screen (f)" aria-label="Full screen" hidden>⛶</button>
+  </span>
+</div>
+<details class="pgd-legend pgd-panel">
+  <summary>Legend</summary>
+  <div class="pgd-items">{{.Legend}}</div>
+  <p class="pgd-hint">Drag to pan, <span class="pgd-wheel">{{if .Inline}}Ctrl + wheel{{else}}wheel{{end}}</span> to zoom. Hover a table or line to trace it, click to pin, Esc to clear.</p>
+</details>
+<div class="pgd-stats">{{.Stats}}</div>
+<div class="pgd-tip pgd-panel" role="tooltip" hidden></div>
+<div class="pgd-toast" aria-hidden="true">Ctrl + scroll to zoom</div>
+<script type="application/json" class="pgd-data">{{.Data}}</script>
+<script>{{.JS}}({{.ID}});</script>
+</div>
+{{- end}}

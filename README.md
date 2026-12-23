@@ -1,0 +1,149 @@
+# pgdiagram
+
+Draws an ER diagram of a PostgreSQL schema from one file: SVG, PNG, or a
+self-contained interactive HTML page.
+
+- **Input**: `pg_dump --schema-only` output, plain DDL, or a JSON export of a
+  live database's catalog (`pgdiagram query`). SQL is parsed by the real
+  PostgreSQL parser ([pg_query_go](https://github.com/pganalyze/pg_query_go)),
+  so anything PostgreSQL accepts parses the same way.
+- **Tables and views**: views and materialized views are drawn as dashed boxes
+  with dashed dependency edges to the relations they read; partitions fold
+  into their parent.
+- **Layout**: layered (Sugiyama-style) with crossing minimisation, height
+  balancing for hub tables, and orthogonal channel routing that keeps parallel
+  lines apart. Edges leave and enter at the rows of the key columns; edges into
+  the same key merge into one bus. Labels show the constraint and its columns.
+- **Interactive HTML**: hover a table to dim everything not connected to it,
+  hover an edge for its details, click to pin, search, pan and zoom. One file,
+  no network. Also as a fragment for a wiki page (Confluence HTML macro).
+
+## Install
+
+Needs Go 1.27+ and a C compiler (cgo, for the PostgreSQL parser).
+
+```bash
+go install pgdiagram/cmd/pgdiagram@latest   # once the module has its final import path
+make build                                  # or build from a checkout into bin/
+```
+
+## Use
+
+```bash
+pg_dump --schema-only --no-owner mydb > schema.sql
+pgdiagram render schema.sql -o er.html -o er.svg
+```
+
+Without access to `pg_dump`, export the catalog with `psql` (read-only query):
+
+```bash
+pgdiagram query > schema-query.sql
+psql -XAtq -f schema-query.sql "postgres://localhost/mydb" > schema.json
+pgdiagram render schema.json -o er.html
+```
+
+More:
+
+```bash
+pgdiagram render schema.sql -o er.png --scale 3 --theme classic --indexes section
+pgdiagram render schema.sql --schema billing --exclude '*_audit' > billing.svg
+pgdiagram render schema.sql -o orders.svg --focus orders --depth 2
+pgdiagram render schema.sql -o er.svg --columns keys --labels columns   # compact view of a big schema
+pgdiagram inspect schema.sql          # what was parsed: relations, FKs, indexes
+pgdiagram inspect --json schema.sql   # the parsed model; render accepts it as input
+```
+
+`-o` may be repeated: the layout is computed once and written in every
+format. The format follows the extension (`.svg`, `.png`, `.html`,
+`.embed.html`); without `-o` the SVG goes to stdout. Exit codes: 0 success,
+1 error, 2 wrong usage.
+
+### In a wiki page (Confluence)
+
+```bash
+pgdiagram render schema.sql -o er.embed.html --embed-fonts=false
+```
+
+Paste the content of `er.embed.html` into an HTML block of the page (in
+Confluence, the HTML macro). The fragment is a box 640 px high
+(`--embed-height`) with the same interactivity as the page. Its styles and
+script are scoped to the box, so the wiki page does not change it and it
+does not change the wiki page. Inside a page:
+- the wheel scrolls the page, and Ctrl + wheel zooms;
+- keys work after a click on the diagram;
+- ⛶ opens the diagram full screen.
+
+What works depends on what the macro lets through:
+
+| The macro keeps | You get |
+| --- | --- |
+| `<style>` and `<script>` (Confluence Data Center HTML macro) | everything |
+| `<style>` only | the whole diagram fitted into the box, and hover dims unrelated tables (pure CSS); no zoom, search or tooltips |
+| `<iframe>` with `srcdoc` | everything with `--embed-mode iframe`: the page in a sandboxed iframe, fully isolated from the wiki |
+| neither | paste a PNG or SVG instead |
+
+`--embed-fonts=false` makes the fragment about 4 times smaller (about
+190 KB instead of 820 KB for 52 tables). Text is then measured for system
+fonts, so it may fit a little less snugly. Several diagrams may share one page.
+
+### Options of `render`
+
+| Flag | Values (default first) | What |
+| --- | --- | --- |
+| `--theme` | `minimal`, `classic`, `dark` | minimal: monochrome hairlines; classic: header colour per schema, coloured key markers |
+| `--columns` | `all`, `keys`, `none` | all columns, only PK/FK/unique ones, or headers only |
+| `--types` | `true` | column types (nullable types are lighter and end with `?`) |
+| `--indexes` | `none`, `marks`, `section` | `marks` flags indexed columns, `section` lists index definitions in the box |
+| `--labels` | `full`, `columns`, `name`, `none`, `auto` | `full` = `fk_name: a, b → x, y`; `auto` hides names PostgreSQL generated (`orders_user_id_fkey`) |
+| `--label-max-width` | `240` | longer labels are cut with `…`, the full text stays in tooltips |
+| `--notation` | `crowsfoot`, `arrow`, `none` | edge ends; crow's foot shows optional (nullable) and one-to-one references |
+| `--edge-style` | `square`, `rounded` | corners of edge bends |
+| `--views`, `--view-edges` | `true` | draw views; draw their dependency edges |
+| `--partitions` | `false` | draw partitions as separate tables |
+| `--schema`, `--include`, `--exclude` | globs | select relations; a glob matches `schema.name` and the bare name |
+| `--focus`, `--depth` | glob, `1` | only the neighbourhood of some relations, following FKs and view dependencies |
+| `--collapse-ref` | glob | foreign keys into matching relations are not drawn: the FK column gets a note `→ users` instead, the target's header counts them (`← 57`); repeatable |
+| `--collapse-threshold` | `0` | the same for every relation referenced by more than N other relations (`users`, `organizations`); 0 is off |
+| `--title` | | title above the diagram (and the HTML page title) |
+| `--scale` | `2` | PNG pixels per diagram pixel (lowered with a warning above 64 Mpx) |
+| `--embed-mode` | `inline`, `iframe` | the `.embed.html` fragment: scoped markup, or the page in a sandboxed `<iframe srcdoc>` |
+| `--embed-height` | `640` | height of the `.embed.html` fragment, px |
+| `--embed-fonts` | `true` | embed the fonts into SVG/HTML, so text renders exactly as measured (about 630 KB) |
+| `--aspect` | `1.6` | desired width/height ratio |
+| `--effort` | `2` | 1 fast … 3 fewest crossings |
+| `--merge-edges` | `true` | edges into the same key share one bus line |
+| `--node-gap`, `--layer-gap`, `--edge-spacing` | `28`, `56`, `10` | spacing in px |
+| `--stats` | | print crossings, bends, size, timings and collapsed relations to stderr |
+
+For a large schema, the biggest win is `--collapse-threshold 20`: references
+to hub tables (`users`, `organizations`) become column notes, and the rest of
+the graph falls apart into readable modules. On `testdata/large.sql` (241
+relations, 862 edges) this takes crossings from ~3170 to ~190. Then
+`--labels auto` (or `columns`) and a lower `--label-max-width`: label width
+sets the width of the gaps between table columns. For a whole-database poster
+add `--columns keys`; for one area use `--focus`.
+
+## Development
+
+```bash
+make help        # targets
+make test        # unit tests
+make lint        # golangci-lint (config in .golangci.yml)
+make fuzz        # fuzz both parsers
+make bench       # layout benchmark
+make examples    # render testdata/ into out/
+```
+
+Architecture and the layout algorithm are described in
+[docs/design.md](docs/design.md). Test schemas live in `testdata/`:
+`shop.sql` (a pg_dump of `shop.ddl.sql`, 55 relations), `shop.json` (the
+same database through `pgdiagram query`), `plain.sql` (hand-written DDL),
+`large.sql` (241 relations, made by `go run ./tools/genschema`).
+
+## Limits
+
+- CHECK and EXCLUDE constraints, domains and composite types are not drawn.
+- View columns computed by expressions have no type in SQL input (the catalog
+  JSON has them).
+- Dependencies of views that read tables only through functions are not
+  found.

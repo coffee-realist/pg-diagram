@@ -1,0 +1,7 @@
+/bin/
+/dist/
+/out/
+*.test
+*.prof
+coverage.out
+/*.zip

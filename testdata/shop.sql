@@ -1,0 +1,2656 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict eMEeguTKyZW7wrdJO7IF5vrtbLBisLxqVgft7nDcJzRbR7mAvJpCw9NR1gN2ywf
+
+-- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
+-- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: auth; Type: SCHEMA; Schema: -; Owner: postgres
+--
+
+CREATE SCHEMA auth;
+
+
+ALTER SCHEMA auth OWNER TO postgres;
+
+--
+-- Name: billing; Type: SCHEMA; Schema: -; Owner: postgres
+--
+
+CREATE SCHEMA billing;
+
+
+ALTER SCHEMA billing OWNER TO postgres;
+
+--
+-- Name: account_state; Type: TYPE; Schema: auth; Owner: postgres
+--
+
+CREATE TYPE auth.account_state AS ENUM (
+    'active',
+    'locked',
+    'deleted'
+);
+
+
+ALTER TYPE auth.account_state OWNER TO postgres;
+
+--
+-- Name: payment_status; Type: TYPE; Schema: billing; Owner: postgres
+--
+
+CREATE TYPE billing.payment_status AS ENUM (
+    'pending',
+    'authorized',
+    'captured',
+    'failed',
+    'refunded'
+);
+
+
+ALTER TYPE billing.payment_status OWNER TO postgres;
+
+--
+-- Name: order_status; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.order_status AS ENUM (
+    'draft',
+    'pending',
+    'paid',
+    'shipped',
+    'delivered',
+    'cancelled'
+);
+
+
+ALTER TYPE public.order_status OWNER TO postgres;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: users; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.users (
+    id bigint NOT NULL,
+    email text NOT NULL,
+    display_name character varying(120),
+    state auth.account_state DEFAULT 'active'::auth.account_state NOT NULL,
+    default_address_id bigint,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_login_at timestamp(3) without time zone
+);
+
+
+ALTER TABLE auth.users OWNER TO postgres;
+
+--
+-- Name: TABLE users; Type: COMMENT; Schema: auth; Owner: postgres
+--
+
+COMMENT ON TABLE auth.users IS 'Registered customers and staff.';
+
+
+--
+-- Name: COLUMN users.default_address_id; Type: COMMENT; Schema: auth; Owner: postgres
+--
+
+COMMENT ON COLUMN auth.users.default_address_id IS 'Preferred shipping address; part of a reference cycle with addresses.';
+
+
+--
+-- Name: active_users; Type: VIEW; Schema: auth; Owner: postgres
+--
+
+CREATE VIEW auth.active_users AS
+ SELECT id,
+    email,
+    display_name,
+    created_at
+   FROM auth.users u
+  WHERE (state = 'active'::auth.account_state);
+
+
+ALTER VIEW auth.active_users OWNER TO postgres;
+
+--
+-- Name: VIEW active_users; Type: COMMENT; Schema: auth; Owner: postgres
+--
+
+COMMENT ON VIEW auth.active_users IS 'Users that can log in.';
+
+
+--
+-- Name: api_keys; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.api_keys (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    prefix character(8) NOT NULL,
+    hash bytea NOT NULL,
+    scopes text[] DEFAULT '{}'::text[] NOT NULL,
+    revoked_at timestamp with time zone
+);
+
+
+ALTER TABLE auth.api_keys OWNER TO postgres;
+
+--
+-- Name: api_keys_id_seq; Type: SEQUENCE; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE auth.api_keys ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME auth.api_keys_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: audit_entries; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.audit_entries (
+    id bigint NOT NULL,
+    happened_at timestamp with time zone DEFAULT now() NOT NULL,
+    actor_id bigint,
+    message text
+);
+
+
+ALTER TABLE public.audit_entries OWNER TO postgres;
+
+--
+-- Name: login_audit; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.login_audit (
+    ip inet,
+    success boolean NOT NULL
+)
+INHERITS (public.audit_entries);
+
+
+ALTER TABLE auth.login_audit OWNER TO postgres;
+
+--
+-- Name: oauth_accounts; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.oauth_accounts (
+    provider text NOT NULL,
+    subject text NOT NULL,
+    user_id bigint NOT NULL,
+    raw_profile jsonb
+);
+
+
+ALTER TABLE auth.oauth_accounts OWNER TO postgres;
+
+--
+-- Name: password_resets; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.password_resets (
+    token text NOT NULL,
+    user_id bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    used boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE auth.password_resets OWNER TO postgres;
+
+--
+-- Name: roles; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.roles (
+    id smallint NOT NULL,
+    name text NOT NULL
+);
+
+
+ALTER TABLE auth.roles OWNER TO postgres;
+
+--
+-- Name: roles_id_seq; Type: SEQUENCE; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE auth.roles ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME auth.roles_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: sessions; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.sessions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id bigint NOT NULL,
+    user_agent text,
+    ip inet,
+    expires_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE auth.sessions OWNER TO postgres;
+
+--
+-- Name: user_roles; Type: TABLE; Schema: auth; Owner: postgres
+--
+
+CREATE TABLE auth.user_roles (
+    user_id bigint NOT NULL,
+    role_id smallint NOT NULL,
+    granted_by bigint,
+    granted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE auth.user_roles OWNER TO postgres;
+
+--
+-- Name: users_id_seq; Type: SEQUENCE; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE auth.users ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME auth.users_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: credit_notes; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.credit_notes (
+    id bigint NOT NULL,
+    invoice_id bigint NOT NULL,
+    refund_id bigint,
+    amount numeric(14,2) NOT NULL,
+    issued_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE billing.credit_notes OWNER TO postgres;
+
+--
+-- Name: credit_notes_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE billing.credit_notes ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME billing.credit_notes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: currencies; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.currencies (
+    code character(3) NOT NULL,
+    name text NOT NULL,
+    minor_units smallint DEFAULT 2 NOT NULL
+);
+
+
+ALTER TABLE billing.currencies OWNER TO postgres;
+
+--
+-- Name: exchange_rates; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.exchange_rates (
+    from_currency character(3) NOT NULL,
+    to_currency character(3) NOT NULL,
+    day date NOT NULL,
+    rate numeric(18,8) NOT NULL
+);
+
+
+ALTER TABLE billing.exchange_rates OWNER TO postgres;
+
+--
+-- Name: invoice_lines; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.invoice_lines (
+    invoice_id bigint NOT NULL,
+    line_no smallint NOT NULL,
+    description text NOT NULL,
+    amount numeric(14,2) NOT NULL,
+    tax_rate_id integer
+);
+
+
+ALTER TABLE billing.invoice_lines OWNER TO postgres;
+
+--
+-- Name: invoices; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.invoices (
+    id bigint NOT NULL,
+    number text NOT NULL,
+    order_id bigint,
+    subscription_id bigint,
+    user_id bigint NOT NULL,
+    currency_code character(3) NOT NULL,
+    issued_at timestamp with time zone DEFAULT now() NOT NULL,
+    due_at timestamp with time zone,
+    total numeric(14,2) NOT NULL,
+    paid boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE billing.invoices OWNER TO postgres;
+
+--
+-- Name: TABLE invoices; Type: COMMENT; Schema: billing; Owner: postgres
+--
+
+COMMENT ON TABLE billing.invoices IS 'Issued invoices; immutable once sent.';
+
+
+--
+-- Name: invoices_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE billing.invoices ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME billing.invoices_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: payments; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.payments (
+    id bigint NOT NULL,
+    invoice_id bigint NOT NULL,
+    payment_method_id bigint,
+    status billing.payment_status DEFAULT 'pending'::billing.payment_status NOT NULL,
+    amount numeric(14,2) NOT NULL,
+    currency_code character(3) NOT NULL,
+    received_at timestamp with time zone
+);
+
+
+ALTER TABLE billing.payments OWNER TO postgres;
+
+--
+-- Name: monthly_revenue; Type: MATERIALIZED VIEW; Schema: billing; Owner: postgres
+--
+
+CREATE MATERIALIZED VIEW billing.monthly_revenue AS
+ SELECT date_trunc('month'::text, p.received_at) AS month,
+    p.currency_code,
+    sum(p.amount) AS revenue
+   FROM (billing.payments p
+     JOIN billing.invoices i ON ((i.id = p.invoice_id)))
+  WHERE (p.status = 'captured'::billing.payment_status)
+  GROUP BY (date_trunc('month'::text, p.received_at)), p.currency_code
+  WITH NO DATA;
+
+
+ALTER MATERIALIZED VIEW billing.monthly_revenue OWNER TO postgres;
+
+--
+-- Name: MATERIALIZED VIEW monthly_revenue; Type: COMMENT; Schema: billing; Owner: postgres
+--
+
+COMMENT ON MATERIALIZED VIEW billing.monthly_revenue IS 'Captured payments per month and currency.';
+
+
+--
+-- Name: payment_methods; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.payment_methods (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    kind text NOT NULL,
+    last4 character(4),
+    expires_on date
+);
+
+
+ALTER TABLE billing.payment_methods OWNER TO postgres;
+
+--
+-- Name: payment_methods_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE billing.payment_methods ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME billing.payment_methods_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: payments_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+CREATE SEQUENCE billing.payments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE billing.payments_id_seq OWNER TO postgres;
+
+--
+-- Name: payments_id_seq; Type: SEQUENCE OWNED BY; Schema: billing; Owner: postgres
+--
+
+ALTER SEQUENCE billing.payments_id_seq OWNED BY billing.payments.id;
+
+
+--
+-- Name: plans; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.plans (
+    id integer NOT NULL,
+    name text NOT NULL,
+    currency_code character(3) NOT NULL,
+    monthly_price numeric(10,2) NOT NULL
+);
+
+
+ALTER TABLE billing.plans OWNER TO postgres;
+
+--
+-- Name: plans_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE billing.plans ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME billing.plans_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: refunds; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.refunds (
+    id bigint NOT NULL,
+    payment_id bigint NOT NULL,
+    amount numeric(14,2) NOT NULL,
+    reason text,
+    created_by bigint NOT NULL,
+    approved_by bigint,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE billing.refunds OWNER TO postgres;
+
+--
+-- Name: refunds_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE billing.refunds ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME billing.refunds_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: subscriptions; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.subscriptions (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    plan_id integer NOT NULL,
+    started_at timestamp with time zone DEFAULT now() NOT NULL,
+    ends_at timestamp with time zone
+);
+
+
+ALTER TABLE billing.subscriptions OWNER TO postgres;
+
+--
+-- Name: subscriptions_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE billing.subscriptions ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME billing.subscriptions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: tax_rates; Type: TABLE; Schema: billing; Owner: postgres
+--
+
+CREATE TABLE billing.tax_rates (
+    id integer NOT NULL,
+    country character(2) NOT NULL,
+    region text,
+    percent numeric(5,2) NOT NULL,
+    valid_from date NOT NULL
+);
+
+
+ALTER TABLE billing.tax_rates OWNER TO postgres;
+
+--
+-- Name: tax_rates_id_seq; Type: SEQUENCE; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE billing.tax_rates ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME billing.tax_rates_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: unpaid_invoices; Type: VIEW; Schema: billing; Owner: postgres
+--
+
+CREATE VIEW billing.unpaid_invoices AS
+ SELECT id,
+    number,
+    user_id,
+    total,
+    (total - COALESCE(( SELECT sum(p.amount) AS sum
+           FROM billing.payments p
+          WHERE ((p.invoice_id = i.id) AND (p.status = 'captured'::billing.payment_status))), (0)::numeric)) AS outstanding
+   FROM billing.invoices i
+  WHERE ((NOT paid) AND (user_id IN ( SELECT users.id
+           FROM auth.users
+          WHERE (users.state <> 'deleted'::auth.account_state))));
+
+
+ALTER VIEW billing.unpaid_invoices OWNER TO postgres;
+
+--
+-- Name: addresses; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.addresses (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    line1 text NOT NULL,
+    line2 text,
+    city text NOT NULL,
+    postal_code character varying(16),
+    country character(2) NOT NULL,
+    location point
+);
+
+
+ALTER TABLE public.addresses OWNER TO postgres;
+
+--
+-- Name: addresses_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.addresses ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.addresses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: audit_entries_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.audit_entries ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.audit_entries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: cart_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.cart_items (
+    cart_id uuid NOT NULL,
+    variant_id bigint NOT NULL,
+    quantity integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.cart_items OWNER TO postgres;
+
+--
+-- Name: carts; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.carts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id bigint,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.carts OWNER TO postgres;
+
+--
+-- Name: categories; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.categories (
+    id integer NOT NULL,
+    parent_id integer,
+    slug text NOT NULL,
+    name text NOT NULL,
+    "position" smallint DEFAULT 0 NOT NULL
+);
+
+
+ALTER TABLE public.categories OWNER TO postgres;
+
+--
+-- Name: TABLE categories; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE public.categories IS 'Category tree; parent_id is NULL at the root.';
+
+
+--
+-- Name: categories_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.categories ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.categories_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: coupons; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.coupons (
+    code text NOT NULL,
+    percent_off numeric(5,2),
+    valid_until timestamp with time zone,
+    created_by bigint
+);
+
+
+ALTER TABLE public.coupons OWNER TO postgres;
+
+--
+-- Name: events; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.events (
+    id bigint NOT NULL,
+    user_id bigint,
+    kind text NOT NULL,
+    payload jsonb,
+    created_at timestamp with time zone NOT NULL
+)
+PARTITION BY RANGE (created_at);
+
+
+ALTER TABLE public.events OWNER TO postgres;
+
+--
+-- Name: events_2025; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.events_2025 (
+    id bigint NOT NULL,
+    user_id bigint,
+    kind text NOT NULL,
+    payload jsonb,
+    created_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE public.events_2025 OWNER TO postgres;
+
+--
+-- Name: events_2026; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.events_2026 (
+    id bigint NOT NULL,
+    user_id bigint,
+    kind text NOT NULL,
+    payload jsonb,
+    created_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE public.events_2026 OWNER TO postgres;
+
+--
+-- Name: events_default; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.events_default (
+    id bigint NOT NULL,
+    user_id bigint,
+    kind text NOT NULL,
+    payload jsonb,
+    created_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE public.events_default OWNER TO postgres;
+
+--
+-- Name: events_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.events ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: inventory; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.inventory (
+    warehouse_id integer NOT NULL,
+    variant_id bigint NOT NULL,
+    quantity integer DEFAULT 0 NOT NULL,
+    reserved integer DEFAULT 0 NOT NULL,
+    available integer GENERATED ALWAYS AS ((quantity - reserved)) STORED
+);
+
+
+ALTER TABLE public.inventory OWNER TO postgres;
+
+--
+-- Name: notifications; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.notifications (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    kind text NOT NULL,
+    payload jsonb,
+    read_at timestamp with time zone
+);
+
+
+ALTER TABLE public.notifications OWNER TO postgres;
+
+--
+-- Name: notifications_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.notifications ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.notifications_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: order_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.order_items (
+    order_id bigint NOT NULL,
+    line_no smallint NOT NULL,
+    variant_id bigint NOT NULL,
+    quantity integer NOT NULL,
+    unit_price numeric(12,2) NOT NULL,
+    line_total numeric(14,2) GENERATED ALWAYS AS (((quantity)::numeric * unit_price)) STORED
+);
+
+
+ALTER TABLE public.order_items OWNER TO postgres;
+
+--
+-- Name: orders; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.orders (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    status public.order_status DEFAULT 'draft'::public.order_status NOT NULL,
+    shipping_address_id bigint,
+    billing_address_id bigint,
+    coupon_code text,
+    placed_at timestamp with time zone,
+    total numeric(12,2) DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.orders OWNER TO postgres;
+
+--
+-- Name: COLUMN orders.status; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN public.orders.status IS 'Lifecycle state of the order.';
+
+
+--
+-- Name: order_summary; Type: VIEW; Schema: public; Owner: postgres
+--
+
+CREATE VIEW public.order_summary AS
+ SELECT o.id AS order_id,
+    o.status,
+    u.email,
+    count(oi.line_no) AS lines,
+    sum(oi.line_total) AS total,
+    a.city
+   FROM (((public.orders o
+     JOIN auth.users u ON ((u.id = o.user_id)))
+     LEFT JOIN public.order_items oi ON ((oi.order_id = o.id)))
+     LEFT JOIN public.addresses a ON ((a.id = o.shipping_address_id)))
+  GROUP BY o.id, o.status, u.email, a.city;
+
+
+ALTER VIEW public.order_summary OWNER TO postgres;
+
+--
+-- Name: orders_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.orders ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.orders_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: product_categories; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.product_categories (
+    product_id bigint NOT NULL,
+    category_id integer NOT NULL
+);
+
+
+ALTER TABLE public.product_categories OWNER TO postgres;
+
+--
+-- Name: product_images; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.product_images (
+    id bigint NOT NULL,
+    product_id bigint NOT NULL,
+    url text NOT NULL,
+    "position" smallint DEFAULT 0 NOT NULL
+);
+
+
+ALTER TABLE public.product_images OWNER TO postgres;
+
+--
+-- Name: product_images_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.product_images ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.product_images_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: product_tags; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.product_tags (
+    product_id bigint NOT NULL,
+    tag_id integer NOT NULL
+);
+
+
+ALTER TABLE public.product_tags OWNER TO postgres;
+
+--
+-- Name: product_variants; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.product_variants (
+    id bigint NOT NULL,
+    product_id bigint NOT NULL,
+    name text NOT NULL,
+    sku character varying(40) NOT NULL,
+    price numeric(12,2),
+    weight_g integer
+);
+
+
+ALTER TABLE public.product_variants OWNER TO postgres;
+
+--
+-- Name: product_variants_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.product_variants ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.product_variants_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: products; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.products (
+    id bigint NOT NULL,
+    sku character varying(32) NOT NULL,
+    name text NOT NULL,
+    description text,
+    supplier_id integer,
+    attributes jsonb DEFAULT '{}'::jsonb NOT NULL,
+    search tsvector GENERATED ALWAYS AS (to_tsvector('simple'::regconfig, ((COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text)))) STORED,
+    price numeric(12,2) NOT NULL,
+    created_by bigint NOT NULL,
+    updated_by bigint,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone,
+    CONSTRAINT products_price_check CHECK ((price >= (0)::numeric))
+);
+
+
+ALTER TABLE public.products OWNER TO postgres;
+
+--
+-- Name: COLUMN products.created_by; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN public.products.created_by IS 'Staff member who created the product.';
+
+
+--
+-- Name: products_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.products ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.products_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: purchase_order_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.purchase_order_items (
+    purchase_order_id bigint NOT NULL,
+    line_no smallint NOT NULL,
+    variant_id bigint NOT NULL,
+    quantity integer NOT NULL,
+    unit_cost numeric(12,4) NOT NULL
+);
+
+
+ALTER TABLE public.purchase_order_items OWNER TO postgres;
+
+--
+-- Name: purchase_orders; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.purchase_orders (
+    id bigint NOT NULL,
+    supplier_id integer NOT NULL,
+    warehouse_id integer NOT NULL,
+    ordered_at date DEFAULT CURRENT_DATE NOT NULL,
+    created_by bigint,
+    approved_by bigint
+);
+
+
+ALTER TABLE public.purchase_orders OWNER TO postgres;
+
+--
+-- Name: purchase_orders_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.purchase_orders ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.purchase_orders_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reviews; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.reviews (
+    id bigint NOT NULL,
+    product_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    rating smallint NOT NULL,
+    body text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
+);
+
+
+ALTER TABLE public.reviews OWNER TO postgres;
+
+--
+-- Name: reviews_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.reviews ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.reviews_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: settings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.settings (
+    key text NOT NULL,
+    value jsonb NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.settings OWNER TO postgres;
+
+--
+-- Name: TABLE settings; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE public.settings IS 'Global key/value settings.';
+
+
+--
+-- Name: shipment_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.shipment_items (
+    shipment_id bigint NOT NULL,
+    order_id bigint NOT NULL,
+    line_no smallint NOT NULL,
+    quantity integer NOT NULL
+);
+
+
+ALTER TABLE public.shipment_items OWNER TO postgres;
+
+--
+-- Name: shipments; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.shipments (
+    id bigint NOT NULL,
+    order_id bigint NOT NULL,
+    warehouse_id integer NOT NULL,
+    carrier text,
+    tracking_no text,
+    shipped_at timestamp with time zone
+);
+
+
+ALTER TABLE public.shipments OWNER TO postgres;
+
+--
+-- Name: shipments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.shipments ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.shipments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: stock_movements; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.stock_movements (
+    id bigint NOT NULL,
+    warehouse_id integer NOT NULL,
+    variant_id bigint NOT NULL,
+    delta integer NOT NULL,
+    reason text,
+    moved_by bigint,
+    moved_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.stock_movements OWNER TO postgres;
+
+--
+-- Name: stock_movements_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.stock_movements ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.stock_movements_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: suppliers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.suppliers (
+    id integer NOT NULL,
+    name text NOT NULL,
+    email text,
+    country character(2)
+);
+
+
+ALTER TABLE public.suppliers OWNER TO postgres;
+
+--
+-- Name: suppliers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.suppliers_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.suppliers_id_seq OWNER TO postgres;
+
+--
+-- Name: suppliers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.suppliers_id_seq OWNED BY public.suppliers.id;
+
+
+--
+-- Name: tags; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tags (
+    id integer NOT NULL,
+    name text NOT NULL
+);
+
+
+ALTER TABLE public.tags OWNER TO postgres;
+
+--
+-- Name: tags_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.tags ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.tags_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: top_products; Type: VIEW; Schema: public; Owner: postgres
+--
+
+CREATE VIEW public.top_products AS
+ WITH sales AS (
+         SELECT pv.product_id,
+            sum(oi.quantity) AS sold
+           FROM (public.order_items oi
+             JOIN public.product_variants pv ON ((pv.id = oi.variant_id)))
+          GROUP BY pv.product_id
+        )
+ SELECT p.id,
+    p.name,
+    s.sold
+   FROM (sales s
+     JOIN public.products p ON ((p.id = s.product_id)))
+  ORDER BY s.sold DESC
+ LIMIT 100;
+
+
+ALTER VIEW public.top_products OWNER TO postgres;
+
+--
+-- Name: warehouses; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.warehouses (
+    id integer NOT NULL,
+    code character(4) NOT NULL,
+    address_id bigint
+);
+
+
+ALTER TABLE public.warehouses OWNER TO postgres;
+
+--
+-- Name: warehouses_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.warehouses ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.warehouses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: wishlist_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.wishlist_items (
+    wishlist_id bigint NOT NULL,
+    product_id bigint NOT NULL,
+    added_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.wishlist_items OWNER TO postgres;
+
+--
+-- Name: wishlists; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.wishlists (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    name text DEFAULT 'Default'::text NOT NULL
+);
+
+
+ALTER TABLE public.wishlists OWNER TO postgres;
+
+--
+-- Name: wishlists_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.wishlists ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.wishlists_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: events_2025; Type: TABLE ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.events ATTACH PARTITION public.events_2025 FOR VALUES FROM ('2025-01-01 00:00:00+00') TO ('2026-01-01 00:00:00+00');
+
+
+--
+-- Name: events_2026; Type: TABLE ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.events ATTACH PARTITION public.events_2026 FOR VALUES FROM ('2026-01-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
+
+
+--
+-- Name: events_default; Type: TABLE ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.events ATTACH PARTITION public.events_default DEFAULT;
+
+
+--
+-- Name: login_audit happened_at; Type: DEFAULT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.login_audit ALTER COLUMN happened_at SET DEFAULT now();
+
+
+--
+-- Name: payments id; Type: DEFAULT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.payments ALTER COLUMN id SET DEFAULT nextval('billing.payments_id_seq'::regclass);
+
+
+--
+-- Name: suppliers id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.suppliers ALTER COLUMN id SET DEFAULT nextval('public.suppliers_id_seq'::regclass);
+
+
+--
+-- Name: api_keys api_keys_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.api_keys
+    ADD CONSTRAINT api_keys_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: api_keys api_keys_prefix_key; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.api_keys
+    ADD CONSTRAINT api_keys_prefix_key UNIQUE (prefix);
+
+
+--
+-- Name: oauth_accounts oauth_accounts_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth_accounts
+    ADD CONSTRAINT oauth_accounts_pkey PRIMARY KEY (provider, subject);
+
+
+--
+-- Name: password_resets password_resets_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.password_resets
+    ADD CONSTRAINT password_resets_pkey PRIMARY KEY (token);
+
+
+--
+-- Name: roles roles_name_key; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.roles
+    ADD CONSTRAINT roles_name_key UNIQUE (name);
+
+
+--
+-- Name: roles roles_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.roles
+    ADD CONSTRAINT roles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sessions sessions_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.sessions
+    ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user_roles user_roles_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.user_roles
+    ADD CONSTRAINT user_roles_pkey PRIMARY KEY (user_id, role_id);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: credit_notes credit_notes_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.credit_notes
+    ADD CONSTRAINT credit_notes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: currencies currencies_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.currencies
+    ADD CONSTRAINT currencies_pkey PRIMARY KEY (code);
+
+
+--
+-- Name: exchange_rates exchange_rates_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.exchange_rates
+    ADD CONSTRAINT exchange_rates_pkey PRIMARY KEY (from_currency, to_currency, day);
+
+
+--
+-- Name: invoice_lines invoice_lines_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoice_lines
+    ADD CONSTRAINT invoice_lines_pkey PRIMARY KEY (invoice_id, line_no);
+
+
+--
+-- Name: invoices invoices_number_key; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoices
+    ADD CONSTRAINT invoices_number_key UNIQUE (number);
+
+
+--
+-- Name: invoices invoices_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoices
+    ADD CONSTRAINT invoices_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payment_methods payment_methods_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.payment_methods
+    ADD CONSTRAINT payment_methods_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payments payments_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.payments
+    ADD CONSTRAINT payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: plans plans_name_key; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.plans
+    ADD CONSTRAINT plans_name_key UNIQUE (name);
+
+
+--
+-- Name: plans plans_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.plans
+    ADD CONSTRAINT plans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: refunds refunds_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.refunds
+    ADD CONSTRAINT refunds_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscriptions subscriptions_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.subscriptions
+    ADD CONSTRAINT subscriptions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tax_rates tax_rates_country_region_valid_from_key; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.tax_rates
+    ADD CONSTRAINT tax_rates_country_region_valid_from_key UNIQUE NULLS NOT DISTINCT (country, region, valid_from);
+
+
+--
+-- Name: tax_rates tax_rates_pkey; Type: CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.tax_rates
+    ADD CONSTRAINT tax_rates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: addresses addresses_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT addresses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: cart_items cart_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_pkey PRIMARY KEY (cart_id, variant_id);
+
+
+--
+-- Name: carts carts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.carts
+    ADD CONSTRAINT carts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: categories categories_slug_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_slug_key UNIQUE (slug);
+
+
+--
+-- Name: coupons coupons_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_pkey PRIMARY KEY (code);
+
+
+--
+-- Name: events events_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.events
+    ADD CONSTRAINT events_pkey PRIMARY KEY (id, created_at);
+
+
+--
+-- Name: events_2025 events_2025_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.events_2025
+    ADD CONSTRAINT events_2025_pkey PRIMARY KEY (id, created_at);
+
+
+--
+-- Name: events_2026 events_2026_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.events_2026
+    ADD CONSTRAINT events_2026_pkey PRIMARY KEY (id, created_at);
+
+
+--
+-- Name: events_default events_default_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.events_default
+    ADD CONSTRAINT events_default_pkey PRIMARY KEY (id, created_at);
+
+
+--
+-- Name: inventory inventory_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.inventory
+    ADD CONSTRAINT inventory_pkey PRIMARY KEY (warehouse_id, variant_id);
+
+
+--
+-- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_pkey PRIMARY KEY (order_id, line_no);
+
+
+--
+-- Name: orders orders_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_categories product_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_categories
+    ADD CONSTRAINT product_categories_pkey PRIMARY KEY (product_id, category_id);
+
+
+--
+-- Name: product_images product_images_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_images
+    ADD CONSTRAINT product_images_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_tags product_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_tags
+    ADD CONSTRAINT product_tags_pkey PRIMARY KEY (product_id, tag_id);
+
+
+--
+-- Name: product_variants product_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_variants product_variants_product_id_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_product_id_name_key UNIQUE (product_id, name);
+
+
+--
+-- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: products products_sku_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_sku_key UNIQUE (sku);
+
+
+--
+-- Name: purchase_order_items purchase_order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_order_items
+    ADD CONSTRAINT purchase_order_items_pkey PRIMARY KEY (purchase_order_id, line_no);
+
+
+--
+-- Name: purchase_orders purchase_orders_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_orders
+    ADD CONSTRAINT purchase_orders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reviews reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reviews reviews_product_id_user_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_product_id_user_id_key UNIQUE (product_id, user_id);
+
+
+--
+-- Name: settings settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.settings
+    ADD CONSTRAINT settings_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: shipment_items shipment_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.shipment_items
+    ADD CONSTRAINT shipment_items_pkey PRIMARY KEY (shipment_id, order_id, line_no);
+
+
+--
+-- Name: shipments shipments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.shipments
+    ADD CONSTRAINT shipments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: stock_movements stock_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.stock_movements
+    ADD CONSTRAINT stock_movements_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: suppliers suppliers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.suppliers
+    ADD CONSTRAINT suppliers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tags tags_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tags
+    ADD CONSTRAINT tags_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: warehouses warehouses_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.warehouses
+    ADD CONSTRAINT warehouses_code_key UNIQUE (code);
+
+
+--
+-- Name: warehouses warehouses_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.warehouses
+    ADD CONSTRAINT warehouses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: wishlist_items wishlist_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.wishlist_items
+    ADD CONSTRAINT wishlist_items_pkey PRIMARY KEY (wishlist_id, product_id);
+
+
+--
+-- Name: wishlists wishlists_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.wishlists
+    ADD CONSTRAINT wishlists_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: api_keys_active_idx; Type: INDEX; Schema: auth; Owner: postgres
+--
+
+CREATE INDEX api_keys_active_idx ON auth.api_keys USING btree (user_id) WHERE (revoked_at IS NULL);
+
+
+--
+-- Name: api_keys_scopes_idx; Type: INDEX; Schema: auth; Owner: postgres
+--
+
+CREATE INDEX api_keys_scopes_idx ON auth.api_keys USING gin (scopes);
+
+
+--
+-- Name: sessions_user_id_idx; Type: INDEX; Schema: auth; Owner: postgres
+--
+
+CREATE INDEX sessions_user_id_idx ON auth.sessions USING btree (user_id) INCLUDE (expires_at);
+
+
+--
+-- Name: users_email_lower_key; Type: INDEX; Schema: auth; Owner: postgres
+--
+
+CREATE UNIQUE INDEX users_email_lower_key ON auth.users USING btree (lower(email));
+
+
+--
+-- Name: monthly_revenue_key; Type: INDEX; Schema: billing; Owner: postgres
+--
+
+CREATE UNIQUE INDEX monthly_revenue_key ON billing.monthly_revenue USING btree (month, currency_code);
+
+
+--
+-- Name: payments_invoice_idx; Type: INDEX; Schema: billing; Owner: postgres
+--
+
+CREATE INDEX payments_invoice_idx ON billing.payments USING btree (invoice_id);
+
+
+--
+-- Name: events_kind_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX events_kind_idx ON ONLY public.events USING btree (kind, created_at);
+
+
+--
+-- Name: events_2025_kind_created_at_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX events_2025_kind_created_at_idx ON public.events_2025 USING btree (kind, created_at);
+
+
+--
+-- Name: events_2026_kind_created_at_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX events_2026_kind_created_at_idx ON public.events_2026 USING btree (kind, created_at);
+
+
+--
+-- Name: events_default_kind_created_at_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX events_default_kind_created_at_idx ON public.events_default USING btree (kind, created_at);
+
+
+--
+-- Name: notifications_unread_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX notifications_unread_idx ON public.notifications USING btree (user_id) WHERE (read_at IS NULL);
+
+
+--
+-- Name: order_items_variant_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX order_items_variant_idx ON public.order_items USING btree (variant_id) INCLUDE (quantity, unit_price);
+
+
+--
+-- Name: orders_pending_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX orders_pending_idx ON public.orders USING btree (placed_at) WHERE (status = 'pending'::public.order_status);
+
+
+--
+-- Name: orders_user_id_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX orders_user_id_idx ON public.orders USING btree (user_id, created_at DESC);
+
+
+--
+-- Name: products_attributes_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX products_attributes_idx ON public.products USING gin (attributes jsonb_path_ops);
+
+
+--
+-- Name: products_search_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX products_search_idx ON public.products USING gin (search);
+
+
+--
+-- Name: shipments_tracking_key; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX shipments_tracking_key ON public.shipments USING btree (carrier, tracking_no) WHERE (tracking_no IS NOT NULL);
+
+
+--
+-- Name: tags_name_lower_key; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX tags_name_lower_key ON public.tags USING btree (lower(name));
+
+
+--
+-- Name: events_2025_kind_created_at_idx; Type: INDEX ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER INDEX public.events_kind_idx ATTACH PARTITION public.events_2025_kind_created_at_idx;
+
+
+--
+-- Name: events_2025_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER INDEX public.events_pkey ATTACH PARTITION public.events_2025_pkey;
+
+
+--
+-- Name: events_2026_kind_created_at_idx; Type: INDEX ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER INDEX public.events_kind_idx ATTACH PARTITION public.events_2026_kind_created_at_idx;
+
+
+--
+-- Name: events_2026_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER INDEX public.events_pkey ATTACH PARTITION public.events_2026_pkey;
+
+
+--
+-- Name: events_default_kind_created_at_idx; Type: INDEX ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER INDEX public.events_kind_idx ATTACH PARTITION public.events_default_kind_created_at_idx;
+
+
+--
+-- Name: events_default_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER INDEX public.events_pkey ATTACH PARTITION public.events_default_pkey;
+
+
+--
+-- Name: api_keys api_keys_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.api_keys
+    ADD CONSTRAINT api_keys_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: oauth_accounts oauth_accounts_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.oauth_accounts
+    ADD CONSTRAINT oauth_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: password_resets password_resets_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.password_resets
+    ADD CONSTRAINT password_resets_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sessions sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.sessions
+    ADD CONSTRAINT sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_roles user_roles_granted_by_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.user_roles
+    ADD CONSTRAINT user_roles_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: user_roles user_roles_role_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.user_roles
+    ADD CONSTRAINT user_roles_role_id_fkey FOREIGN KEY (role_id) REFERENCES auth.roles(id);
+
+
+--
+-- Name: user_roles user_roles_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.user_roles
+    ADD CONSTRAINT user_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: users users_default_address_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: postgres
+--
+
+ALTER TABLE ONLY auth.users
+    ADD CONSTRAINT users_default_address_id_fkey FOREIGN KEY (default_address_id) REFERENCES public.addresses(id) ON DELETE SET NULL;
+
+
+--
+-- Name: credit_notes credit_notes_invoice_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.credit_notes
+    ADD CONSTRAINT credit_notes_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES billing.invoices(id);
+
+
+--
+-- Name: credit_notes credit_notes_refund_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.credit_notes
+    ADD CONSTRAINT credit_notes_refund_id_fkey FOREIGN KEY (refund_id) REFERENCES billing.refunds(id);
+
+
+--
+-- Name: exchange_rates exchange_rates_from_currency_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.exchange_rates
+    ADD CONSTRAINT exchange_rates_from_currency_fkey FOREIGN KEY (from_currency) REFERENCES billing.currencies(code);
+
+
+--
+-- Name: exchange_rates exchange_rates_to_currency_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.exchange_rates
+    ADD CONSTRAINT exchange_rates_to_currency_fkey FOREIGN KEY (to_currency) REFERENCES billing.currencies(code);
+
+
+--
+-- Name: invoice_lines invoice_lines_invoice_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoice_lines
+    ADD CONSTRAINT invoice_lines_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES billing.invoices(id) ON DELETE CASCADE;
+
+
+--
+-- Name: invoice_lines invoice_lines_tax_rate_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoice_lines
+    ADD CONSTRAINT invoice_lines_tax_rate_id_fkey FOREIGN KEY (tax_rate_id) REFERENCES billing.tax_rates(id);
+
+
+--
+-- Name: invoices invoices_currency_code_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoices
+    ADD CONSTRAINT invoices_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES billing.currencies(code);
+
+
+--
+-- Name: invoices invoices_order_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoices
+    ADD CONSTRAINT invoices_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id);
+
+
+--
+-- Name: invoices invoices_subscription_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoices
+    ADD CONSTRAINT invoices_subscription_id_fkey FOREIGN KEY (subscription_id) REFERENCES billing.subscriptions(id);
+
+
+--
+-- Name: invoices invoices_user_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.invoices
+    ADD CONSTRAINT invoices_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id);
+
+
+--
+-- Name: payment_methods payment_methods_user_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.payment_methods
+    ADD CONSTRAINT payment_methods_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: payments payments_currency_code_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.payments
+    ADD CONSTRAINT payments_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES billing.currencies(code);
+
+
+--
+-- Name: payments payments_invoice_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.payments
+    ADD CONSTRAINT payments_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES billing.invoices(id);
+
+
+--
+-- Name: payments payments_payment_method_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.payments
+    ADD CONSTRAINT payments_payment_method_id_fkey FOREIGN KEY (payment_method_id) REFERENCES billing.payment_methods(id) ON DELETE SET NULL;
+
+
+--
+-- Name: plans plans_currency_code_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.plans
+    ADD CONSTRAINT plans_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES billing.currencies(code);
+
+
+--
+-- Name: refunds refunds_approved_by_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.refunds
+    ADD CONSTRAINT refunds_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: refunds refunds_created_by_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.refunds
+    ADD CONSTRAINT refunds_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: refunds refunds_payment_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.refunds
+    ADD CONSTRAINT refunds_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES billing.payments(id);
+
+
+--
+-- Name: subscriptions subscriptions_plan_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.subscriptions
+    ADD CONSTRAINT subscriptions_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES billing.plans(id);
+
+
+--
+-- Name: subscriptions subscriptions_user_id_fkey; Type: FK CONSTRAINT; Schema: billing; Owner: postgres
+--
+
+ALTER TABLE ONLY billing.subscriptions
+    ADD CONSTRAINT subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id);
+
+
+--
+-- Name: addresses addresses_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT addresses_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: audit_entries audit_entries_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.audit_entries
+    ADD CONSTRAINT audit_entries_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES auth.users(id);
+
+
+--
+-- Name: cart_items cart_items_cart_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_cart_id_fkey FOREIGN KEY (cart_id) REFERENCES public.carts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cart_items cart_items_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id);
+
+
+--
+-- Name: carts carts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.carts
+    ADD CONSTRAINT carts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: categories categories_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.categories(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: coupons coupons_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: events events_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.events
+    ADD CONSTRAINT events_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: inventory inventory_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.inventory
+    ADD CONSTRAINT inventory_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: inventory inventory_warehouse_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.inventory
+    ADD CONSTRAINT inventory_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id);
+
+
+--
+-- Name: notifications notifications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: order_items order_items_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
+-- Name: order_items order_items_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id);
+
+
+--
+-- Name: orders orders_billing_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_billing_address_id_fkey FOREIGN KEY (billing_address_id) REFERENCES public.addresses(id);
+
+
+--
+-- Name: orders orders_coupon_code_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_coupon_code_fkey FOREIGN KEY (coupon_code) REFERENCES public.coupons(code) ON UPDATE CASCADE ON DELETE SET NULL;
+
+
+--
+-- Name: orders orders_shipping_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_shipping_address_id_fkey FOREIGN KEY (shipping_address_id) REFERENCES public.addresses(id);
+
+
+--
+-- Name: orders orders_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id);
+
+
+--
+-- Name: product_categories product_categories_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_categories
+    ADD CONSTRAINT product_categories_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_categories product_categories_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_categories
+    ADD CONSTRAINT product_categories_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_images product_images_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_images
+    ADD CONSTRAINT product_images_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_tags product_tags_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_tags
+    ADD CONSTRAINT product_tags_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_tags product_tags_tag_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_tags
+    ADD CONSTRAINT product_tags_tag_id_fkey FOREIGN KEY (tag_id) REFERENCES public.tags(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_variants product_variants_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: products products_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: products products_supplier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.suppliers(id);
+
+
+--
+-- Name: products products_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: purchase_order_items purchase_order_items_purchase_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_order_items
+    ADD CONSTRAINT purchase_order_items_purchase_order_id_fkey FOREIGN KEY (purchase_order_id) REFERENCES public.purchase_orders(id) ON DELETE CASCADE;
+
+
+--
+-- Name: purchase_order_items purchase_order_items_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_order_items
+    ADD CONSTRAINT purchase_order_items_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id);
+
+
+--
+-- Name: purchase_orders purchase_orders_approved_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_orders
+    ADD CONSTRAINT purchase_orders_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: purchase_orders purchase_orders_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_orders
+    ADD CONSTRAINT purchase_orders_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: purchase_orders purchase_orders_supplier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_orders
+    ADD CONSTRAINT purchase_orders_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.suppliers(id);
+
+
+--
+-- Name: purchase_orders purchase_orders_warehouse_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.purchase_orders
+    ADD CONSTRAINT purchase_orders_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id);
+
+
+--
+-- Name: reviews reviews_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: reviews reviews_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: shipment_items shipment_items_order_id_line_no_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.shipment_items
+    ADD CONSTRAINT shipment_items_order_id_line_no_fkey FOREIGN KEY (order_id, line_no) REFERENCES public.order_items(order_id, line_no);
+
+
+--
+-- Name: shipment_items shipment_items_shipment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.shipment_items
+    ADD CONSTRAINT shipment_items_shipment_id_fkey FOREIGN KEY (shipment_id) REFERENCES public.shipments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: shipments shipments_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.shipments
+    ADD CONSTRAINT shipments_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id);
+
+
+--
+-- Name: shipments shipments_warehouse_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.shipments
+    ADD CONSTRAINT shipments_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.warehouses(id);
+
+
+--
+-- Name: stock_movements stock_movements_inventory_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.stock_movements
+    ADD CONSTRAINT stock_movements_inventory_fkey FOREIGN KEY (warehouse_id, variant_id) REFERENCES public.inventory(warehouse_id, variant_id) ON UPDATE CASCADE;
+
+
+--
+-- Name: stock_movements stock_movements_moved_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.stock_movements
+    ADD CONSTRAINT stock_movements_moved_by_fkey FOREIGN KEY (moved_by) REFERENCES auth.users(id);
+
+
+--
+-- Name: warehouses warehouses_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.warehouses
+    ADD CONSTRAINT warehouses_address_id_fkey FOREIGN KEY (address_id) REFERENCES public.addresses(id);
+
+
+--
+-- Name: wishlist_items wishlist_items_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.wishlist_items
+    ADD CONSTRAINT wishlist_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: wishlist_items wishlist_items_wishlist_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.wishlist_items
+    ADD CONSTRAINT wishlist_items_wishlist_id_fkey FOREIGN KEY (wishlist_id) REFERENCES public.wishlists(id) ON DELETE CASCADE;
+
+
+--
+-- Name: wishlists wishlists_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.wishlists
+    ADD CONSTRAINT wishlists_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict eMEeguTKyZW7wrdJO7IF5vrtbLBisLxqVgft7nDcJzRbR7mAvJpCw9NR1gN2ywf
+
