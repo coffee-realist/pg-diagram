@@ -1,0 +1,577 @@
+1
+-1
+- 1
++1
+-2147483648
+2147483648
+-2147483647
+1.5
+-1.5
+.5
+1e10
+-1e-3
+0x1F
+0o17
+0b101
+1_000
+'abc'
+'it''s'
+E'a\nb'
+E'back\\slash'
+'a\b'
+U&'d\0061t'
+$$dollar$$
+$tag$x'y$tag$
+B'1010'
+X'1F'
+b'01'
+N'nat'
+'a' 'b'
+true
+false
+NULL
+-NULL
+- 'a'
+-(1)
+- -1
+-(-1)
+-1::int
+(-1)::int
+-1.5::numeric
+'1'::int
+'a'::text
+'abc'::varchar
+'abc'::character varying
+'abc'::varchar(10)
+'x'::char
+'x'::character(3)
+'x'::bpchar
+'x'::"char"
+'1'::bigint
+'1'::smallint
+'1'::integer
+'1'::int4
+'1'::int8
+'1'::real
+'1'::float
+'1'::float4
+'1'::float(10)
+'1'::float(30)
+'1'::double precision
+'1'::decimal(10,2)
+'1'::numeric
+'1'::numeric(12,2)
+'1'::dec
+'1'::boolean
+'1'::bool
+'t'::boolean
+'f'::bool
+'2020-01-01'::date
+'1:00'::time
+'1:00'::time(3)
+'1:00'::time with time zone
+'1:00'::time(2) with time zone
+'1:00'::timetz
+'x'::timestamp
+'x'::timestamp(0)
+'x'::timestamp without time zone
+'x'::timestamp with time zone
+'x'::timestamp(3) with time zone
+'x'::timestamptz
+'1 day'::interval
+'1'::interval day
+'1'::interval year to month
+'1'::interval day to second
+'1'::interval day to second(3)
+'1'::interval second(2)
+'1'::interval(3)
+'1'::interval hour to minute
+'{}'::text[]
+'{}'::int[]
+'{}'::integer[3]
+'{}'::int[][]
+'{}'::varchar(10)[]
+'x'::public.mytype
+'x'::myschema.mytype
+'x'::"MyType"
+'1'::bit(3)
+'1'::bit varying(3)
+'1'::varbit
+'{}'::json
+'{}'::jsonb
+'x'::uuid
+'x'::regclass
+'x'::name
+1::text::varchar
+CAST(1 AS text)
+CAST('1' AS int)
+CAST(x AS numeric(10,2))
+CAST(x AS varchar)
+date '2020-01-01'
+timestamp '2020-01-01 00:00'
+timestamp with time zone '2020-01-01'
+timestamptz '2020-01-01'
+time '10:00'
+interval '1 day'
+interval '1' day
+interval '1' day to hour
+interval '1' minute to second(2)
+interval(2) '1 day'
+int '1'
+integer '1'
+bigint '1'
+boolean 't'
+char 'x'
+char(3) 'x'
+varchar 'x'
+varchar(3) 'x'
+bit '1'
+numeric '1.5'
+numeric(10,2) '1.5'
+double precision '1'
+real '1'
+float '1'
+name 'x'
+uuid 'x'
+public.mytype 'x'
+"char" 'x'
+a
+a.b
+a.b.c
+a.b.c.d
+"A"
+"a b"
+"select"
+t.*
+a[1]
+a[1][2]
+a[1:2]
+a[:2]
+a[1:]
+a[:]
+a.b[1]
+a[1].b
+(a).b
+(a).*
+(a.b).c
+(a)[1]
+(f(x)).y
+(x::foo).bar
+$1
+$1[2]
+$1.a
+x + 1
+x - 1
+x * 2
+x / 2
+x % 2
+x ^ 2
+x + y * z
+(x + y) * z
+x * y + z
+x - y - z
+x - (y - z)
+2 ^ 3 ^ 2
+-x ^ 2
+-(x ^ 2)
+x || 'a'
+x || y || z
+'a' || 'b'
+x = 1
+x <> 1
+x != 1
+x < 1
+x > 1
+x <= 1
+x >= 1
+x ~ 'a'
+x ~* 'a'
+x !~ 'a'
+x @> y
+x <@ y
+x -> 'a'
+x ->> 'a'
+x #> '{a}'
+x #>> '{a}'
+x ? 'a'
+x ?| array['a']
+x && y
+~ x
+|/ 16
+@ -5
+!! 5
+x OPERATOR(pg_catalog.=) 1
+x OPERATOR(pg_catalog.+) 1
+OPERATOR(pg_catalog.-) 1
+x OPERATOR(+) 1
+a = b AND c = d
+a AND b AND c
+a OR b OR c
+a AND b OR c
+a OR b AND c
+(a OR b) AND c
+a AND (b OR c)
+(a AND b) AND c
+a AND (b AND c)
+NOT a
+NOT NOT a
+NOT a AND b
+NOT (a AND b)
+NOT (a OR b)
+NOT a = b
+a = NOT b
+NOT x IS NULL
+x IS NULL
+x IS NOT NULL
+x ISNULL
+x NOTNULL
+x IS NULL IS NULL
+(x IS NULL) IS NULL
+x IS TRUE
+x IS NOT TRUE
+x IS FALSE
+x IS NOT FALSE
+x IS UNKNOWN
+x IS NOT UNKNOWN
+(a AND b) IS TRUE
+a = b IS TRUE
+x IS DISTINCT FROM y
+x IS NOT DISTINCT FROM y
+x + 1 IS DISTINCT FROM y
+(a = b) IS DISTINCT FROM c
+x IS DOCUMENT
+x IS NOT DOCUMENT
+x IS NORMALIZED
+x IS NFC NORMALIZED
+x IS NOT NFKD NORMALIZED
+x BETWEEN 1 AND 10
+x NOT BETWEEN 1 AND 10
+x BETWEEN SYMMETRIC 10 AND 1
+x NOT BETWEEN SYMMETRIC 10 AND 1
+x BETWEEN ASYMMETRIC 1 AND 2
+x BETWEEN 1 AND 2 AND y
+x BETWEEN y + 1 AND z * 2
+x IN (1, 2, 3)
+x IN (1)
+x NOT IN (1, 2)
+x IN ('a', 'b')
+(a, b) IN ((1, 2), (3, 4))
+x IN (SELECT 1)
+x NOT IN (SELECT 1)
+x IN ((SELECT 1))
+x IN ((1), 2)
+x LIKE 'a%'
+x NOT LIKE 'a%'
+x ILIKE 'a%'
+x NOT ILIKE 'a%'
+x LIKE 'a%' ESCAPE '#'
+x NOT LIKE 'a%' ESCAPE '#'
+x ILIKE 'a' ESCAPE '!'
+x SIMILAR TO 'a%'
+x NOT SIMILAR TO 'a%'
+x SIMILAR TO 'a%' ESCAPE '#'
+x LIKE y || '%'
+x LIKE ANY (ARRAY['a', 'b'])
+x NOT LIKE ALL (ARRAY['a'])
+x ILIKE ANY (y)
+x = ANY (ARRAY[1, 2])
+x = ANY ('{1,2}'::int[])
+x = SOME (y)
+x <> ALL (y)
+x > ALL (SELECT 1)
+x = ANY (SELECT 1)
+x OPERATOR(pg_catalog.=) ANY (y)
+x ~~ ANY (y)
+EXISTS (SELECT 1)
+NOT EXISTS (SELECT 1 FROM t WHERE t.a = b)
+(SELECT 1)
+(SELECT max(a) FROM t)
+(SELECT a FROM t)[1]
+ARRAY[1, 2, 3]
+ARRAY[]::int[]
+ARRAY[[1, 2], [3, 4]]
+ARRAY['a', 'b']::text[]
+ARRAY(SELECT 1)
+ARRAY[x, y][1]
+(ARRAY[1, 2])[1]
+ROW(1, 2)
+ROW()
+ROW(1)
+(1, 2)
+(1, 'a', NULL)
+ROW(1, 2) = ROW(3, 4)
+(1, 2) < (3, 4)
+(a, b) OVERLAPS (c, d)
+ROW(a, b) OVERLAPS ROW(c, d)
+CASE WHEN a THEN 1 END
+CASE WHEN a THEN 1 ELSE 2 END
+CASE WHEN a THEN 1 WHEN b THEN 2 ELSE 3 END
+CASE x WHEN 1 THEN 'a' WHEN 2 THEN 'b' END
+CASE x WHEN 1 THEN 'a' ELSE NULL END
+CASE WHEN a IS NULL THEN 0 ELSE a END
+CASE WHEN x > 0 THEN CASE WHEN y THEN 1 END END
+x COLLATE "C"
+x COLLATE pg_catalog."default"
+(x || y) COLLATE "C"
+x COLLATE "C" || y
+x AT TIME ZONE 'UTC'
+now() AT TIME ZONE 'utc'
+x AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Berlin'
+(x + y) AT TIME ZONE 'UTC'
+x AT LOCAL
+now()
+f()
+f(1)
+f(1, 2)
+f(a, b, c)
+public.f(1)
+s.f(x)
+"F"(x)
+pg_catalog.lower(x)
+lower(x)
+upper(name)
+count(*)
+count(DISTINCT x)
+count(ALL x)
+sum(x ORDER BY y)
+array_agg(x ORDER BY y DESC, z)
+array_agg(DISTINCT x ORDER BY x)
+string_agg(x, ',' ORDER BY x)
+f(VARIADIC x)
+f(a, VARIADIC b)
+f(a => 1)
+f(a := 1)
+f(x, b => 2)
+f(*)
+percentile_cont(0.5) WITHIN GROUP (ORDER BY x)
+mode() WITHIN GROUP (ORDER BY x DESC)
+count(*) FILTER (WHERE x > 1)
+sum(x) FILTER (WHERE y) OVER (PARTITION BY z)
+row_number() OVER ()
+row_number() OVER (ORDER BY x)
+rank() OVER (PARTITION BY a ORDER BY b)
+rank() OVER (PARTITION BY a, b ORDER BY c DESC NULLS LAST)
+sum(x) OVER w
+sum(x) OVER (w)
+sum(x) OVER (w ORDER BY y)
+sum(x) OVER (ROWS UNBOUNDED PRECEDING)
+sum(x) OVER (ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+sum(x) OVER (ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING)
+sum(x) OVER (RANGE BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)
+sum(x) OVER (GROUPS 2 PRECEDING EXCLUDE TIES)
+sum(x) OVER (ORDER BY y ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW)
+sum(x) OVER (RANGE BETWEEN '1 day'::interval PRECEDING AND CURRENT ROW EXCLUDE GROUP)
+sum(x) OVER (ROWS CURRENT ROW EXCLUDE NO OTHERS)
+f(x ORDER BY y USING <)
+f(x ORDER BY y USING OPERATOR(pg_catalog.<) NULLS FIRST)
+f(x ORDER BY y ASC NULLS FIRST)
+left(x, 2)
+right(x, 2)
+"left"(x, 2)
+current_schema()
+CURRENT_DATE
+current_date
+CURRENT_TIME
+CURRENT_TIME(3)
+CURRENT_TIMESTAMP
+current_timestamp(0)
+LOCALTIME
+LOCALTIME(2)
+LOCALTIMESTAMP
+localtimestamp(0)
+CURRENT_ROLE
+CURRENT_USER
+current_user
+SESSION_USER
+USER
+CURRENT_CATALOG
+CURRENT_SCHEMA
+SYSTEM_USER
+EXTRACT(epoch FROM now())
+extract(year from x)
+EXTRACT(DAY FROM x)
+extract(dow from x)
+extract('hour' from x)
+EXTRACT(MONTH FROM x)
+EXTRACT(second FROM x)
+POSITION('a' IN x)
+position(a in b || c)
+SUBSTRING(x FROM 1 FOR 2)
+substring(x from 2)
+substring(x for 3)
+substring(x for 3 from 2)
+substring(x similar 'a' escape '#')
+substring(x, 1, 2)
+substring(x, 1)
+substring()
+OVERLAY(x PLACING 'a' FROM 2 FOR 3)
+overlay(x placing 'a' from 2)
+overlay(x, 'a', 2)
+TRIM(x)
+TRIM(BOTH FROM x)
+trim(both 'x' from y)
+trim(leading 'x' from y)
+TRIM(TRAILING FROM x)
+trim(trailing ' ' from x)
+trim(x, 'y')
+trim(from x, 'y')
+COALESCE(a, b)
+coalesce(a, b, 'c')
+NULLIF(a, b)
+nullif(a, '')
+GREATEST(a, b, c)
+LEAST(1, 2)
+TREAT(x AS text)
+NORMALIZE(x)
+normalize(x, NFKC)
+COLLATION FOR (x)
+XMLCONCAT(a, b)
+GROUPING(a, b)
+x::int + 1
+(x + 1)::text
+x::int::text
+f(x)::text
+x::text || 'a'
+-x::int
+- x
++x
+x + -1
+x - -1
+x * -1
+x--1
+x ~= y
+1 + 2 + 3 + 4 + 5
+a OR b AND NOT c OR d
+x = 1 OR x = 2 OR x = 3
+x > 0 AND x < 10 AND y IS NOT NULL
+(x > 0) = true
+x IS NULL OR y IS NULL
+length(x) > 0
+char_length(btrim(x)) > 0
+octet_length(x) <= 100
+(x)::text
+((x))
+(((x + 1)))
+((1, 2))
+((SELECT 1))
+((SELECT 1)) + 1
+((SELECT 1) + 1)
+((SELECT 1) UNION (SELECT 2))
+(SELECT 1 UNION SELECT 2)
+((SELECT 1) ORDER BY 1)
+date_trunc('day', x)
+date_trunc('day'::text, now())
+nextval('seq'::regclass)
+nextval('public.seq'::regclass)
+to_char(x, 'YYYY')
+x::date + 1
+now() - '1 day'::interval
+now() + interval '1 day'
+x = ANY (ARRAY['a'::text, 'b'::text])
+(x)::text = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[])
+((x)::text = ANY ((ARRAY['a'::character varying])::text[]))
+lower((x)::text)
+(lower(x))
+jsonb_build_object('a', 1)
+x -> 'a' ->> 'b'
+(x -> 'a') ->> 'b'
+x #- '{a}'
+'a' = 'b' = false
+x = y = z
+a < b < c
+x BETWEEN 1 AND 2 BETWEEN 3 AND 4
+x LIKE 'a' LIKE 'b'
+x IS DISTINCT FROM y IS NULL
+x IN (1) IN (2)
+x = ANY (y) = z
+f(x) OVER (PARTITION BY y) + 1
+1 +
+(1
+)
+f(
+CASE END
+CASE WHEN 1 END
+ARRAY[1
+x IN ()
+x::
+@
+x[
+x IS
+x NOT
+EXTRACT(FROM x)
+f(x ORDER BY y) WITHIN GROUP (ORDER BY z)
+f(DISTINCT x) WITHIN GROUP (ORDER BY z)
+json '{}'
+jsonb '{}'
+x::json
+national character varying 'x'
+character varying(3) 'x'
+nchar 'x'
+time with time zone '10:00'
+timestamp(3) 'x'
+time(2) '10:00'
+x::interval minute
+x::interval minute to second
+CAST(x AS text[])
+CAST(x AS interval hour)
+x::text[]
+x::character varying(10)[]
+x::"char"
+$1::int
+(f(x))[1]
+f(x)[1]
+a.b.c.d.e
+(a).b.c
+'a' COLLATE "C" = 'b'
+x COLLATE "C" COLLATE "POSIX"
+x <-> y
+x @@ to_tsquery('a')
+x::float8
+x::"float8"
+x::pg_catalog.int4
+x::pg_catalog.varchar(3)
+x::pg_catalog.timestamptz
+x::pg_catalog.interval
+'1'::bit
+'1'::bit(1)
+'1'::char(1)
+bit varying '101'
+x IS JSON
+x IS NOT JSON OBJECT
+1 = 1 AND 2 = 2 AND (3 = 3 OR 4 = 4)
+NOT (x IS NULL)
+NOT x IS NOT NULL
+-(x::int)
+- x::int
+(- x)::int
+x::int * -1
+2 * (3 + 4)
+(2 * 3) + 4
+2 - (3 - 4)
+2 / (3 * 4)
+x ^ (y ^ z)
+(x ^ y) ^ z
+x || (y || z)
+x = (y = z)
+(x = y) = z
+x < (y < z)
+x IS NULL = true
+true = x IS NULL
+x BETWEEN (1 AND 2) AND 3
+x IN (1, 2) = true
+EXTRACT(EPOCH FROM (now() - x))
+date_part('epoch', now())::bigint
+to_tsvector('english'::regconfig, coalesce(title, '') || ' ' || coalesce(body, ''))
+lower(email::text)
+(lower((email)::text))
+(data ->> 'id'::text)
+((data -> 'a'::text) ->> 'b'::text)
+COALESCE(NULLIF(x, ''), 'none')
+CASE WHEN (x > 0) THEN 'pos'::text WHEN (x < 0) THEN 'neg'::text ELSE 'zero'::text END
+(x)::character varying(20)
+((x)::numeric(12,2) * 1.1)
+nextval('"Weird Seq"'::regclass)
+'it''s'::text
+'\'::text
+E'\\'::text
+'a

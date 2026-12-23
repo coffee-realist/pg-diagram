@@ -4,9 +4,10 @@ Draws an ER diagram of a PostgreSQL schema from one file: SVG, PNG, or a
 self-contained interactive HTML page.
 
 - **Input**: `pg_dump --schema-only` output, plain DDL, or a JSON export of a
-  live database's catalog (`pgdiagram query`). SQL is parsed by the real
-  PostgreSQL parser ([pg_query_go](https://github.com/pganalyze/pg_query_go)),
-  so anything PostgreSQL accepts parses the same way.
+  live database's catalog (`pgdiagram query`). SQL is parsed by a parser
+  written in Go after PostgreSQL's own grammar. It builds the parse trees of
+  libpg_query, the PostgreSQL parser as a library, and is tested to give the
+  same result as libpg_query; there is no C code in the binary.
 - **Tables and views**: views and materialized views are drawn as dashed boxes
   with dashed dependency edges to the relations they read; partitions fold
   into their parent.
@@ -20,11 +21,11 @@ self-contained interactive HTML page.
 
 ## Install
 
-Needs Go 1.27+ and a C compiler (cgo, for the PostgreSQL parser).
+Needs Go 1.27+, nothing else: the binary is pure Go and static.
 
 ```bash
-go install pgdiagram/cmd/pgdiagram@latest   # once the module has its final import path
-make build                                  # or build from a checkout into bin/
+CGO_ENABLED=0 go install pgdiagram/cmd/pgdiagram@latest   # once the module has its final import path
+make build                                                # or build from a checkout into bin/
 ```
 
 ## Use
@@ -133,6 +134,21 @@ make fuzz        # fuzz both parsers
 make bench       # layout benchmark
 make examples    # render testdata/ into out/
 ```
+
+The SQL parser is checked against libpg_query, the C parser PostgreSQL's
+grammar is built into:
+
+- `testdata/parser/golden` holds what a cgo build of pgdiagram on libpg_query
+  (branch `main`) makes of every test schema: `inspect --json` and the
+  warnings. `make goldens ORACLE=<that binary>` records them again, and the
+  tests compare the parser with them byte for byte.
+- `tools/pgoracle` is a separate module with cgo. It prints libpg_query's
+  parse tree, deparse or statement split for SQL on stdin. The trees and
+  deparses in `testdata/parser/ast` come from it (see
+  `tools/pgoracle/tables`).
+- `make oracle-test PGORACLE=<build of tools/pgoracle>` mutates every test
+  statement (a token deleted, doubled, or the text cut after it) and requires
+  the same verdict and the same error as libpg_query.
 
 Architecture and the layout algorithm are described in
 [docs/design.md](docs/design.md). Test schemas live in `testdata/`:

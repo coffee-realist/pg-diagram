@@ -9,12 +9,15 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS ?= -s -w -X pgdiagram/internal/cli.Version=$(VERSION)
 OUT     ?= out
 
-.PHONY: help build install test test-race lint fuzz bench examples goldens clean
+.PHONY: help build install test test-race lint fuzz bench examples goldens oracle-test clean
 
 help: ## list the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_.\/-]+:.*## / { printf "%-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-build: ## build the binary into bin/ (needs cgo: a C compiler for pg_query)
+# The parser is pure Go; without cgo the binary is static as well.
+export CGO_ENABLED ?= 0
+
+build: ## build a static binary into bin/ (pure Go, no C compiler needed)
 	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/pgdiagram
 
 install: ## go install the binary
@@ -31,6 +34,8 @@ lint: ## run golangci-lint
 
 fuzz: ## fuzz the parsers for 30s each
 	$(GO) test ./internal/source/sqldump -run '^$$' -fuzz FuzzParse -fuzztime 30s
+	$(GO) test ./internal/source/sqldump -run '^$$' -fuzz FuzzGramStatement -fuzztime 30s
+	$(GO) test ./internal/source/sqldump -run '^$$' -fuzz FuzzExpr -fuzztime 30s
 	$(GO) test ./internal/source/catalog -run '^$$' -fuzz FuzzParse -fuzztime 30s
 
 bench: ## benchmark the layout engine
@@ -44,6 +49,11 @@ examples: build ## render the test schemas into out/
 	$(BIN) render testdata/shop.sql -o $(OUT)/shop.embed.html --embed-fonts=false
 
 ORACLE ?=
+PGORACLE ?=
+
+oracle-test: ## compare syntax errors with libpg_query on mutated statements (PGORACLE=<build of tools/pgoracle>)
+	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
+	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run TestMutationsMatchOracle -timeout 20m ./internal/source/sqldump
 
 goldens: ## regenerate testdata/parser/golden with ORACLE=<a cgo build of pgdiagram from branch main>
 	@test -n "$(ORACLE)" || { echo 'set ORACLE to a cgo build of pgdiagram (branch main)' >&2; exit 2; }

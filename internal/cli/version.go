@@ -5,6 +5,8 @@ import (
 	"runtime/debug"
 
 	"github.com/spf13/cobra"
+
+	"pgdiagram/internal/source/sqldump"
 )
 
 // Version is set at build time with
@@ -35,10 +37,10 @@ func version() string {
 func newVersionCmd(streams IO) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
-		Short: "Print the version",
+		Short: "Print the version and the SQL parser of this build",
 		Args:  usageArgs(cobra.NoArgs),
 		RunE: func(*cobra.Command, []string) error {
-			_, err := fmt.Fprintln(streams.Out, "pgdiagram", version())
+			_, err := fmt.Fprintf(streams.Out, "pgdiagram %s\nparser: %s\n", version(), sqldump.Parser)
 			return err
 		},
 	}

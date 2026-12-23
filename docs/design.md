@@ -17,7 +17,8 @@ file ──source──▶ schema.Schema ──filter──▶ schema.Schema ─
 | `internal/cli` | cobra commands and flags, wiring | everything below |
 | `internal/schema` | the model; filters (include/exclude, focus, partitions) | nothing |
 | `internal/source` | `Load`: detects the format and parses | `schema` |
-| `internal/source/sqldump` | `pg_dump --schema-only` and plain DDL, via the real PostgreSQL parser (`pg_query_go`) | `schema` |
+| `internal/source/sqldump` | `pg_dump --schema-only` and plain DDL, via a pure-Go parser after PostgreSQL's grammar | `schema`, `pgast` |
+| `internal/pgast` | libpg_query's parse tree types (copied protobuf code) | nothing |
 | `internal/source/catalog` | JSON produced by our introspection query run with `psql` | `schema` |
 | `internal/layout` | generic layered layout and orthogonal routing of boxes with ports | nothing |
 | `internal/diagram` | schema → boxes with measured text and ports → `layout.Graph`; layout result → `Scene` | `schema`, `layout`, `fonts`, `theme` |
@@ -28,6 +29,51 @@ file ──source──▶ schema.Schema ──filter──▶ schema.Schema ─
 Rules: dependencies point down the table only; `layout` and `schema` never
 import each other; renderers never re-measure text or move anything, the
 `Scene` is final.
+
+### The SQL parser
+
+`sqldump` reads SQL in four steps:
+
+1. **Split.** `splitStatements` is a Go port of libpg_query's
+   `pg_query_split_with_scanner` and gives the same statements
+   (`split_cases_test.go` holds the C function's output). If the scanner
+   fails, for example on an unterminated literal, the text is cut at lines
+   that end with a semicolon instead.
+2. **Lex.** `lexer.go` follows PostgreSQL's `scan.l`: keyword categories of
+   PostgreSQL 17, all literal forms (E'', U&'', $tag$ ... $tag$, B'', X''),
+   operators, identifier truncation to 63 bytes.
+3. **Parse.** A recursive-descent rendering of `gram.y` builds libpg_query's
+   parse trees (`internal/pgast`):
+   - statements (`gram_stmt*.go`): CREATE TABLE/INDEX/VIEW/TYPE, ALTER TABLE,
+     COMMENT, SET and the forms pg_dump writes;
+   - type names (`gram_type.go`);
+   - expressions and SELECT (`gram_expr*.go`), by precedence climbing over
+     gram.y's operator table.
+
+   The trees match libpg_query's node for node, locations included. So
+   `stmt.go`, `query.go` and `types.go`, which read the trees, are the same
+   code as in the libpg_query builds. Statements that cannot shape the
+   diagram (functions, grants, sequences, ...) are recognised and skipped.
+   Syntax errors are reported at the token where PostgreSQL reports them,
+   because a skipped statement's warning names its line.
+4. **Deparse.** `deparse*.go` prints expressions (defaults, generated
+   columns, index expressions and predicates) exactly as libpg_query's
+   deparser does. It is a port of the relevant parts of
+   `pg_query_deparse.c`.
+
+The types in `internal/pgast` are copied from pg_query_go rather than
+imported. Importing pg_query_go would also compile libpg_query through cgo
+whenever a C compiler is present.
+
+Every layer is tested against libpg_query itself:
+
+| Check | Against |
+| --- | --- |
+| `TestParserGoldens` (internal/source) | `inspect --json` and the warnings of the cgo build of `main`, for every file in `testdata` and `testdata/parser` |
+| `TestExprOracle`, `TestSelectOracle`, `TestGram*` | libpg_query's trees and deparse for about 1200 expressions, SELECTs and statements (`testdata/parser/ast`, `internal/source/sqldump/testdata/ast`), recorded by `tools/pgoracle` |
+| `TestSplitStatements` | the output of `pg_query_split_with_scanner` |
+| `TestMutationsMatchOracle` (`make oracle-test`) | libpg_query live: every statement mutated, the same verdict and error required |
+| `FuzzParse`, `FuzzGramStatement`, `FuzzExpr` | no panics; every parsed expression deparses to text that parses again |
 
 ## Layout algorithm
 

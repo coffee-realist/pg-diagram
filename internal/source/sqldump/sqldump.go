@@ -17,6 +17,9 @@ import (
 	"pgdiagram/internal/schema"
 )
 
+// Parser names the SQL parser of this build, for `pgdiagram version`.
+const Parser = "pure Go (after PostgreSQL 17 gram.y)"
+
 // Options tune Parse.
 type Options struct {
 	// Warn receives one message per statement that was skipped because it
