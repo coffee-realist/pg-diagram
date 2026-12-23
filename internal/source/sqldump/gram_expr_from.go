@@ -169,7 +169,7 @@ func (g *gram) relationAlias(rv *pg_query.RangeVar) (*pg_query.Node, error) {
 	if !g.is("tablesample") {
 		return n, nil
 	}
-	t := g.next()
+	g.next() // TABLESAMPLE
 	method := g.peek()
 	if !isTypeFuncName(method) && !isColID(method) {
 		return nil, g.syntaxError()
@@ -182,7 +182,7 @@ func (g *gram) relationAlias(rv *pg_query.RangeVar) (*pg_query.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	rts := &pg_query.RangeTableSample{Relation: n, Method: strNodes(names), Args: args, Location: loc(t)}
+	rts := &pg_query.RangeTableSample{Relation: n, Method: strNodes(names), Args: args, Location: loc(method)}
 	if g.accept("repeatable") {
 		if rts.Repeatable, err = g.parenExpr(); err != nil {
 			return nil, err

@@ -221,7 +221,8 @@ func (g *gram) binaryOp(left *pg_query.Node, prec int, b bool) (*pg_query.Node, 
 	case precAt:
 		g.next()
 		if g.accept("local") {
-			return sqlFuncCall("timezone", []*pg_query.Node{left}, loc(t)), nil
+			// gram.y gives AT LOCAL no location.
+			return sqlFuncCall("timezone", []*pg_query.Node{left}, -1), nil
 		}
 		g.i += 2 // TIME ZONE
 		zone, err := g.exprPrec(precAt+1, b)

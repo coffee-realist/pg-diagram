@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"google.golang.org/protobuf/encoding/protojson"
@@ -18,7 +19,8 @@ import (
 // The tables in testdata/parser/ast record what libpg_query makes of each
 // expression ("SELECT <expr>") and each SELECT statement: the parse tree as
 // pg_query.ParseToJSON prints it, or the error, and for expressions the
-// deparse of tools/pgoracle (pgoracle expr). Locations are not compared.
+// deparse of tools/pgoracle (pgoracle expr). Locations are compared only
+// with SQLDUMP_LOCATIONS=1 in the environment.
 
 // oracleRecord is one line of exprs.jsonl or selects.jsonl.
 type oracleRecord struct {
@@ -126,8 +128,10 @@ func checkTree(t *testing.T, src string, r oracleRecord) *pg_query.Node {
 		return nil
 	}
 	want := oracleStmt(t, r.Tree)
-	clearLocations(got.ProtoReflect())
-	clearLocations(want.ProtoReflect())
+	if os.Getenv("SQLDUMP_LOCATIONS") == "" {
+		clearLocations(got.ProtoReflect())
+		clearLocations(want.ProtoReflect())
+	}
 	if !proto.Equal(got, want) {
 		t.Errorf("%s: tree differs\n got %s\nwant %s", src, compactJSON(got), compactJSON(want))
 	}
@@ -195,6 +199,45 @@ func TestExprDepth(t *testing.T) {
 			t.Parallel()
 			if _, err := parseSelect(tt.src); err == nil {
 				t.Error("parsed, want a depth error")
+			}
+		})
+	}
+}
+
+// TestExprLinear parses and deparses long inputs of the shapes that could
+// make a parser quadratic: long operator chains, repeated retries of a
+// typed literal and parentheses that are decided late. A linear parser
+// takes milliseconds; the bound only catches runaway cases.
+func TestExprLinear(t *testing.T) {
+	t.Parallel()
+	nested := "1"
+	for range 900 {
+		nested = "((SELECT " + nested + ") + 1)"
+	}
+	tests := []struct {
+		name string
+		src  string
+	}{
+		{"sum", "SELECT 1" + strings.Repeat(" + 1", 200000)},
+		{"and", "SELECT a" + strings.Repeat(" AND a", 200000)},
+		{"is null", "SELECT a" + strings.Repeat(" IS NULL", 200000)},
+		{"list", "SELECT " + strings.Repeat("f(x, 'a'::text), ", 50000) + "1"},
+		{"typed literals", "SELECT " + strings.Repeat("numeric(", 900) + "1" + strings.Repeat(")", 900)},
+		{"late parens", "SELECT " + nested},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			start := time.Now()
+			if n, err := parseSelect(tt.src); err == nil {
+				// Trees deeper than maxDeparseDepth fail to deparse, which
+				// is the bound working.
+				for _, rt := range n.GetSelectStmt().GetTargetList() {
+					_, _ = deparseNode(rt.GetResTarget().GetVal())
+				}
+			}
+			if d := time.Since(start); d > 10*time.Second {
+				t.Errorf("took %v", d)
 			}
 		})
 	}
