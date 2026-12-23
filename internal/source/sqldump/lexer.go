@@ -471,7 +471,9 @@ func (l *lexer) quotedIdent(start, body int, unicode bool) (token, *syntaxError)
 	l.pos = i
 	v := val.String()
 	if v == "" {
-		return token{}, l.errorAt(start, "zero-length delimited identifier")
+		// The scanner quotes the text of the token, not the rest of the
+		// input: flex has cut yytext after the closing quote.
+		return token{}, &syntaxError{pos: start, msg: `zero-length delimited identifier at or near "` + s[start:i] + `"`}
 	}
 	if unicode {
 		esc, err := l.uescape()
