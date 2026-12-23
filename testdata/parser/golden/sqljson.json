@@ -1,0 +1,251 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "doc_items"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "ord",
+          "type": ""
+        },
+        {
+          "name": "name",
+          "type": ""
+        },
+        {
+          "name": "qty",
+          "type": ""
+        },
+        {
+          "name": "flagged",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "docs"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "doc_summary"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "items",
+          "type": ""
+        },
+        {
+          "name": "ordered",
+          "type": ""
+        },
+        {
+          "name": "xml_items",
+          "type": ""
+        },
+        {
+          "name": "forest",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "docs"
+        },
+        {
+          "schema": "public",
+          "name": "items"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "doc_tree"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "parent",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "docs"
+        },
+        {
+          "schema": "public",
+          "name": "items"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "doc_xml"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "name",
+          "type": ""
+        },
+        {
+          "name": "size",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "docs"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "docs"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "body",
+          "type": "jsonb",
+          "default": "JSON_OBJECT('kind': 'doc', 'tags': JSON_ARRAY() RETURNING jsonb)"
+        },
+        {
+          "name": "raw",
+          "type": "text"
+        },
+        {
+          "name": "xml_body",
+          "type": "xml",
+          "default": "xmlelement(name doc, xmlattributes(1 AS version), 'empty')"
+        },
+        {
+          "name": "meta",
+          "type": "json",
+          "default": "JSON_ARRAY(1, 'two', NULL NULL ON NULL)"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "generated": "JSON_VALUE(body , '$.title' RETURNING text  DEFAULT 'untitled' ON EMPTY)"
+        },
+        {
+          "name": "tag_count",
+          "type": "integer",
+          "generated": "JSON_VALUE(body , 'lax $.tags.size()' RETURNING int  NULL ON ERROR)"
+        },
+        {
+          "name": "has_owner",
+          "type": "boolean",
+          "generated": "JSON_EXISTS(body , '$.owner' FALSE ON ERROR)"
+        },
+        {
+          "name": "owner",
+          "type": "jsonb",
+          "generated": "JSON_QUERY(body , '$.owner' WITH CONDITIONAL WRAPPER EMPTY OBJECT ON EMPTY)"
+        },
+        {
+          "name": "pretty",
+          "type": "text",
+          "generated": "xmlserialize(content xml_body AS text INDENT)"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "docs_title_idx",
+          "method": "btree",
+          "columns": [
+            "JSON_VALUE(body , '$.title')"
+          ]
+        },
+        {
+          "name": "docs_owner_idx",
+          "method": "btree",
+          "columns": [
+            "JSON_QUERY(body , '$.owner.id' OMIT QUOTES)"
+          ]
+        },
+        {
+          "name": "docs_serial_idx",
+          "method": "btree",
+          "columns": [
+            "JSON_SERIALIZE(body RETURNING text )"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "items"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "doc_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "pos",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "item",
+          "type": "jsonb",
+          "default": "JSON_SCALAR(0)"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "items_doc_id_fkey",
+          "columns": [
+            "doc_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "docs"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    }
+  ]
+}

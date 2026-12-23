@@ -142,6 +142,12 @@ func (g *gram) tablePrimary() (*pg_query.Node, error) {
 		return g.parenTable()
 	case g.is("rows") && g.isAt(1, "from"):
 		return g.rangeFunction(lateral)
+	case g.is("xmltable") && (lateral || g.isSelfNext("(")):
+		// After LATERAL these col_name_keywords can only start their table
+		// functions; elsewhere, without "(", they name a relation.
+		return g.xmlTable(lateral)
+	case g.is("json_table") && (lateral || g.isSelfNext("(")):
+		return g.jsonTable(lateral)
 	case g.is("only"):
 		rv, err := g.relationExpr()
 		if err != nil {
@@ -251,7 +257,7 @@ func (g *gram) anyNameFunc() ([]string, error) {
 func (g *gram) aliasClause(funcs bool) (*pg_query.Alias, []*pg_query.Node, error) {
 	as := g.accept("as")
 	var alias *pg_query.Alias
-	if isColID(g.peek()) || as && (!funcs || !g.isSelf("(")) {
+	if isColID(g.peek()) && !g.isLookahead() || as && (!funcs || !g.isSelf("(")) {
 		name, err := g.colID()
 		if err != nil {
 			return nil, nil, err
@@ -369,13 +375,20 @@ func (g *gram) rangeFunction(lateral bool) (*pg_query.Node, error) {
 func (g *gram) funcExprWindowless() (*pg_query.Node, error) {
 	t := g.peek()
 	if t.kind == tKeyword && (t.kw == kwReserved || t.kw == kwColName) {
+		outer := g.windowless
+		g.windowless = true
 		n, err := g.wordExpr()
+		g.windowless = outer
 		if err != nil {
 			return nil, err
 		}
 		switch n.GetNode().(type) {
 		case *pg_query.Node_FuncCall, *pg_query.Node_SqlvalueFunction, *pg_query.Node_CoalesceExpr,
-			*pg_query.Node_MinMaxExpr, *pg_query.Node_AExpr, *pg_query.Node_TypeCast, *pg_query.Node_XmlExpr:
+			*pg_query.Node_MinMaxExpr, *pg_query.Node_AExpr, *pg_query.Node_TypeCast, *pg_query.Node_XmlExpr,
+			*pg_query.Node_XmlSerialize, *pg_query.Node_JsonObjectConstructor, *pg_query.Node_JsonArrayConstructor,
+			*pg_query.Node_JsonArrayQueryConstructor, *pg_query.Node_JsonParseExpr, *pg_query.Node_JsonScalarExpr,
+			*pg_query.Node_JsonSerializeExpr, *pg_query.Node_JsonFuncExpr, *pg_query.Node_JsonObjectAgg,
+			*pg_query.Node_JsonArrayAgg, *pg_query.Node_MergeSupportFunc:
 			return n, nil
 		}
 		return nil, g.syntaxErrorAt(t)

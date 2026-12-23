@@ -102,7 +102,10 @@ func (g *gram) specialFunc() (n *pg_query.Node, ok bool, err error) {
 		}
 		return sqlFuncCall("normalize", args, loc(t)), true, g.expectSelf(")")
 	}
-	return nil, false, nil
+	if n, ok, err := g.xmlFunc(); ok || err != nil {
+		return n, ok, err
+	}
+	return g.jsonFunc()
 }
 
 // extractExpr parses EXTRACT '(' field FROM a_expr ')'.

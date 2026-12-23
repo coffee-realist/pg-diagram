@@ -271,7 +271,10 @@ func FuzzExpr(f *testing.F) {
 			if err != nil || strings.Contains(out, "?") {
 				continue // $0 prints as ?, as libpg_query prints it
 			}
-			if _, err := parseSelect("SELECT " + out); err != nil {
+			// The deparser puts parentheses around nested prefix operators,
+			// which cost nesting of their own: a deep enough input stays
+			// within maxParseDepth while its deparse does not.
+			if _, err := parseSelect("SELECT " + out); err != nil && !strings.Contains(err.Error(), "stack depth limit exceeded") {
 				t.Errorf("%q deparses to %q, which does not parse: %v", s, out, err)
 			}
 		}

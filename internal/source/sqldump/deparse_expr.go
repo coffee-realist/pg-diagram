@@ -38,8 +38,17 @@ func (d *deparser) expr(n *pg_query.Node, ctx deparseCtx) {
 		d.booleanTest(v.BooleanTest)
 	case *pg_query.Node_JsonIsPredicate:
 		d.jsonIsPredicate(v.JsonIsPredicate)
+	case *pg_query.Node_SetToDefault:
+		d.write("DEFAULT")
+	case *pg_query.Node_MergeSupportFunc:
+		d.write("merge_action() ")
+	case *pg_query.Node_JsonParseExpr, *pg_query.Node_JsonScalarExpr, *pg_query.Node_JsonSerializeExpr,
+		*pg_query.Node_JsonFuncExpr:
+		d.jsonExprNode(n)
 	case *pg_query.Node_FuncCall, *pg_query.Node_SqlvalueFunction, *pg_query.Node_MinMaxExpr,
-		*pg_query.Node_CoalesceExpr, *pg_query.Node_XmlExpr:
+		*pg_query.Node_CoalesceExpr, *pg_query.Node_XmlExpr, *pg_query.Node_XmlSerialize,
+		*pg_query.Node_JsonObjectAgg, *pg_query.Node_JsonArrayAgg, *pg_query.Node_JsonObjectConstructor,
+		*pg_query.Node_JsonArrayConstructor, *pg_query.Node_JsonArrayQueryConstructor:
 		d.funcExpr(n, ctx)
 	default:
 		d.fail()
@@ -108,7 +117,9 @@ func (d *deparser) cExpr(n *pg_query.Node) {
 		d.exprList(v.GroupingFunc.GetArgs())
 		d.writeByte(')')
 	case *pg_query.Node_FuncCall, *pg_query.Node_SqlvalueFunction, *pg_query.Node_MinMaxExpr,
-		*pg_query.Node_CoalesceExpr, *pg_query.Node_XmlExpr:
+		*pg_query.Node_CoalesceExpr, *pg_query.Node_XmlExpr, *pg_query.Node_XmlSerialize,
+		*pg_query.Node_JsonObjectAgg, *pg_query.Node_JsonArrayAgg, *pg_query.Node_JsonObjectConstructor,
+		*pg_query.Node_JsonArrayConstructor, *pg_query.Node_JsonArrayQueryConstructor:
 		d.funcExpr(n, ctxNone)
 	default:
 		d.writeByte('(')
@@ -138,6 +149,11 @@ func (d *deparser) funcExpr(n *pg_query.Node, ctx deparseCtx) {
 		d.writeByte(')')
 	case *pg_query.Node_XmlExpr:
 		d.xmlExpr(v.XmlExpr)
+	case *pg_query.Node_XmlSerialize:
+		d.xmlSerialize(v.XmlSerialize)
+	case *pg_query.Node_JsonObjectAgg, *pg_query.Node_JsonArrayAgg, *pg_query.Node_JsonObjectConstructor,
+		*pg_query.Node_JsonArrayConstructor, *pg_query.Node_JsonArrayQueryConstructor:
+		d.jsonFuncNode(n)
 	default:
 		d.fail()
 	}

@@ -27,6 +27,9 @@ type gram struct {
 	toks  []token // always ends with a tEOF token
 	i     int
 	depth int
+	// windowless is set while a func_expr_windowless is parsed, where
+	// the SQL/JSON aggregates take no FILTER or OVER.
+	windowless bool
 	// shiftStop is 1 + the index of a keyword that ended an expression
 	// without being part of it (see binaryPrec), or 0.
 	shiftStop int

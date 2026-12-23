@@ -39,6 +39,7 @@ func (g *gram) exprPrec(minPrec int, b bool) (*pg_query.Node, error) {
 		return nil, err
 	}
 	defer g.leave()
+	g.windowless = false // an operand is no func_expr_windowless
 	start := g.peek()
 	left, err := g.prefixExpr(b)
 	if err != nil {
@@ -71,6 +72,25 @@ func (g *gram) prefixExpr(b bool) (*pg_query.Node, error) {
 			return nil, err
 		}
 		return makeAExpr(pg_query.A_Expr_Kind_AEXPR_OP, name, nil, arg, loc(t)), nil
+	case !b && t.kind == tKeyword && t.str == "unique":
+		// UNIQUE [NULLS [NOT] DISTINCT] select_with_parens: gram.y parses
+		// the predicate and then rejects it.
+		g.next()
+		if g.accept("nulls") {
+			g.accept("not")
+			if err := g.expect("distinct"); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := g.selectWithParens(); err != nil {
+			return nil, err
+		}
+		return nil, g.errorAt(t, "UNIQUE predicate is not yet implemented")
+	case !b && t.kind == tKeyword && t.str == "default":
+		// a_expr: DEFAULT, which parse analysis rejects outside VALUES and
+		// the like.
+		g.next()
+		return &pg_query.Node{Node: &pg_query.Node_SetToDefault{SetToDefault: &pg_query.SetToDefault{Location: loc(t)}}}, nil
 	case !b && t.kind == tKeyword && t.str == "not":
 		g.next()
 		arg, err := g.exprPrec(precNot+1, b)
@@ -198,7 +218,8 @@ func canStartExpr(t token) bool {
 		case "not", "case", "cast", "array", "null", "true", "false", "current_date", "current_time",
 			"current_timestamp", "current_user", "current_role", "current_catalog", "localtime",
 			"localtimestamp", "session_user", "user", "system_user", "default",
-			"symmetric", "asymmetric", "any", "all", "some": // BETWEEN SYMMETRIC, LIKE ANY
+			"symmetric", "asymmetric", "any", "all", "some", // BETWEEN SYMMETRIC, LIKE ANY
+			"unique":
 			return true
 		}
 		return false
@@ -502,12 +523,13 @@ func (g *gram) isJSON(left *pg_query.Node, start token, not bool) (*pg_query.Nod
 	case g.accept("scalar"):
 		p.ItemType = pg_query.JsonValueType_JS_TYPE_SCALAR
 	}
-	switch {
-	case g.acceptSeq("with", "unique"):
-		p.UniqueKeys = true
-		g.accept("keys")
-	case g.acceptSeq("without", "unique"):
-		g.accept("keys")
+	// Bison shifts WITH and WITHOUT after IS JSON as the start of the
+	// uniqueness clause, even before CHECK OPTION in a view.
+	if g.is("with") || g.is("without") {
+		var err error
+		if p.UniqueKeys, err = g.jsonUniqueOpt(); err != nil {
+			return nil, err
+		}
 	}
 	n := &pg_query.Node{Node: &pg_query.Node_JsonIsPredicate{JsonIsPredicate: p}}
 	if not {

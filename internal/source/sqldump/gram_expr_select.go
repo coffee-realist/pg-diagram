@@ -387,11 +387,112 @@ func (g *gram) withClause() (*pg_query.WithClause, error) {
 			return nil, err
 		}
 		cte.Ctequery = selectNode(sel)
+		if err := g.cteSearchCycle(cte); err != nil {
+			return nil, err
+		}
 		wc.Ctes = append(wc.Ctes, &pg_query.Node{Node: &pg_query.Node_CommonTableExpr{CommonTableExpr: cte}})
 		if !g.acceptSelf(",") {
 			return wc, nil
 		}
 	}
+}
+
+// cteSearchCycle parses opt_search_clause and opt_cycle_clause after a
+// CTE: SEARCH {DEPTH | BREADTH} FIRST BY columns SET column, and CYCLE
+// columns SET column [TO AexprConst DEFAULT AexprConst] USING column.
+func (g *gram) cteSearchCycle(cte *pg_query.CommonTableExpr) error {
+	if t := g.peek(); g.accept("search") {
+		sc := &pg_query.CTESearchClause{Location: loc(t)}
+		switch {
+		case g.accept("breadth"):
+			sc.SearchBreadthFirst = true
+		case g.accept("depth"):
+		default:
+			return g.syntaxError()
+		}
+		if err := g.expect("first", "by"); err != nil {
+			return err
+		}
+		var err error
+		if sc.SearchColList, err = g.bareColumnList(); err != nil {
+			return err
+		}
+		if err := g.expect("set"); err != nil {
+			return err
+		}
+		if sc.SearchSeqColumn, err = g.colID(); err != nil {
+			return err
+		}
+		cte.SearchClause = sc
+	}
+	if t := g.peek(); g.accept("cycle") {
+		cc := &pg_query.CTECycleClause{Location: loc(t)}
+		var err error
+		if cc.CycleColList, err = g.bareColumnList(); err != nil {
+			return err
+		}
+		if err := g.expect("set"); err != nil {
+			return err
+		}
+		if cc.CycleMarkColumn, err = g.colID(); err != nil {
+			return err
+		}
+		if g.accept("to") {
+			if cc.CycleMarkValue, err = g.aexprConst(); err != nil {
+				return err
+			}
+			if err := g.expect("default"); err != nil {
+				return err
+			}
+			if cc.CycleMarkDefault, err = g.aexprConst(); err != nil {
+				return err
+			}
+		} else {
+			cc.CycleMarkValue, cc.CycleMarkDefault = makeAConst(true, -1), makeAConst(false, -1)
+		}
+		if err := g.expect("using"); err != nil {
+			return err
+		}
+		if cc.CyclePathColumn, err = g.colID(); err != nil {
+			return err
+		}
+		cte.CycleClause = cc
+	}
+	return nil
+}
+
+// bareColumnList parses columnList without parentheses: ColId, ...
+func (g *gram) bareColumnList() ([]*pg_query.Node, error) {
+	var cols []*pg_query.Node
+	for {
+		c, err := g.colID()
+		if err != nil {
+			return nil, err
+		}
+		cols = append(cols, pg_query.MakeStrNode(c))
+		if !g.acceptSelf(",") {
+			return cols, nil
+		}
+	}
+}
+
+// aexprConst parses AexprConst: a constant, a typed string literal, TRUE,
+// FALSE or NULL. The c_expr parser reads it; anything else fails at the
+// token after the name that started it, where the string was due.
+func (g *gram) aexprConst() (*pg_query.Node, error) {
+	t := g.peek()
+	if t.kind == tSelf || t.kind == tKeyword && t.kw == kwReserved && !isWord(t, "true") && !isWord(t, "false") && !isWord(t, "null") {
+		return nil, g.syntaxError()
+	}
+	n, err := g.cExpr()
+	if err != nil {
+		return nil, err
+	}
+	switch n.GetNode().(type) {
+	case *pg_query.Node_AConst, *pg_query.Node_TypeCast:
+		return n, nil
+	}
+	return nil, g.syntaxError()
 }
 
 // nameList parses '(' name {, name} ')' into String nodes.

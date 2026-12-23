@@ -55,34 +55,43 @@ func (g *gram) funcExpr(names []string, first token) (*pg_query.Node, error) {
 		}
 		fc.AggOrder, fc.AggWithinGroup = order, true
 	}
+	if fc.AggFilter, fc.Over, err = g.filterOver(); err != nil {
+		return nil, err
+	}
+	return funcCallNode(fc), nil
+}
+
+// filterOver parses the filter_clause and over_clause after an aggregate:
+// [FILTER '(' WHERE a_expr ')'] [OVER window].
+func (g *gram) filterOver() (filter *pg_query.Node, over *pg_query.WindowDef, err error) {
 	if g.accept("filter") {
 		if err := g.expectSelf("("); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err := g.expect("where"); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		if fc.AggFilter, err = g.aExpr(); err != nil {
-			return nil, err
+		if filter, err = g.aExpr(); err != nil {
+			return nil, nil, err
 		}
 		if err := g.expectSelf(")"); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	if g.accept("over") {
 		if g.isSelf("(") {
-			if fc.Over, err = g.windowSpec(); err != nil {
-				return nil, err
+			if over, err = g.windowSpec(); err != nil {
+				return nil, nil, err
 			}
 		} else {
 			name := g.peek()
 			if _, err := g.colID(); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
-			fc.Over = &pg_query.WindowDef{Name: name.str, FrameOptions: frameDefaults, Location: loc(name)}
+			over = &pg_query.WindowDef{Name: name.str, FrameOptions: frameDefaults, Location: loc(name)}
 		}
 	}
-	return funcCallNode(fc), nil
+	return filter, over, nil
 }
 
 // funcApplication parses func_application after the name: '(' [ALL |

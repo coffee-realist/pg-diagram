@@ -266,7 +266,7 @@ func (d *deparser) withClause(w *pg_query.WithClause) {
 	}
 	for i, n := range w.GetCtes() {
 		cte := n.GetCommonTableExpr()
-		if cte == nil || cte.GetSearchClause() != nil || cte.GetCycleClause() != nil {
+		if cte == nil {
 			d.fail()
 			return
 		}
@@ -289,6 +289,7 @@ func (d *deparser) withClause(w *pg_query.WithClause) {
 		d.writeByte('(')
 		d.selectStmt(cte.GetCtequery().GetSelectStmt(), ctxNone)
 		d.writeByte(')')
+		d.cteSearchCycle(cte)
 	}
 	d.removeTrailingSpace()
 }
@@ -373,6 +374,10 @@ func (d *deparser) tableRef(n *pg_query.Node) {
 		}
 	case *pg_query.Node_JoinExpr:
 		d.joinExpr(v.JoinExpr)
+	case *pg_query.Node_RangeTableFunc:
+		d.rangeTableFunc(v.RangeTableFunc)
+	case *pg_query.Node_JsonTable:
+		d.jsonTable(v.JsonTable)
 	default:
 		d.fail()
 	}
@@ -562,9 +567,11 @@ func (d *deparser) funcExprWindowless(n *pg_query.Node) {
 		d.funcCall(v.FuncCall, ctxNone)
 	case *pg_query.Node_TypeCast:
 		d.typeCast(v.TypeCast, ctxFuncExpr)
-	case *pg_query.Node_SqlvalueFunction, *pg_query.Node_CoalesceExpr, *pg_query.Node_MinMaxExpr, *pg_query.Node_XmlExpr:
+	case *pg_query.Node_SqlvalueFunction, *pg_query.Node_CoalesceExpr, *pg_query.Node_MinMaxExpr, *pg_query.Node_XmlExpr,
+		*pg_query.Node_XmlSerialize:
 		d.funcExpr(n, ctxNone)
 	default:
-		d.fail()
+		// The SQL/JSON functions hit an Assert in deparseFuncExprWindowless,
+		// which release builds skip: libpg_query prints nothing for them.
 	}
 }

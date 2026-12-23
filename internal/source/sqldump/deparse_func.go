@@ -21,7 +21,7 @@ func (d *deparser) xmlExpr(x *pg_query.XmlExpr) {
 		d.expr(x.GetArgs()[0], ctxNone)
 		d.write(" IS DOCUMENT")
 	default:
-		d.fail()
+		d.xmlFuncExpr(x)
 	}
 }
 

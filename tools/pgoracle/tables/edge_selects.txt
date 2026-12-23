@@ -153,3 +153,19 @@ WITH x AS (SELECT 1) SELECT 1 FROM x WITH y
 SELECT * FROM t WHERE a = 1 AND b = 'x' OR c IS NULL
 SELECT * FROM t1 WHERE t1.a = (SELECT max(a) FROM t2)
 SELECT a FROM t GROUP BY a HAVING a > 1 WINDOW w AS () ORDER BY a
+SELECT * FROM xmltable('/rows/row' PASSING x COLUMNS id int PATH '@id', name text PATH 'name' DEFAULT 'n/a' NOT NULL, ord FOR ORDINALITY) AS t
+SELECT * FROM t, LATERAL xmltable(XMLNAMESPACES('http://x' AS x, DEFAULT 'http://d'), '/x:r' PASSING BY REF t.doc COLUMNS a text NULL) x(a)
+SELECT * FROM xmltable('/r' PASSING x COLUMNS a int PATH 'a' PATH 'b')
+SELECT * FROM xmltable('/r' PASSING x COLUMNS a int foo 'b')
+SELECT * FROM xmltable('/r' PASSING x COLUMNS a int NULL NOT NULL)
+SELECT * FROM json_table(x, '$[*]' COLUMNS (id int PATH '$.id'))
+SELECT * FROM json_table(x FORMAT JSON, '$[*]' AS root PASSING 1 AS n COLUMNS (ord FOR ORDINALITY, id int, j jsonb FORMAT JSON PATH '$.j' WITH WRAPPER OMIT QUOTES NULL ON EMPTY ERROR ON ERROR, e bool EXISTS PATH '$.e' FALSE ON ERROR, NESTED PATH '$.items[*]' AS items COLUMNS (v text PATH '$.v' DEFAULT 'x' ON EMPTY), NESTED '$.z' COLUMNS (z int)) ERROR ON ERROR) AS jt
+SELECT * FROM t, LATERAL json_table(t.doc, '$' COLUMNS (a text)) j
+SELECT * FROM json_table(x, y COLUMNS (a int))
+SELECT * FROM json_array(1)
+SELECT * FROM xmlserialize(document x AS text)
+WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SEARCH DEPTH FIRST BY n SET ord SELECT * FROM r
+WITH RECURSIVE r(n, p) AS (SELECT 1, 0 UNION ALL SELECT n + 1, n FROM r) SEARCH BREADTH FIRST BY n, p SET ord CYCLE n SET is_cycle USING path SELECT * FROM r
+WITH RECURSIVE r(n) AS (SELECT 1) CYCLE n SET c TO 'Y' DEFAULT 'N' USING p SELECT * FROM r
+WITH RECURSIVE r(n) AS (SELECT 1) CYCLE n SET c TO 1 DEFAULT 0 USING p SELECT n FROM r
+VALUES (1, DEFAULT), (DEFAULT, 2)
