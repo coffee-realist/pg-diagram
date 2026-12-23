@@ -4394,6 +4394,10 @@
     "sql": "CREATE INDEX i ON t (a DESC NULLS)",
     "error": "syntax error at or near \"NULLS\""
   },
+  "err_index_nulls_la": {
+    "sql": "CREATE INDEX i ON t (nulls first)",
+    "error": "syntax error at or near \"nulls\""
+  },
   "err_initially_deferred": {
     "sql": "CREATE TABLE t (a int, UNIQUE (a) NOT DEFERRABLE INITIALLY DEFERRED)",
     "error": "constraint declared INITIALLY DEFERRED must be DEFERRABLE"

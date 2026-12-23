@@ -1316,9 +1316,141 @@
       ]
     }
   },
+  "err_any_row": {
+    "sql": "SELECT x = ANY (1, 2)",
+    "error": "syntax error at or near \",\""
+  },
+  "err_at": {
+    "sql": "SELECT (now() AT ZONE 'utc')",
+    "error": "syntax error at or near \"ZONE\""
+  },
+  "err_at_time": {
+    "sql": "SELECT (now() AT TIME 'utc')",
+    "error": "syntax error at or near \"'utc'\""
+  },
+  "err_const_type_end": {
+    "sql": "SELECT numeric(10,2)",
+    "error": "syntax error at end of input"
+  },
+  "err_const_type_inside": {
+    "sql": "SELECT time(2 2) '10:00'",
+    "error": "syntax error at or near \"2\""
+  },
+  "err_const_type_varying": {
+    "sql": "SELECT character varying + 1",
+    "error": "syntax error at or near \"+\""
+  },
+  "err_count_star": {
+    "sql": "SELECT count(* \u003e 1",
+    "error": "syntax error at or near \"\u003e\""
+  },
+  "err_cross": {
+    "sql": "SELECT * FROM a CROSS b",
+    "error": "syntax error at or near \"b\""
+  },
+  "err_cte_not": {
+    "sql": "WITH y AS NOT (SELECT 2) SELECT 1",
+    "error": "syntax error at or near \"(\""
+  },
+  "err_default_any": {
+    "sql": "CREATE TABLE t (a int DEFAULT 1 = ANY (x))",
+    "error": "syntax error at or near \"ANY\""
+  },
+  "err_exclude": {
+    "sql": "SELECT sum(x) OVER (ROWS CURRENT ROW EXCLUDE NO )",
+    "error": "syntax error at or near \")\""
+  },
+  "err_fetch_with": {
+    "sql": "SELECT a FROM t FETCH FIRST 3 ROWS WITH",
+    "error": "syntax error at end of input"
+  },
+  "err_filter": {
+    "sql": "SELECT count(*) FILTER WHERE x",
+    "error": "syntax error at or near \"WHERE\""
+  },
+  "err_for_key": {
+    "sql": "SELECT a FROM t FOR KEY UPDATE",
+    "error": "syntax error at or near \"UPDATE\""
+  },
+  "err_frame_between": {
+    "sql": "SELECT sum(x) OVER (ROWS BETWEEN BETWEEN 1 PRECEDING AND CURRENT ROW)",
+    "error": "syntax error at or near \"BETWEEN\""
+  },
+  "err_frame_between_column": {
+    "sql": "SELECT sum(x) OVER (RANGE BETWEEN ::interval PRECEDING AND CURRENT ROW)",
+    "error": "syntax error at or near \"AND\""
+  },
+  "err_from_col_name_keyword": {
+    "sql": "SELECT * FROM VALUES (1)",
+    "error": "syntax error at or near \"(\""
+  },
+  "err_from_join_keyword": {
+    "sql": "SELECT * FROM JOIN b ON true",
+    "error": "syntax error at or near \"b\""
+  },
+  "err_from_paren_values": {
+    "sql": "SELECT * FROM (VALUES VALUES (1)) t",
+    "error": "syntax error at or near \"1\""
+  },
+  "err_from_subscript": {
+    "sql": "SELECT * FROM t[1] x",
+    "error": "syntax error at or near \"x\""
+  },
+  "err_into": {
+    "sql": "SELECT INTO",
+    "error": "syntax error at end of input"
+  },
+  "err_lateral_join": {
+    "sql": "SELECT * FROM t, LATERAL (t.a)",
+    "error": "syntax error at or near \"t\""
+  },
+  "err_limit_comma": {
+    "sql": "SELECT a FROM t LIMIT 1, 2",
+    "error": "LIMIT #,# syntax is not supported"
+  },
+  "err_limit_comma_end": {
+    "sql": "SELECT a FROM t LIMIT 1,",
+    "error": "syntax error at end of input"
+  },
+  "err_not_like_all": {
+    "sql": "SELECT x NOT LIKE ALL",
+    "error": "syntax error at end of input"
+  },
+  "err_nullif": {
+    "sql": "SELECT nullif(a, b, c)",
+    "error": "syntax error at or near \",\""
+  },
+  "err_nulls_la": {
+    "sql": "SELECT f(x) NULLS FIRST",
+    "error": "syntax error at or near \"NULLS\""
+  },
+  "err_numeric_junk": {
+    "sql": "SELECT 1text::varchar",
+    "error": "trailing junk after numeric literal at or near \"1text\""
+  },
+  "err_real_junk": {
+    "sql": "SELECT 1e+x",
+    "error": "trailing junk after numeric literal at or near \"1e+\""
+  },
+  "err_similar": {
+    "sql": "SELECT (x similar 'a')",
+    "error": "syntax error at or near \"'a'\""
+  },
+  "err_skip": {
+    "sql": "SELECT a FROM t FOR SHARE SKIP",
+    "error": "syntax error at end of input"
+  },
   "err_view": {
     "sql": "CREATE VIEW broken_view AS SELECT FROM WHERE",
     "error": "syntax error at or near \"WHERE\""
+  },
+  "err_within": {
+    "sql": "SELECT mode() WITHIN (ORDER BY x)",
+    "error": "syntax error at or near \"(\""
+  },
+  "err_without_la": {
+    "sql": "SELECT 'x'::without time zone",
+    "error": "syntax error at or near \"without\""
   },
   "exclude_where": {
     "sql": "CREATE TABLE t (a int, EXCLUDE USING gist (a WITH =) WHERE (a \u003e 0))",
@@ -2253,6 +2385,144 @@
                 "location": 41
               },
               "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "select_into": {
+    "sql": "SELECT * INTO TEMP TABLE s.t FROM x",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "SelectStmt": {
+              "intoClause": {
+                "rel": {
+                  "schemaname": "s",
+                  "relname": "t",
+                  "inh": true,
+                  "relpersistence": "t",
+                  "location": 25
+                },
+                "onCommit": "ONCOMMIT_NOOP"
+              },
+              "targetList": [
+                {
+                  "ResTarget": {
+                    "val": {
+                      "ColumnRef": {
+                        "fields": [
+                          {
+                            "A_Star": {}
+                          }
+                        ],
+                        "location": 7
+                      }
+                    },
+                    "location": 7
+                  }
+                }
+              ],
+              "fromClause": [
+                {
+                  "RangeVar": {
+                    "relname": "x",
+                    "inh": true,
+                    "relpersistence": "p",
+                    "location": 34
+                  }
+                }
+              ],
+              "limitOption": "LIMIT_OPTION_DEFAULT",
+              "op": "SETOP_NONE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "select_into_named_temp": {
+    "sql": "SELECT 1 INTO temp",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "SelectStmt": {
+              "intoClause": {
+                "rel": {
+                  "relname": "temp",
+                  "inh": true,
+                  "relpersistence": "p",
+                  "location": 14
+                },
+                "onCommit": "ONCOMMIT_NOOP"
+              },
+              "targetList": [
+                {
+                  "ResTarget": {
+                    "val": {
+                      "A_Const": {
+                        "ival": {
+                          "ival": 1
+                        },
+                        "location": 7
+                      }
+                    },
+                    "location": 7
+                  }
+                }
+              ],
+              "limitOption": "LIMIT_OPTION_DEFAULT",
+              "op": "SETOP_NONE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "select_paren_values": {
+    "sql": "SELECT (values) FROM t",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "SelectStmt": {
+              "targetList": [
+                {
+                  "ResTarget": {
+                    "val": {
+                      "ColumnRef": {
+                        "fields": [
+                          {
+                            "String": {
+                              "sval": "values"
+                            }
+                          }
+                        ],
+                        "location": 8
+                      }
+                    },
+                    "location": 7
+                  }
+                }
+              ],
+              "fromClause": [
+                {
+                  "RangeVar": {
+                    "relname": "t",
+                    "inh": true,
+                    "relpersistence": "p",
+                    "location": 21
+                  }
+                }
+              ],
+              "limitOption": "LIMIT_OPTION_DEFAULT",
+              "op": "SETOP_NONE"
             }
           }
         }

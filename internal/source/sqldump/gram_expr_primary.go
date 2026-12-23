@@ -41,25 +41,26 @@ func (g *gram) cExpr() (*pg_query.Node, error) {
 // parenResult is what a parenthesis holds: a subquery, one expression or
 // the expressions of an implicit row.
 type parenResult struct {
-	sel   *pg_query.SelectStmt
-	expr  *pg_query.Node
-	row   []*pg_query.Node
-	open  token // the "("
-	comma token // the first comma of a row
+	sel  *pg_query.SelectStmt
+	expr *pg_query.Node
+	row  []*pg_query.Node
+	open token // the "("
 }
 
 // startsSelect reports whether a SELECT, VALUES, TABLE or WITH starts here.
+// VALUES is a col_name_keyword: without a "(" after it, it is a name.
 func (g *gram) startsSelect() bool {
 	t := g.peek()
-	return t.kind == tKeyword && (t.str == "select" || t.str == "values" || t.str == "table" || t.str == "with")
+	return t.kind == tKeyword && (t.str == "select" || t.str == "values" && g.isSelfNext("(") || t.str == "table" || t.str == "with")
 }
 
 // parenOrSelect parses a parenthesis whose contents gram.y tells apart only
 // after reading them: select_with_parens, '(' a_expr ')' or an implicit row
 // '(' expr_list ')'. A nested parenthesis is parsed first and then decides,
 // by what follows it, whether it starts a subquery or an expression, so
-// nothing is parsed twice.
-func (g *gram) parenOrSelect() (parenResult, error) {
+// nothing is parsed twice. Without rows, as after ANY, a comma fails where
+// it stands.
+func (g *gram) parenOrSelect(rows bool) (parenResult, error) {
 	if err := g.enter(); err != nil {
 		return parenResult{}, err
 	}
@@ -78,7 +79,7 @@ func (g *gram) parenOrSelect() (parenResult, error) {
 		r.sel = sel
 		return r, g.expectSelf(")")
 	case g.isSelf("("):
-		inner, err := g.parenOrSelect()
+		inner, err := g.parenOrSelect(true)
 		if err != nil {
 			return r, err
 		}
@@ -108,8 +109,7 @@ func (g *gram) parenOrSelect() (parenResult, error) {
 			return r, err
 		}
 	}
-	if g.isSelf(",") {
-		r.comma = g.peek()
+	if rows && g.isSelf(",") {
 		r.row = []*pg_query.Node{first}
 		for g.acceptSelf(",") {
 			e, err := g.aExpr()
@@ -138,7 +138,7 @@ func (g *gram) parenAsCExpr(r parenResult) (*pg_query.Node, error) {
 
 // parenCExpr parses a c_expr that starts with a parenthesis.
 func (g *gram) parenCExpr() (*pg_query.Node, error) {
-	r, err := g.parenOrSelect()
+	r, err := g.parenOrSelect(true)
 	if err != nil {
 		return nil, err
 	}
@@ -250,7 +250,7 @@ func (g *gram) optOverlaps(left *pg_query.Node) (*pg_query.Node, error) {
 		right, err = g.explicitRow()
 	} else {
 		var r parenResult
-		r, err = g.parenOrSelect()
+		r, err = g.parenOrSelect(true)
 		if err == nil && r.row == nil {
 			err = g.syntaxErrorAt(t)
 		}

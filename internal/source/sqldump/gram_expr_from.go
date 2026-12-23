@@ -64,7 +64,10 @@ func (g *gram) join(left *pg_query.Node) (*pg_query.Node, error) {
 	defer g.leave()
 	j := &pg_query.JoinExpr{Jointype: pg_query.JoinType_JOIN_INNER, Larg: left}
 	node := &pg_query.Node{Node: &pg_query.Node_JoinExpr{JoinExpr: j}}
-	if g.acceptSeq("cross", "join") {
+	if g.accept("cross") {
+		if err := g.expect("join"); err != nil {
+			return nil, err
+		}
 		var err error
 		j.Rarg, err = g.tablePrimary()
 		return node, err
@@ -128,8 +131,15 @@ func (g *gram) tablePrimary() (*pg_query.Node, error) {
 	defer g.leave()
 	lateral := g.accept("lateral")
 	switch {
+	case g.isSelf("(") && lateral:
+		// LATERAL takes a select_with_parens, never a joined table.
+		sel, err := g.selectWithParens()
+		if err != nil {
+			return nil, err
+		}
+		return g.rangeSubselect(sel, true)
 	case g.isSelf("("):
-		return g.parenTable(lateral)
+		return g.parenTable()
 	case g.is("rows") && g.isAt(1, "from"):
 		return g.rangeFunction(lateral)
 	case g.is("only"):
@@ -144,11 +154,25 @@ func (g *gram) tablePrimary() (*pg_query.Node, error) {
 		// Reserved words start functions such as current_date, nothing else.
 		return g.rangeFunction(lateral)
 	}
+	if t.kind == tKeyword && t.kw == kwTypeFunc && !lateral && !g.isSelfNext("(") {
+		// A type_func_name keyword, as JOIN or LEFT, can only start the
+		// func_name of a function: bison fails at the token after it.
+		return nil, g.syntaxErrorAt(g.peekAt(1))
+	}
 	k := 1
 	for g.peekAt(k).kind == tSelf && g.peekAt(k).str == "." {
 		k += 2
 	}
-	if lateral || g.peekAt(k).kind == tSelf && g.peekAt(k).str == "(" {
+	if g.peekAt(k).kind == tSelf && g.peekAt(k).str == "[" && isColID(t) && !lateral {
+		// Only func_name (ColId indirection) goes on with a subscript, and
+		// check_func_name rejects it at the "(" after it.
+		g.next()
+		if _, err := g.indirection(); err != nil {
+			return nil, err
+		}
+		return nil, g.syntaxError()
+	}
+	if lateral || g.peekAt(k).kind == tSelf && g.peekAt(k).str == "(" && (t.kw != kwColName || funcTableKeywords[t.str]) {
 		return g.rangeFunction(lateral)
 	}
 	rv, err := g.relationExpr()
@@ -156,6 +180,18 @@ func (g *gram) tablePrimary() (*pg_query.Node, error) {
 		return nil, err
 	}
 	return g.relationAlias(rv)
+}
+
+// funcTableKeywords are the col_name_keywords that start a function of
+// func_expr_windowless; any other one in FROM is a relation name, which a
+// "(" cannot follow.
+var funcTableKeywords = map[string]bool{
+	"coalesce": true, "extract": true, "greatest": true, "json": true, "json_array": true, "json_arrayagg": true,
+	"json_exists": true, "json_object": true, "json_objectagg": true, "json_query": true, "json_scalar": true,
+	"json_serialize": true, "json_value": true, "least": true, "merge_action": true, "normalize": true,
+	"nullif": true, "overlay": true, "position": true, "substring": true, "treat": true, "trim": true,
+	"xmlconcat": true, "xmlelement": true, "xmlexists": true, "xmlforest": true, "xmlparse": true,
+	"xmlpi": true, "xmlroot": true, "xmlserialize": true,
 }
 
 // relationAlias parses the alias and TABLESAMPLE clause of a relation.
@@ -194,13 +230,18 @@ func (g *gram) relationAlias(rv *pg_query.RangeVar) (*pg_query.Node, error) {
 // anyNameFunc parses func_name: type_function_name, or ColId followed by
 // attributes.
 func (g *gram) anyNameFunc() ([]string, error) {
+	at := g.i
 	first := g.next()
 	names, err := g.attrs(first.str)
 	if err != nil {
 		return nil, err
 	}
-	if len(names) == 1 && !isTypeFuncName(first) || len(names) > 1 && !isColID(first) {
+	if len(names) == 1 && !isTypeFuncName(first) {
 		return nil, g.syntaxErrorAt(first)
+	}
+	if len(names) > 1 && !isColID(first) {
+		// A type_func_name keyword is a whole func_name: the "." fails.
+		return nil, g.syntaxErrorAt(g.peekFrom(at + 1))
 	}
 	return names, nil
 }
@@ -352,22 +393,13 @@ func (g *gram) funcExprWindowless() (*pg_query.Node, error) {
 
 // parenTable parses a table_ref in parentheses: a subquery with an
 // optional alias, or a join with one.
-func (g *gram) parenTable(lateral bool) (*pg_query.Node, error) {
+func (g *gram) parenTable() (*pg_query.Node, error) {
 	sel, join, err := g.parenTableBody()
 	if err != nil {
 		return nil, err
 	}
 	if sel != nil {
-		alias, _, err := g.aliasClause(false)
-		if err != nil {
-			return nil, err
-		}
-		return &pg_query.Node{Node: &pg_query.Node_RangeSubselect{RangeSubselect: &pg_query.RangeSubselect{
-			Lateral: lateral, Subquery: selectNode(sel), Alias: alias,
-		}}}, nil
-	}
-	if lateral {
-		return nil, g.syntaxError()
+		return g.rangeSubselect(sel, false)
 	}
 	if g.is("as") || isColID(g.peek()) {
 		alias, _, err := g.aliasClause(false)
@@ -377,6 +409,17 @@ func (g *gram) parenTable(lateral bool) (*pg_query.Node, error) {
 		join.GetJoinExpr().Alias = alias
 	}
 	return join, nil
+}
+
+// rangeSubselect parses the alias of a subquery in FROM.
+func (g *gram) rangeSubselect(sel *pg_query.SelectStmt, lateral bool) (*pg_query.Node, error) {
+	alias, _, err := g.aliasClause(false)
+	if err != nil {
+		return nil, err
+	}
+	return &pg_query.Node{Node: &pg_query.Node_RangeSubselect{RangeSubselect: &pg_query.RangeSubselect{
+		Lateral: lateral, Subquery: selectNode(sel), Alias: alias,
+	}}}, nil
 }
 
 // parenTableBody parses '(' ... ')' in FROM: a select_with_parens, or a

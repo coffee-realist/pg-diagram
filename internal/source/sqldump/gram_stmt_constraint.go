@@ -332,7 +332,7 @@ func (g *gram) elemKey() (*pg_query.Node, string, error) {
 		e, err := g.parenExpr()
 		return e, "", err
 	}
-	if isColID(g.peek()) && !g.isSelfNext("(") && !g.isSelfNext(".") {
+	if isColID(g.peek()) && !g.isSelfNext("(") && !g.isSelfNext(".") && !g.isLookahead() {
 		return nil, g.next().str, nil
 	}
 	e, err := g.aExpr()

@@ -28,9 +28,13 @@ func (g *gram) funcExpr(names []string, first token) (*pg_query.Node, error) {
 		tn := &pg_query.TypeName{Names: strNodes(names), Typmods: fc.GetArgs(), Typemod: -1, Location: loc(first)}
 		return makeStringConstCast(s.str, loc(s), tn), nil
 	}
-	if g.is("within") && g.isAt(1, "group") {
-		w := g.peek()
-		g.i += 2
+	// After the arguments bison shifts WITHIN and FILTER as the start of
+	// their clauses rather than as a column label, so they fail after it.
+	if g.is("within") {
+		w := g.next()
+		if err := g.expect("group"); err != nil {
+			return nil, err
+		}
 		if err := g.expectSelf("("); err != nil {
 			return nil, err
 		}
@@ -51,8 +55,10 @@ func (g *gram) funcExpr(names []string, first token) (*pg_query.Node, error) {
 		}
 		fc.AggOrder, fc.AggWithinGroup = order, true
 	}
-	if g.is("filter") && g.peekAt(1).kind == tSelf && g.peekAt(1).str == "(" {
-		g.i += 2
+	if g.accept("filter") {
+		if err := g.expectSelf("("); err != nil {
+			return nil, err
+		}
 		if err := g.expect("where"); err != nil {
 			return nil, err
 		}
@@ -89,10 +95,10 @@ func (g *gram) funcApplication(names []string, first token) (*pg_query.FuncCall,
 	if g.acceptSelf(")") {
 		return fc, nil
 	}
-	if g.isSelf("*") && g.peekAt(1).kind == tSelf && g.peekAt(1).str == ")" {
-		g.i += 2
+	if g.acceptSelf("*") {
+		// No argument starts with "*": only the ")" of f(*) may follow.
 		fc.AggStar = true
-		return fc, nil
+		return fc, g.expectSelf(")")
 	}
 	if g.accept("distinct") {
 		fc.AggDistinct = true
@@ -273,7 +279,22 @@ func (g *gram) frameClause(wd *pg_query.WindowDef) error {
 	}
 	t := g.next()
 	opts := int32(frameNonDefault) | mode
-	if g.accept("between") {
+	between := false
+	if g.is("between") {
+		// BETWEEN is also a col_name_keyword that can start the offset
+		// expression of a single bound. Bison decides by the token after
+		// it: one that starts a bound shifts BETWEEN as the frame's, one
+		// of BETWEEN's own %nonassoc level is an error, anything else
+		// makes it a column name.
+		switch n := g.peekAt(1); {
+		case isWord(n, "between") || isWord(n, "like") || isWord(n, "ilike") || isWord(n, "similar"):
+			return g.syntaxErrorAt(n)
+		case canStartExpr(n):
+			between = true
+			g.next()
+		}
+	}
+	if between {
 		start, so, err := g.frameBound()
 		if err != nil {
 			return err
@@ -313,13 +334,19 @@ func (g *gram) frameClause(wd *pg_query.WindowDef) error {
 	}
 	if g.accept("exclude") {
 		switch {
-		case g.acceptSeq("current", "row"):
+		case g.accept("current"):
+			if err := g.expect("row"); err != nil {
+				return err
+			}
 			opts |= frameExcludeCurrentRow
 		case g.accept("group"):
 			opts |= frameExcludeGroup
 		case g.accept("ties"):
 			opts |= frameExcludeTies
-		case g.acceptSeq("no", "others"):
+		case g.accept("no"):
+			if err := g.expect("others"); err != nil {
+				return err
+			}
 		default:
 			return g.syntaxError()
 		}
