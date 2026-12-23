@@ -115,8 +115,7 @@ func (g *gram) binaryPrec(b bool) int {
 			return precAt
 		}
 	case tKeyword:
-		switch t.str {
-		case "is":
+		if t.str == "is" {
 			if b && !g.isBExprIs() || !g.isIsForm() {
 				return 0
 			}

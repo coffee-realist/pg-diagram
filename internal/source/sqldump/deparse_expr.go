@@ -271,7 +271,7 @@ func (d *deparser) value(c *pg_query.A_Const, ctx deparseCtx) {
 }
 
 // stringLiteral is deparseStringLiteral: quotes and backslashes doubled,
-// and E'' syntax when there is a backslash.
+// and E” syntax when there is a backslash.
 func (d *deparser) stringLiteral(s string) {
 	if strings.Contains(s, `\`) {
 		d.writeByte('E')

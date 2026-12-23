@@ -220,9 +220,9 @@ func (g *gram) selectTail(sel *pg_query.SelectStmt, with *pg_query.WithClause) (
 
 // selectLimit is SelectLimit of gram.y.
 type selectLimit struct {
-	offset, count        *pg_query.Node
-	hasOffset, hasCount  bool
-	option               pg_query.LimitOption
+	offset, count       *pg_query.Node
+	hasOffset, hasCount bool
+	option              pg_query.LimitOption
 }
 
 // limitClause parses one LIMIT, FETCH or OFFSET clause into lim.
@@ -491,12 +491,12 @@ func (g *gram) simpleSelect() (*pg_query.SelectStmt, error) {
 // ends the SELECT or starts one of its later clauses.
 func (g *gram) endsTargetList() bool {
 	t := g.peek()
-	switch {
-	case t.kind == tEOF:
+	switch t.kind {
+	case tEOF:
 		return true
-	case t.kind == tSelf:
+	case tSelf:
 		return t.str == ")" || t.str == ";"
-	case t.kind == tKeyword:
+	case tKeyword:
 		switch t.str {
 		case "from", "where", "group", "having", "window", "into", "union", "intersect", "except",
 			"order", "limit", "offset", "fetch", "for":

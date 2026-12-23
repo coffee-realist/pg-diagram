@@ -231,7 +231,8 @@ func (g *gram) windowSpec() (*pg_query.WindowDef, error) {
 	open := g.next()
 	wd := &pg_query.WindowDef{FrameOptions: frameDefaults, Location: loc(open)}
 	t := g.peek()
-	if isColID(t) && !(t.kind == tIdent && (t.str == "partition" || t.str == "range" || t.str == "rows" || t.str == "groups")) {
+	frameWord := t.kind == tIdent && (t.str == "partition" || t.str == "range" || t.str == "rows" || t.str == "groups")
+	if isColID(t) && !frameWord {
 		wd.Refname = g.next().str
 	}
 	var err error

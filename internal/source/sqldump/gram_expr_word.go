@@ -99,7 +99,8 @@ func (g *gram) wordExpr() (*pg_query.Node, error) {
 				return sqlFuncCall("pg_collation_for", []*pg_query.Node{arg}, loc(t)), nil
 			}
 		}
-		if ops, ok := sqlValueFunctions[t.str]; ok && !(t.str == "current_schema" && paren) {
+		// current_schema() is an ordinary function call.
+		if ops, ok := sqlValueFunctions[t.str]; ok && (t.str != "current_schema" || !paren) {
 			return g.sqlValueFunction(ops)
 		}
 		if paren && t.kw == kwColName {

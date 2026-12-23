@@ -267,7 +267,9 @@ func (g *gram) trimExpr() (*pg_query.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			args = append(list, e)
+			// trim_list: a_expr FROM expr_list puts the a_expr last.
+			list = append(list, e)
+			args = list
 		case g.acceptSelf(","):
 			list, err := g.exprList()
 			if err != nil {

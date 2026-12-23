@@ -210,7 +210,7 @@ func (g *gram) anyNameFunc() ([]string, error) {
 func (g *gram) aliasClause(funcs bool) (*pg_query.Alias, []*pg_query.Node, error) {
 	as := g.accept("as")
 	var alias *pg_query.Alias
-	if isColID(g.peek()) || as && !(funcs && g.isSelf("(")) {
+	if isColID(g.peek()) || as && (!funcs || !g.isSelf("(")) {
 		name, err := g.colID()
 		if err != nil {
 			return nil, nil, err
