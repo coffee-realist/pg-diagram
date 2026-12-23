@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -159,7 +160,18 @@ func TestExprOracle(t *testing.T) {
 func TestSelectOracle(t *testing.T) {
 	t.Parallel()
 	for _, r := range readOracle(t, "selects.jsonl") {
-		checkTree(t, r.SQL, r)
+		want := checkTree(t, r.SQL, r)
+		if want == nil || r.Deparse == nil {
+			continue
+		}
+		got, err := deparseSelect(want.GetSelectStmt())
+		if err != nil {
+			t.Errorf("deparse %s: %v", r.SQL, err)
+			continue
+		}
+		if got != *r.Deparse {
+			t.Errorf("deparse %s:\n got %s\nwant %s", r.SQL, got, *r.Deparse)
+		}
 	}
 }
 
@@ -186,4 +198,39 @@ func TestExprDepth(t *testing.T) {
 			}
 		})
 	}
+}
+
+// FuzzExpr checks that no input makes the parser or the deparser panic, and
+// that what parses deparses to text that parses again.
+func FuzzExpr(f *testing.F) {
+	for _, s := range []string{
+		"1", "a.b[1:2]", "f(x ORDER BY y) FILTER (WHERE z) OVER (w ROWS 1 PRECEDING)",
+		"CASE WHEN a THEN b ELSE c END", "x::numeric(10,2)[]", "(SELECT 1 UNION SELECT 2)",
+		"interval '1' day to second(3)", "x IN (1, (2), (SELECT 3))", "NOT a IS NOT NULL AND b",
+		"* FROM (a JOIN b USING (c)) j, LATERAL f(x) WITH ORDINALITY", "trim(both 'x' from y)",
+	} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		if !utf8.ValidString(s) {
+			return // dumps are UTF-8; E'' strings must be
+		}
+		n, err := parseSelect("SELECT " + s)
+		if err != nil {
+			return
+		}
+		sel := n.GetSelectStmt()
+		if _, err := deparseSelect(sel); err != nil {
+			return
+		}
+		for _, rt := range sel.GetTargetList() {
+			out, err := deparseNode(rt.GetResTarget().GetVal())
+			if err != nil || strings.Contains(out, "?") {
+				continue // $0 prints as ?, as libpg_query prints it
+			}
+			if _, err := parseSelect("SELECT " + out); err != nil {
+				t.Errorf("%q deparses to %q, which does not parse: %v", s, out, err)
+			}
+		}
+	})
 }

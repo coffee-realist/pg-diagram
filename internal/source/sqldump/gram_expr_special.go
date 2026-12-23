@@ -67,6 +67,9 @@ func (g *gram) specialFunc() (n *pg_query.Node, ok bool, err error) {
 			return nil, true, err
 		}
 		names := tn.GetNames()
+		if len(names) == 0 {
+			return nil, true, g.syntaxErrorAt(t)
+		}
 		fc := makeFuncCall(systemFuncName(names[len(names)-1].GetString_().GetSval()), []*pg_query.Node{arg},
 			pg_query.CoercionForm_COERCE_EXPLICIT_CALL, loc(t))
 		return funcCallNode(fc), true, g.expectSelf(")")

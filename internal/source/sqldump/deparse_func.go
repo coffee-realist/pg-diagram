@@ -507,7 +507,3 @@ func (d *deparser) intervalTypmods(mods []*pg_query.Node) {
 		}
 	}
 }
-
-// selectStmt would print a subquery; the deparser does not support them,
-// which only expressions with subqueries need.
-func (d *deparser) selectStmt(_ *pg_query.SelectStmt, _ deparseCtx) { d.fail() }
