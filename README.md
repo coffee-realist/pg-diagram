@@ -163,3 +163,9 @@ same database through `pgdiagram query`), `plain.sql` (hand-written DDL),
   JSON has them).
 - Dependencies of views that read tables only through functions are not
   found.
+- The SQL parser covers everything a schema dump contains, SQL/JSON and XML
+  functions included. Two things are not covered, and libpg_query accepts
+  both:
+  - data-modifying statements inside a WITH (`WITH x AS (INSERT ...)`),
+    which a view cannot contain;
+  - in JSON_TABLE, a column named `nested` whose type is named `path`.
