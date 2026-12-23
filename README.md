@@ -33,8 +33,8 @@ two ways:
 
 | Build | Parser | When |
 | --- | --- | --- |
-| cgo (`CGO_ENABLED=1`, the default when a C compiler is found) | libpg_query compiled and linked as C | fastest: 52 tables in 0.02 s, 35 MB |
-| pure Go (`CGO_ENABLED=0`, or `-tags purego`) | the same libpg_query compiled to WebAssembly and run by [wazero](https://wazero.io) | no C toolchain, a static binary, cross-compiles with `GOOS`/`GOARCH`; about 0.9 s more per run (the WebAssembly module is compiled at start) and about 350 MB of memory |
+| cgo (`CGO_ENABLED=1`, the default when a C compiler is found) | libpg_query compiled and linked as C | fastest: 52 tables in 0.02 s, 26 MB |
+| pure Go (`CGO_ENABLED=0`, or `-tags purego`) | the same libpg_query compiled to WebAssembly and run by [wazero](https://wazero.io) | no C toolchain, a static binary, cross-compiles with `GOOS`/`GOARCH`; about 0.8 s more per run (the WebAssembly module is compiled at start) and about 330 MB of memory |
 
 Both builds give the same diagrams byte for byte. `pgdiagram version`
 names the parser of a binary.
