@@ -1,0 +1,2771 @@
+{
+  "alter_add_check": {
+    "sql": "ALTER TABLE t ADD CONSTRAINT c CHECK ((a \u003e 0)) NOT VALID",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_AddConstraint",
+                    "def": {
+                      "Constraint": {
+                        "contype": "CONSTR_CHECK",
+                        "conname": "c",
+                        "skip_validation": true,
+                        "raw_expr": {
+                          "A_Expr": {
+                            "kind": "AEXPR_OP",
+                            "name": [
+                              {
+                                "String": {
+                                  "sval": "\u003e"
+                                }
+                              }
+                            ],
+                            "lexpr": {
+                              "ColumnRef": {
+                                "fields": [
+                                  {
+                                    "String": {
+                                      "sval": "a"
+                                    }
+                                  }
+                                ],
+                                "location": 39
+                              }
+                            },
+                            "rexpr": {
+                              "A_Const": {
+                                "ival": {},
+                                "location": 43
+                              }
+                            },
+                            "location": 41
+                          }
+                        },
+                        "location": 18
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "alter_attach_range": {
+    "sql": "ALTER TABLE ONLY p ATTACH PARTITION c FOR VALUES FROM (1) TO (10)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "p",
+                "relpersistence": "p",
+                "location": 17
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_AttachPartition",
+                    "def": {
+                      "PartitionCmd": {
+                        "name": {
+                          "relname": "c",
+                          "inh": true,
+                          "relpersistence": "p",
+                          "location": 36
+                        },
+                        "bound": {
+                          "strategy": "r",
+                          "lowerdatums": [
+                            {
+                              "A_Const": {
+                                "ival": {
+                                  "ival": 1
+                                },
+                                "location": 55
+                              }
+                            }
+                          ],
+                          "upperdatums": [
+                            {
+                              "A_Const": {
+                                "ival": {
+                                  "ival": 10
+                                },
+                                "location": 62
+                              }
+                            }
+                          ],
+                          "location": 49
+                        }
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "alter_set_default": {
+    "sql": "ALTER TABLE ONLY public.t ALTER COLUMN id SET DEFAULT nextval('public.t_id_seq'::regclass)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "schemaname": "public",
+                "relname": "t",
+                "relpersistence": "p",
+                "location": 17
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_ColumnDefault",
+                    "name": "id",
+                    "def": {
+                      "FuncCall": {
+                        "funcname": [
+                          {
+                            "String": {
+                              "sval": "nextval"
+                            }
+                          }
+                        ],
+                        "args": [
+                          {
+                            "TypeCast": {
+                              "arg": {
+                                "A_Const": {
+                                  "sval": {
+                                    "sval": "public.t_id_seq"
+                                  },
+                                  "location": 62
+                                }
+                              },
+                              "typeName": {
+                                "names": [
+                                  {
+                                    "String": {
+                                      "sval": "regclass"
+                                    }
+                                  }
+                                ],
+                                "typemod": -1,
+                                "location": 81
+                              },
+                              "location": 79
+                            }
+                          }
+                        ],
+                        "funcformat": "COERCE_EXPLICIT_CALL",
+                        "location": 54
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "alter_set_expression": {
+    "sql": "ALTER TABLE t ALTER COLUMN c SET EXPRESSION AS (a + 1)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_SetExpression",
+                    "name": "c",
+                    "def": {
+                      "A_Expr": {
+                        "kind": "AEXPR_OP",
+                        "name": [
+                          {
+                            "String": {
+                              "sval": "+"
+                            }
+                          }
+                        ],
+                        "lexpr": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "a"
+                                }
+                              }
+                            ],
+                            "location": 48
+                          }
+                        },
+                        "rexpr": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 52
+                          }
+                        },
+                        "location": 50
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "alter_type_using": {
+    "sql": "ALTER TABLE t ALTER COLUMN c TYPE integer USING c::integer",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_AlterColumnType",
+                    "name": "c",
+                    "def": {
+                      "ColumnDef": {
+                        "typeName": {
+                          "names": [
+                            {
+                              "String": {
+                                "sval": "pg_catalog"
+                              }
+                            },
+                            {
+                              "String": {
+                                "sval": "int4"
+                              }
+                            }
+                          ],
+                          "typemod": -1,
+                          "location": 34
+                        },
+                        "raw_default": {
+                          "TypeCast": {
+                            "arg": {
+                              "ColumnRef": {
+                                "fields": [
+                                  {
+                                    "String": {
+                                      "sval": "c"
+                                    }
+                                  }
+                                ],
+                                "location": 48
+                              }
+                            },
+                            "typeName": {
+                              "names": [
+                                {
+                                  "String": {
+                                    "sval": "pg_catalog"
+                                  }
+                                },
+                                {
+                                  "String": {
+                                    "sval": "int4"
+                                  }
+                                }
+                              ],
+                              "typemod": -1,
+                              "location": 51
+                            },
+                            "location": 49
+                          }
+                        },
+                        "location": 27
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check_col": {
+    "sql": "CREATE TABLE t (a int CHECK (a \u003e 0) NO INHERIT, b int CONSTRAINT b_pos CHECK (b \u003e= 0))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_CHECK",
+                          "initially_valid": true,
+                          "is_no_inherit": true,
+                          "raw_expr": {
+                            "A_Expr": {
+                              "kind": "AEXPR_OP",
+                              "name": [
+                                {
+                                  "String": {
+                                    "sval": "\u003e"
+                                  }
+                                }
+                              ],
+                              "lexpr": {
+                                "ColumnRef": {
+                                  "fields": [
+                                    {
+                                      "String": {
+                                        "sval": "a"
+                                      }
+                                    }
+                                  ],
+                                  "location": 29
+                                }
+                              },
+                              "rexpr": {
+                                "A_Const": {
+                                  "ival": {},
+                                  "location": 33
+                                }
+                              },
+                              "location": 31
+                            }
+                          },
+                          "location": 22
+                        }
+                      }
+                    ],
+                    "location": 16
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 50
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_CHECK",
+                          "conname": "b_pos",
+                          "initially_valid": true,
+                          "raw_expr": {
+                            "A_Expr": {
+                              "kind": "AEXPR_OP",
+                              "name": [
+                                {
+                                  "String": {
+                                    "sval": "\u003e="
+                                  }
+                                }
+                              ],
+                              "lexpr": {
+                                "ColumnRef": {
+                                  "fields": [
+                                    {
+                                      "String": {
+                                        "sval": "b"
+                                      }
+                                    }
+                                  ],
+                                  "location": 78
+                                }
+                              },
+                              "rexpr": {
+                                "A_Const": {
+                                  "ival": {},
+                                  "location": 83
+                                }
+                              },
+                              "location": 80
+                            }
+                          },
+                          "location": 54
+                        }
+                      }
+                    ],
+                    "location": 48
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check_table": {
+    "sql": "CREATE TABLE t (a int, b int, CONSTRAINT ab CHECK (a \u003c b) NOT VALID, CHECK (a IS NOT NULL) NO INHERIT)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 25
+                    },
+                    "is_local": true,
+                    "location": 23
+                  }
+                },
+                {
+                  "Constraint": {
+                    "contype": "CONSTR_CHECK",
+                    "conname": "ab",
+                    "skip_validation": true,
+                    "raw_expr": {
+                      "A_Expr": {
+                        "kind": "AEXPR_OP",
+                        "name": [
+                          {
+                            "String": {
+                              "sval": "\u003c"
+                            }
+                          }
+                        ],
+                        "lexpr": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "a"
+                                }
+                              }
+                            ],
+                            "location": 51
+                          }
+                        },
+                        "rexpr": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "b"
+                                }
+                              }
+                            ],
+                            "location": 55
+                          }
+                        },
+                        "location": 53
+                      }
+                    },
+                    "location": 30
+                  }
+                },
+                {
+                  "Constraint": {
+                    "contype": "CONSTR_CHECK",
+                    "initially_valid": true,
+                    "is_no_inherit": true,
+                    "raw_expr": {
+                      "NullTest": {
+                        "arg": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "a"
+                                }
+                              }
+                            ],
+                            "location": 76
+                          }
+                        },
+                        "nulltesttype": "IS_NOT_NULL",
+                        "location": 78
+                      }
+                    },
+                    "location": 69
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "ctas": {
+    "sql": "CREATE TABLE t AS SELECT 1 AS a",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateTableAsStmt": {
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "name": "a",
+                        "val": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 25
+                          }
+                        },
+                        "location": 25
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "op": "SETOP_NONE"
+                }
+              },
+              "into": {
+                "rel": {
+                  "relname": "t",
+                  "inh": true,
+                  "relpersistence": "p",
+                  "location": 13
+                },
+                "onCommit": "ONCOMMIT_NOOP"
+              },
+              "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "ctas_columns": {
+    "sql": "CREATE TEMP TABLE IF NOT EXISTS t (a, b) WITH (fillfactor=70) ON COMMIT DROP AS SELECT 1, 2 WITH NO DATA",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateTableAsStmt": {
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 87
+                          }
+                        },
+                        "location": 87
+                      }
+                    },
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 2
+                            },
+                            "location": 90
+                          }
+                        },
+                        "location": 90
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "op": "SETOP_NONE"
+                }
+              },
+              "into": {
+                "rel": {
+                  "relname": "t",
+                  "inh": true,
+                  "relpersistence": "t",
+                  "location": 32
+                },
+                "colNames": [
+                  {
+                    "String": {
+                      "sval": "a"
+                    }
+                  },
+                  {
+                    "String": {
+                      "sval": "b"
+                    }
+                  }
+                ],
+                "options": [
+                  {
+                    "DefElem": {
+                      "defname": "fillfactor",
+                      "arg": {
+                        "Integer": {
+                          "ival": 70
+                        }
+                      },
+                      "defaction": "DEFELEM_UNSPEC",
+                      "location": 47,
+                      "arg_location": -1
+                    }
+                  }
+                ],
+                "onCommit": "ONCOMMIT_DROP",
+                "skipData": true
+              },
+              "objtype": "OBJECT_TABLE",
+              "if_not_exists": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "default_const": {
+    "sql": "CREATE TABLE t (a int DEFAULT 0, b text DEFAULT 'x'::text, c timestamptz DEFAULT now() NOT NULL)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "A_Const": {
+                              "ival": {},
+                              "location": 30
+                            }
+                          },
+                          "location": 22
+                        }
+                      }
+                    ],
+                    "location": 16
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "text"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 35
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "TypeCast": {
+                              "arg": {
+                                "A_Const": {
+                                  "sval": {
+                                    "sval": "x"
+                                  },
+                                  "location": 48
+                                }
+                              },
+                              "typeName": {
+                                "names": [
+                                  {
+                                    "String": {
+                                      "sval": "text"
+                                    }
+                                  }
+                                ],
+                                "typemod": -1,
+                                "location": 53
+                              },
+                              "location": 51
+                            }
+                          },
+                          "location": 40
+                        }
+                      }
+                    ],
+                    "location": 33
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "c",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "timestamptz"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 61
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "FuncCall": {
+                              "funcname": [
+                                {
+                                  "String": {
+                                    "sval": "now"
+                                  }
+                                }
+                              ],
+                              "funcformat": "COERCE_EXPLICIT_CALL",
+                              "location": 81
+                            }
+                          },
+                          "location": 73
+                        }
+                      },
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_NOTNULL",
+                          "location": 87
+                        }
+                      }
+                    ],
+                    "location": 59
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "default_negative": {
+    "sql": "CREATE TABLE t (a numeric(5,2) DEFAULT -1.5, b int DEFAULT +1)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "numeric"
+                          }
+                        }
+                      ],
+                      "typmods": [
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 5
+                            },
+                            "location": 26
+                          }
+                        },
+                        {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 2
+                            },
+                            "location": 28
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "A_Const": {
+                              "fval": {
+                                "fval": "-1.5"
+                              },
+                              "location": 39
+                            }
+                          },
+                          "location": 31
+                        }
+                      }
+                    ],
+                    "location": 16
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 47
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "A_Expr": {
+                              "kind": "AEXPR_OP",
+                              "name": [
+                                {
+                                  "String": {
+                                    "sval": "+"
+                                  }
+                                }
+                              ],
+                              "rexpr": {
+                                "A_Const": {
+                                  "ival": {
+                                    "ival": 1
+                                  },
+                                  "location": 60
+                                }
+                              },
+                              "location": 59
+                            }
+                          },
+                          "location": 51
+                        }
+                      }
+                    ],
+                    "location": 45
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "default_nextval": {
+    "sql": "CREATE TABLE t (id integer DEFAULT nextval('public.t_id_seq'::regclass) NOT NULL)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "id",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 19
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "FuncCall": {
+                              "funcname": [
+                                {
+                                  "String": {
+                                    "sval": "nextval"
+                                  }
+                                }
+                              ],
+                              "args": [
+                                {
+                                  "TypeCast": {
+                                    "arg": {
+                                      "A_Const": {
+                                        "sval": {
+                                          "sval": "public.t_id_seq"
+                                        },
+                                        "location": 43
+                                      }
+                                    },
+                                    "typeName": {
+                                      "names": [
+                                        {
+                                          "String": {
+                                            "sval": "regclass"
+                                          }
+                                        }
+                                      ],
+                                      "typemod": -1,
+                                      "location": 62
+                                    },
+                                    "location": 60
+                                  }
+                                }
+                              ],
+                              "funcformat": "COERCE_EXPLICIT_CALL",
+                              "location": 35
+                            }
+                          },
+                          "location": 27
+                        }
+                      },
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_NOTNULL",
+                          "location": 72
+                        }
+                      }
+                    ],
+                    "location": 16
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "default_status": {
+    "sql": "CREATE TABLE crm.accounts (id integer NOT NULL, status crm.status DEFAULT 'lead'::crm.status, mail crm.email, updated_at timestamp with time zone)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "schemaname": "crm",
+                "relname": "accounts",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "id",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 30
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_NOTNULL",
+                          "location": 38
+                        }
+                      }
+                    ],
+                    "location": 27
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "status",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "crm"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "status"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 55
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "TypeCast": {
+                              "arg": {
+                                "A_Const": {
+                                  "sval": {
+                                    "sval": "lead"
+                                  },
+                                  "location": 74
+                                }
+                              },
+                              "typeName": {
+                                "names": [
+                                  {
+                                    "String": {
+                                      "sval": "crm"
+                                    }
+                                  },
+                                  {
+                                    "String": {
+                                      "sval": "status"
+                                    }
+                                  }
+                                ],
+                                "typemod": -1,
+                                "location": 82
+                              },
+                              "location": 80
+                            }
+                          },
+                          "location": 66
+                        }
+                      }
+                    ],
+                    "location": 48
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "mail",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "crm"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "email"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 99
+                    },
+                    "is_local": true,
+                    "location": 94
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "updated_at",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "timestamptz"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 121
+                    },
+                    "is_local": true,
+                    "location": 110
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "err_view": {
+    "sql": "CREATE VIEW broken_view AS SELECT FROM WHERE",
+    "error": "syntax error at or near \"WHERE\""
+  },
+  "exclude_where": {
+    "sql": "CREATE TABLE t (a int, EXCLUDE USING gist (a WITH =) WHERE (a \u003e 0))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                },
+                {
+                  "Constraint": {
+                    "contype": "CONSTR_EXCLUSION",
+                    "exclusions": [
+                      {
+                        "List": {
+                          "items": [
+                            {
+                              "IndexElem": {
+                                "name": "a",
+                                "ordering": "SORTBY_DEFAULT",
+                                "nulls_ordering": "SORTBY_NULLS_DEFAULT"
+                              }
+                            },
+                            {
+                              "List": {
+                                "items": [
+                                  {
+                                    "String": {
+                                      "sval": "="
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "access_method": "gist",
+                    "where_clause": {
+                      "A_Expr": {
+                        "kind": "AEXPR_OP",
+                        "name": [
+                          {
+                            "String": {
+                              "sval": "\u003e"
+                            }
+                          }
+                        ],
+                        "lexpr": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "a"
+                                }
+                              }
+                            ],
+                            "location": 60
+                          }
+                        },
+                        "rexpr": {
+                          "A_Const": {
+                            "ival": {},
+                            "location": 64
+                          }
+                        },
+                        "location": 62
+                      }
+                    },
+                    "location": 23
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generated_stored": {
+    "sql": "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 25
+                    },
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_GENERATED",
+                          "raw_expr": {
+                            "A_Expr": {
+                              "kind": "AEXPR_OP",
+                              "name": [
+                                {
+                                  "String": {
+                                    "sval": "*"
+                                  }
+                                }
+                              ],
+                              "lexpr": {
+                                "ColumnRef": {
+                                  "fields": [
+                                    {
+                                      "String": {
+                                        "sval": "a"
+                                      }
+                                    }
+                                  ],
+                                  "location": 50
+                                }
+                              },
+                              "rexpr": {
+                                "A_Const": {
+                                  "ival": {
+                                    "ival": 2
+                                  },
+                                  "location": 54
+                                }
+                              },
+                              "location": 52
+                            }
+                          },
+                          "generated_when": "a",
+                          "location": 29
+                        }
+                      }
+                    ],
+                    "location": 23
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "index_expr": {
+    "sql": "CREATE INDEX i ON t (lower(name), (a + b) DESC)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "IndexStmt": {
+              "idxname": "i",
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 18
+              },
+              "accessMethod": "btree",
+              "indexParams": [
+                {
+                  "IndexElem": {
+                    "expr": {
+                      "FuncCall": {
+                        "funcname": [
+                          {
+                            "String": {
+                              "sval": "lower"
+                            }
+                          }
+                        ],
+                        "args": [
+                          {
+                            "ColumnRef": {
+                              "fields": [
+                                {
+                                  "String": {
+                                    "sval": "name"
+                                  }
+                                }
+                              ],
+                              "location": 27
+                            }
+                          }
+                        ],
+                        "funcformat": "COERCE_EXPLICIT_CALL",
+                        "location": 21
+                      }
+                    },
+                    "ordering": "SORTBY_DEFAULT",
+                    "nulls_ordering": "SORTBY_NULLS_DEFAULT"
+                  }
+                },
+                {
+                  "IndexElem": {
+                    "expr": {
+                      "A_Expr": {
+                        "kind": "AEXPR_OP",
+                        "name": [
+                          {
+                            "String": {
+                              "sval": "+"
+                            }
+                          }
+                        ],
+                        "lexpr": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "a"
+                                }
+                              }
+                            ],
+                            "location": 35
+                          }
+                        },
+                        "rexpr": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "b"
+                                }
+                              }
+                            ],
+                            "location": 39
+                          }
+                        },
+                        "location": 37
+                      }
+                    },
+                    "ordering": "SORTBY_DESC",
+                    "nulls_ordering": "SORTBY_NULLS_DEFAULT"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "index_expr_collate": {
+    "sql": "CREATE INDEX i ON t (lower(name) COLLATE \"C\" text_pattern_ops)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "IndexStmt": {
+              "idxname": "i",
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 18
+              },
+              "accessMethod": "btree",
+              "indexParams": [
+                {
+                  "IndexElem": {
+                    "expr": {
+                      "FuncCall": {
+                        "funcname": [
+                          {
+                            "String": {
+                              "sval": "lower"
+                            }
+                          }
+                        ],
+                        "args": [
+                          {
+                            "ColumnRef": {
+                              "fields": [
+                                {
+                                  "String": {
+                                    "sval": "name"
+                                  }
+                                }
+                              ],
+                              "location": 27
+                            }
+                          }
+                        ],
+                        "funcformat": "COERCE_EXPLICIT_CALL",
+                        "location": 21
+                      }
+                    },
+                    "collation": [
+                      {
+                        "String": {
+                          "sval": "C"
+                        }
+                      }
+                    ],
+                    "opclass": [
+                      {
+                        "String": {
+                          "sval": "text_pattern_ops"
+                        }
+                      }
+                    ],
+                    "ordering": "SORTBY_DEFAULT",
+                    "nulls_ordering": "SORTBY_NULLS_DEFAULT"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "index_where": {
+    "sql": "CREATE UNIQUE INDEX i ON t USING btree (a) WHERE (deleted_at IS NULL)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "IndexStmt": {
+              "idxname": "i",
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 25
+              },
+              "accessMethod": "btree",
+              "indexParams": [
+                {
+                  "IndexElem": {
+                    "name": "a",
+                    "ordering": "SORTBY_DEFAULT",
+                    "nulls_ordering": "SORTBY_NULLS_DEFAULT"
+                  }
+                }
+              ],
+              "whereClause": {
+                "NullTest": {
+                  "arg": {
+                    "ColumnRef": {
+                      "fields": [
+                        {
+                          "String": {
+                            "sval": "deleted_at"
+                          }
+                        }
+                      ],
+                      "location": 50
+                    }
+                  },
+                  "nulltesttype": "IS_NULL",
+                  "location": 61
+                }
+              },
+              "unique": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "matview": {
+    "sql": "CREATE MATERIALIZED VIEW public.mv AS\n SELECT id FROM public.t\n  WITH NO DATA",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateTableAsStmt": {
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "id"
+                                }
+                              }
+                            ],
+                            "location": 46
+                          }
+                        },
+                        "location": 46
+                      }
+                    }
+                  ],
+                  "fromClause": [
+                    {
+                      "RangeVar": {
+                        "schemaname": "public",
+                        "relname": "t",
+                        "inh": true,
+                        "relpersistence": "p",
+                        "location": 54
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "op": "SETOP_NONE"
+                }
+              },
+              "into": {
+                "rel": {
+                  "schemaname": "public",
+                  "relname": "mv",
+                  "inh": true,
+                  "relpersistence": "p",
+                  "location": 25
+                },
+                "onCommit": "ONCOMMIT_NOOP",
+                "skipData": true
+              },
+              "objtype": "OBJECT_MATVIEW"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "matview_opts": {
+    "sql": "CREATE UNLOGGED MATERIALIZED VIEW IF NOT EXISTS mv (a) USING heap WITH (fillfactor=70) TABLESPACE ts AS SELECT 1 WITH DATA",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateTableAsStmt": {
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 111
+                          }
+                        },
+                        "location": 111
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "op": "SETOP_NONE"
+                }
+              },
+              "into": {
+                "rel": {
+                  "relname": "mv",
+                  "inh": true,
+                  "relpersistence": "u",
+                  "location": 48
+                },
+                "colNames": [
+                  {
+                    "String": {
+                      "sval": "a"
+                    }
+                  }
+                ],
+                "accessMethod": "heap",
+                "options": [
+                  {
+                    "DefElem": {
+                      "defname": "fillfactor",
+                      "arg": {
+                        "Integer": {
+                          "ival": 70
+                        }
+                      },
+                      "defaction": "DEFELEM_UNSPEC",
+                      "location": 72,
+                      "arg_location": -1
+                    }
+                  }
+                ],
+                "onCommit": "ONCOMMIT_NOOP",
+                "tableSpaceName": "ts"
+              },
+              "objtype": "OBJECT_MATVIEW",
+              "if_not_exists": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "partition_by_expr": {
+    "sql": "CREATE TABLE t (a int, b text) PARTITION BY RANGE ((a + 1), lower(b))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "text"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 25
+                    },
+                    "is_local": true,
+                    "location": 23
+                  }
+                }
+              ],
+              "partspec": {
+                "strategy": "PARTITION_STRATEGY_RANGE",
+                "partParams": [
+                  {
+                    "PartitionElem": {
+                      "expr": {
+                        "A_Expr": {
+                          "kind": "AEXPR_OP",
+                          "name": [
+                            {
+                              "String": {
+                                "sval": "+"
+                              }
+                            }
+                          ],
+                          "lexpr": {
+                            "ColumnRef": {
+                              "fields": [
+                                {
+                                  "String": {
+                                    "sval": "a"
+                                  }
+                                }
+                              ],
+                              "location": 52
+                            }
+                          },
+                          "rexpr": {
+                            "A_Const": {
+                              "ival": {
+                                "ival": 1
+                              },
+                              "location": 56
+                            }
+                          },
+                          "location": 54
+                        }
+                      },
+                      "location": 51
+                    }
+                  },
+                  {
+                    "PartitionElem": {
+                      "expr": {
+                        "FuncCall": {
+                          "funcname": [
+                            {
+                              "String": {
+                                "sval": "lower"
+                              }
+                            }
+                          ],
+                          "args": [
+                            {
+                              "ColumnRef": {
+                                "fields": [
+                                  {
+                                    "String": {
+                                      "sval": "b"
+                                    }
+                                  }
+                                ],
+                                "location": 66
+                              }
+                            }
+                          ],
+                          "funcformat": "COERCE_EXPLICIT_CALL",
+                          "location": 60
+                        }
+                      },
+                      "location": 60
+                    }
+                  }
+                ],
+                "location": 31
+              },
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "partition_cols_default": {
+    "sql": "CREATE TABLE t PARTITION OF u (b WITH OPTIONS DEFAULT 0) DEFAULT",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "is_local": true,
+                    "constraints": [
+                      {
+                        "Constraint": {
+                          "contype": "CONSTR_DEFAULT",
+                          "raw_expr": {
+                            "A_Const": {
+                              "ival": {},
+                              "location": 54
+                            }
+                          },
+                          "location": 46
+                        }
+                      }
+                    ],
+                    "location": 31
+                  }
+                }
+              ],
+              "inhRelations": [
+                {
+                  "RangeVar": {
+                    "relname": "u",
+                    "inh": true,
+                    "relpersistence": "p",
+                    "location": 28
+                  }
+                }
+              ],
+              "partbound": {
+                "is_default": true,
+                "location": 57
+              },
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "partition_list": {
+    "sql": "CREATE TABLE t PARTITION OF u FOR VALUES IN ('a', 'b')",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "inhRelations": [
+                {
+                  "RangeVar": {
+                    "relname": "u",
+                    "inh": true,
+                    "relpersistence": "p",
+                    "location": 28
+                  }
+                }
+              ],
+              "partbound": {
+                "strategy": "l",
+                "listdatums": [
+                  {
+                    "A_Const": {
+                      "sval": {
+                        "sval": "a"
+                      },
+                      "location": 45
+                    }
+                  },
+                  {
+                    "A_Const": {
+                      "sval": {
+                        "sval": "b"
+                      },
+                      "location": 50
+                    }
+                  }
+                ],
+                "location": 41
+              },
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "partition_range": {
+    "sql": "CREATE TABLE t PARTITION OF u FOR VALUES FROM (MINVALUE) TO (100)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "inhRelations": [
+                {
+                  "RangeVar": {
+                    "relname": "u",
+                    "inh": true,
+                    "relpersistence": "p",
+                    "location": 28
+                  }
+                }
+              ],
+              "partbound": {
+                "strategy": "r",
+                "lowerdatums": [
+                  {
+                    "ColumnRef": {
+                      "fields": [
+                        {
+                          "String": {
+                            "sval": "minvalue"
+                          }
+                        }
+                      ],
+                      "location": 47
+                    }
+                  }
+                ],
+                "upperdatums": [
+                  {
+                    "A_Const": {
+                      "ival": {
+                        "ival": 100
+                      },
+                      "location": 61
+                    }
+                  }
+                ],
+                "location": 41
+              },
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "partition_range2": {
+    "sql": "CREATE TABLE t PARTITION OF u FOR VALUES FROM ('2024-01-01') TO ('2025-01-01')",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "inhRelations": [
+                {
+                  "RangeVar": {
+                    "relname": "u",
+                    "inh": true,
+                    "relpersistence": "p",
+                    "location": 28
+                  }
+                }
+              ],
+              "partbound": {
+                "strategy": "r",
+                "lowerdatums": [
+                  {
+                    "A_Const": {
+                      "sval": {
+                        "sval": "2024-01-01"
+                      },
+                      "location": 47
+                    }
+                  }
+                ],
+                "upperdatums": [
+                  {
+                    "A_Const": {
+                      "sval": {
+                        "sval": "2025-01-01"
+                      },
+                      "location": 65
+                    }
+                  }
+                ],
+                "location": 41
+              },
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "select_set_config": {
+    "sql": "SELECT pg_catalog.set_config('search_path', '', false)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "SelectStmt": {
+              "targetList": [
+                {
+                  "ResTarget": {
+                    "val": {
+                      "FuncCall": {
+                        "funcname": [
+                          {
+                            "String": {
+                              "sval": "pg_catalog"
+                            }
+                          },
+                          {
+                            "String": {
+                              "sval": "set_config"
+                            }
+                          }
+                        ],
+                        "args": [
+                          {
+                            "A_Const": {
+                              "sval": {
+                                "sval": "search_path"
+                              },
+                              "location": 29
+                            }
+                          },
+                          {
+                            "A_Const": {
+                              "sval": {
+                                "sval": ""
+                              },
+                              "location": 44
+                            }
+                          },
+                          {
+                            "A_Const": {
+                              "boolval": {},
+                              "location": 48
+                            }
+                          }
+                        ],
+                        "funcformat": "COERCE_EXPLICIT_CALL",
+                        "location": 7
+                      }
+                    },
+                    "location": 7
+                  }
+                }
+              ],
+              "limitOption": "LIMIT_OPTION_DEFAULT",
+              "op": "SETOP_NONE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "values": {
+    "sql": "VALUES (1, 'a')",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "SelectStmt": {
+              "valuesLists": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "A_Const": {
+                          "ival": {
+                            "ival": 1
+                          },
+                          "location": 8
+                        }
+                      },
+                      {
+                        "A_Const": {
+                          "sval": {
+                            "sval": "a"
+                          },
+                          "location": 11
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "limitOption": "LIMIT_OPTION_DEFAULT",
+              "op": "SETOP_NONE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "view": {
+    "sql": "CREATE VIEW public.v AS\n SELECT id, name FROM public.t",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "ViewStmt": {
+              "view": {
+                "schemaname": "public",
+                "relname": "v",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "id"
+                                }
+                              }
+                            ],
+                            "location": 32
+                          }
+                        },
+                        "location": 32
+                      }
+                    },
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "name"
+                                }
+                              }
+                            ],
+                            "location": 36
+                          }
+                        },
+                        "location": 36
+                      }
+                    }
+                  ],
+                  "fromClause": [
+                    {
+                      "RangeVar": {
+                        "schemaname": "public",
+                        "relname": "t",
+                        "inh": true,
+                        "relpersistence": "p",
+                        "location": 46
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "op": "SETOP_NONE"
+                }
+              },
+              "withCheckOption": "NO_CHECK_OPTION"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "view_check": {
+    "sql": "CREATE VIEW v AS SELECT * FROM t WITH CHECK OPTION",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "ViewStmt": {
+              "view": {
+                "relname": "v",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "A_Star": {}
+                              }
+                            ],
+                            "location": 24
+                          }
+                        },
+                        "location": 24
+                      }
+                    }
+                  ],
+                  "fromClause": [
+                    {
+                      "RangeVar": {
+                        "relname": "t",
+                        "inh": true,
+                        "relpersistence": "p",
+                        "location": 31
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "op": "SETOP_NONE"
+                }
+              },
+              "withCheckOption": "CASCADED_CHECK_OPTION"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "view_columns": {
+    "sql": "CREATE OR REPLACE TEMP VIEW v (a, b) WITH (security_barrier) AS SELECT 1, 2 WITH LOCAL CHECK OPTION",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "ViewStmt": {
+              "view": {
+                "relname": "v",
+                "inh": true,
+                "relpersistence": "t",
+                "location": 28
+              },
+              "aliases": [
+                {
+                  "String": {
+                    "sval": "a"
+                  }
+                },
+                {
+                  "String": {
+                    "sval": "b"
+                  }
+                }
+              ],
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 1
+                            },
+                            "location": 71
+                          }
+                        },
+                        "location": 71
+                      }
+                    },
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "A_Const": {
+                            "ival": {
+                              "ival": 2
+                            },
+                            "location": 74
+                          }
+                        },
+                        "location": 74
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "op": "SETOP_NONE"
+                }
+              },
+              "replace": true,
+              "options": [
+                {
+                  "DefElem": {
+                    "defname": "security_barrier",
+                    "defaction": "DEFELEM_UNSPEC",
+                    "location": 43,
+                    "arg_location": -1
+                  }
+                }
+              ],
+              "withCheckOption": "LOCAL_CHECK_OPTION"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "view_recursive": {
+    "sql": "CREATE RECURSIVE VIEW v (n) AS VALUES (1) UNION ALL SELECT n + 1 FROM v WHERE n \u003c 10",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "ViewStmt": {
+              "view": {
+                "relname": "v",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 22
+              },
+              "aliases": [
+                {
+                  "String": {
+                    "sval": "n"
+                  }
+                }
+              ],
+              "query": {
+                "SelectStmt": {
+                  "targetList": [
+                    {
+                      "ResTarget": {
+                        "val": {
+                          "ColumnRef": {
+                            "fields": [
+                              {
+                                "String": {
+                                  "sval": "n"
+                                }
+                              }
+                            ],
+                            "location": -1
+                          }
+                        },
+                        "location": -1
+                      }
+                    }
+                  ],
+                  "fromClause": [
+                    {
+                      "RangeVar": {
+                        "relname": "v",
+                        "inh": true,
+                        "relpersistence": "p",
+                        "location": -1
+                      }
+                    }
+                  ],
+                  "limitOption": "LIMIT_OPTION_DEFAULT",
+                  "withClause": {
+                    "ctes": [
+                      {
+                        "CommonTableExpr": {
+                          "ctename": "v",
+                          "aliascolnames": [
+                            {
+                              "String": {
+                                "sval": "n"
+                              }
+                            }
+                          ],
+                          "ctematerialized": "CTEMaterializeDefault",
+                          "ctequery": {
+                            "SelectStmt": {
+                              "limitOption": "LIMIT_OPTION_DEFAULT",
+                              "op": "SETOP_UNION",
+                              "all": true,
+                              "larg": {
+                                "valuesLists": [
+                                  {
+                                    "List": {
+                                      "items": [
+                                        {
+                                          "A_Const": {
+                                            "ival": {
+                                              "ival": 1
+                                            },
+                                            "location": 39
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "limitOption": "LIMIT_OPTION_DEFAULT",
+                                "op": "SETOP_NONE"
+                              },
+                              "rarg": {
+                                "targetList": [
+                                  {
+                                    "ResTarget": {
+                                      "val": {
+                                        "A_Expr": {
+                                          "kind": "AEXPR_OP",
+                                          "name": [
+                                            {
+                                              "String": {
+                                                "sval": "+"
+                                              }
+                                            }
+                                          ],
+                                          "lexpr": {
+                                            "ColumnRef": {
+                                              "fields": [
+                                                {
+                                                  "String": {
+                                                    "sval": "n"
+                                                  }
+                                                }
+                                              ],
+                                              "location": 59
+                                            }
+                                          },
+                                          "rexpr": {
+                                            "A_Const": {
+                                              "ival": {
+                                                "ival": 1
+                                              },
+                                              "location": 63
+                                            }
+                                          },
+                                          "location": 61
+                                        }
+                                      },
+                                      "location": 59
+                                    }
+                                  }
+                                ],
+                                "fromClause": [
+                                  {
+                                    "RangeVar": {
+                                      "relname": "v",
+                                      "inh": true,
+                                      "relpersistence": "p",
+                                      "location": 70
+                                    }
+                                  }
+                                ],
+                                "whereClause": {
+                                  "A_Expr": {
+                                    "kind": "AEXPR_OP",
+                                    "name": [
+                                      {
+                                        "String": {
+                                          "sval": "\u003c"
+                                        }
+                                      }
+                                    ],
+                                    "lexpr": {
+                                      "ColumnRef": {
+                                        "fields": [
+                                          {
+                                            "String": {
+                                              "sval": "n"
+                                            }
+                                          }
+                                        ],
+                                        "location": 78
+                                      }
+                                    },
+                                    "rexpr": {
+                                      "A_Const": {
+                                        "ival": {
+                                          "ival": 10
+                                        },
+                                        "location": 82
+                                      }
+                                    },
+                                    "location": 80
+                                  }
+                                },
+                                "limitOption": "LIMIT_OPTION_DEFAULT",
+                                "op": "SETOP_NONE"
+                              }
+                            }
+                          },
+                          "location": -1
+                        }
+                      }
+                    ],
+                    "recursive": true,
+                    "location": -1
+                  },
+                  "op": "SETOP_NONE"
+                }
+              },
+              "withCheckOption": "NO_CHECK_OPTION"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
