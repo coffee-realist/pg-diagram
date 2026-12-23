@@ -2,9 +2,6 @@ package sqldump
 
 import pg_query "pgdiagram/internal/pgast"
 
-// ctxSetOp is DEPARSE_NODE_CONTEXT_SELECT_SETOP: a branch of a set operation.
-const ctxSetOp deparseCtx = ctxConstant + 1
-
 // deparseSelect prints a SELECT statement as libpg_query's deparser does.
 func deparseSelect(sel *pg_query.SelectStmt) (string, error) {
 	d := &deparser{parts: make([][]byte, 1), touched: []bool{false}}

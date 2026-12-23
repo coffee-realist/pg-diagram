@@ -268,7 +268,7 @@ func (d *deparser) value(c *pg_query.A_Const, ctx deparseCtx) {
 		d.writeByte(s[0])
 		d.stringLiteral(s[1:])
 	default:
-		d.write("NULL")
+		d.fail()
 	}
 }
 

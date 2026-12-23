@@ -30,6 +30,7 @@ const (
 	ctxAExpr
 	ctxFuncExpr
 	ctxConstant
+	ctxSetOp // a branch of a set operation
 )
 
 // deparser is the state of printing one expression.
