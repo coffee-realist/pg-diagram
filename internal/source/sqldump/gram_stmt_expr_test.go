@@ -40,23 +40,8 @@ var stmtExprCases = []astCase{
 }
 
 // TestGramStatementExpr compares the trees of statements with expressions
-// with libpg_query's, once the expression parser is there.
+// with libpg_query's.
 func TestGramStatementExpr(t *testing.T) {
 	t.Parallel()
-	if exprParserIsStub() && !*updateAST {
-		t.Skip("the expression parser is a stub")
-	}
 	runStmtCases(t, "stmt_expr", stmtExprCases)
-}
-
-// exprParserIsStub reports whether gram_expr.go is still the stub, whose
-// SELECT has no target list.
-func exprParserIsStub() bool {
-	toks, err := tokenize("SELECT 1")
-	if err != nil {
-		return true
-	}
-	g := &gram{src: "SELECT 1", toks: toks}
-	n, perr := g.selectStmt()
-	return perr != nil || len(n.GetSelectStmt().GetTargetList()) == 0
 }

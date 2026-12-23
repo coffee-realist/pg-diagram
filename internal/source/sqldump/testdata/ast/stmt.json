@@ -844,6 +844,36 @@
       ]
     }
   },
+  "alter_drop_column_if": {
+    "sql": "ALTER TABLE t DROP if",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_DropColumn",
+                    "name": "if",
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
   "alter_drop_default": {
     "sql": "ALTER TABLE t ALTER COLUMN c DROP DEFAULT, ALTER d DROP DEFAULT",
     "tree": {
@@ -1173,6 +1203,47 @@
       ]
     }
   },
+  "alter_index_ignored": {
+    "sql": "ALTER INDEX public.p_idx ATTACH PARTITION public.c_idx",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "schemaname": "public",
+                "relname": "p_idx",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_AttachPartition",
+                    "def": {
+                      "PartitionCmd": {
+                        "name": {
+                          "schemaname": "public",
+                          "relname": "c_idx",
+                          "inh": true,
+                          "relpersistence": "p",
+                          "location": 42
+                        }
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_INDEX"
+            }
+          }
+        }
+      ]
+    }
+  },
   "alter_inherit": {
     "sql": "ALTER TABLE t INHERIT p, NO INHERIT q, OF typ, NOT OF",
     "tree": {
@@ -1409,6 +1480,31 @@
                 }
               ],
               "objtype": "OBJECT_TABLE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "alter_rename_ignored": {
+    "sql": "ALTER TABLE t RENAME COLUMN a TO b",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_COLUMN",
+              "relationType": "OBJECT_TABLE",
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "subname": "a",
+              "newname": "b",
+              "behavior": "DROP_RESTRICT"
             }
           }
         }
@@ -1844,6 +1940,102 @@
                 }
               ],
               "objtype": "OBJECT_VIEW"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "atomic_whole": {
+    "sql": "CREATE PROCEDURE crm.p() LANGUAGE sql BEGIN ATOMIC SELECT 1; SELECT 2; END",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateFunctionStmt": {
+              "is_procedure": true,
+              "funcname": [
+                {
+                  "String": {
+                    "sval": "crm"
+                  }
+                },
+                {
+                  "String": {
+                    "sval": "p"
+                  }
+                }
+              ],
+              "options": [
+                {
+                  "DefElem": {
+                    "defname": "language",
+                    "arg": {
+                      "String": {
+                        "sval": "sql"
+                      }
+                    },
+                    "defaction": "DEFELEM_UNSPEC",
+                    "location": 25,
+                    "arg_location": -1
+                  }
+                }
+              ],
+              "sql_body": {
+                "List": {
+                  "items": [
+                    {
+                      "List": {
+                        "items": [
+                          {
+                            "SelectStmt": {
+                              "targetList": [
+                                {
+                                  "ResTarget": {
+                                    "val": {
+                                      "A_Const": {
+                                        "ival": {
+                                          "ival": 1
+                                        },
+                                        "location": 58
+                                      }
+                                    },
+                                    "location": 58
+                                  }
+                                }
+                              ],
+                              "limitOption": "LIMIT_OPTION_DEFAULT",
+                              "op": "SETOP_NONE"
+                            }
+                          },
+                          {
+                            "SelectStmt": {
+                              "targetList": [
+                                {
+                                  "ResTarget": {
+                                    "val": {
+                                      "A_Const": {
+                                        "ival": {
+                                          "ival": 2
+                                        },
+                                        "location": 68
+                                      }
+                                    },
+                                    "location": 68
+                                  }
+                                }
+                              ],
+                              "limitOption": "LIMIT_OPTION_DEFAULT",
+                              "op": "SETOP_NONE"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
             }
           }
         }
@@ -3385,6 +3577,43 @@
       ]
     }
   },
+  "comment_constraint_domain_table": {
+    "sql": "COMMENT ON CONSTRAINT c ON domain.d IS 'c'",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CommentStmt": {
+              "objtype": "OBJECT_TABCONSTRAINT",
+              "object": {
+                "List": {
+                  "items": [
+                    {
+                      "String": {
+                        "sval": "domain"
+                      }
+                    },
+                    {
+                      "String": {
+                        "sval": "d"
+                      }
+                    },
+                    {
+                      "String": {
+                        "sval": "c"
+                      }
+                    }
+                  ]
+                }
+              },
+              "comment": "c"
+            }
+          }
+        }
+      ]
+    }
+  },
   "comment_database": {
     "sql": "COMMENT ON DATABASE db IS 'db'",
     "tree": {
@@ -4053,6 +4282,14 @@
     "sql": "ALTER TABLE p ATTACH PARTITION c DEFAULT, OWNER TO x",
     "error": "syntax error at or near \",\""
   },
+  "err_alter_cmd_part": {
+    "sql": "ALTER TABLE t ENABLE ROW SECURITY",
+    "error": "syntax error at or near \"SECURITY\""
+  },
+  "err_alter_column_part": {
+    "sql": "ALTER TABLE t ALTER c SET NOT",
+    "error": "syntax error at end of input"
+  },
   "err_alter_nothing": {
     "sql": "ALTER TABLE t",
     "error": "syntax error at end of input"
@@ -4061,21 +4298,69 @@
     "sql": "ALTER TABLE t FROB c",
     "error": "syntax error at or near \"FROB\""
   },
+  "err_atomic_cut": {
+    "sql": "CREATE PROCEDURE crm.p() LANGUAGE sql BEGIN ATOMIC SELECT 1",
+    "error": "syntax error at end of input"
+  },
   "err_check_deferrable": {
     "sql": "CREATE TABLE t (a int, CHECK (a) DEFERRABLE)",
     "error": "CHECK constraints cannot be marked DEFERRABLE"
+  },
+  "err_comment_kind": {
+    "sql": "COMMENT ON FOO t IS 'x'",
+    "error": "syntax error at or near \"FOO\""
+  },
+  "err_comment_kind_part": {
+    "sql": "COMMENT ON MATERIALIZED s.v IS 'x'",
+    "error": "syntax error at or near \"s\""
   },
   "err_comment_no_is": {
     "sql": "COMMENT ON TABLE t 'x'",
     "error": "syntax error at or near \"'x'\""
   },
+  "err_comment_no_on": {
+    "sql": "COMMENT TABLE t IS 'x'",
+    "error": "syntax error at or near \"TABLE\""
+  },
   "err_conflicting": {
     "sql": "CREATE TABLE t (a int, UNIQUE (a) DEFERRABLE NOT DEFERRABLE)",
     "error": "conflicting constraint properties"
   },
+  "err_create_create": {
+    "sql": "CREATE CREATE TABLE t (a int)",
+    "error": "syntax error at or near \"CREATE\""
+  },
+  "err_create_type": {
+    "sql": "CREATE TYPE AS ENUM ()",
+    "error": "syntax error at or near \"AS\""
+  },
+  "err_create_type_name": {
+    "sql": "CREATE TYPE crm status AS ENUM ('a')",
+    "error": "syntax error at or near \"status\""
+  },
+  "err_create_unique": {
+    "sql": "CREATE UNIQUE TABLE t (a int)",
+    "error": "syntax error at or near \"TABLE\""
+  },
+  "err_ctas_columns": {
+    "sql": "CREATE TABLE t (id , name text)",
+    "error": "syntax error at or near \"text\""
+  },
+  "err_ctas_columns_end": {
+    "sql": "CREATE TABLE t (id)",
+    "error": "syntax error at end of input"
+  },
   "err_double_comma": {
     "sql": "CREATE TABLE broken (id int,, name text)",
     "error": "syntax error at or near \",\""
+  },
+  "err_drop_identity_if": {
+    "sql": "ALTER TABLE t ALTER c DROP IDENTITY IF , ALTER d DROP DEFAULT",
+    "error": "syntax error at or near \",\""
+  },
+  "err_garbage": {
+    "sql": "this is not sql",
+    "error": "syntax error at or near \"this\""
   },
   "err_generated_by_default": {
     "sql": "CREATE TABLE t (a int GENERATED BY DEFAULT AS (1) STORED)",
@@ -4093,6 +4378,10 @@
     "sql": "CREATE TABLE t PARTITION OF u FOR VALUES WITH (foo 4, remainder 2)",
     "error": "unrecognized hash partition bound specification \"foo\""
   },
+  "err_hash_bound_syntax_first": {
+    "sql": "CREATE TABLE t PARTITION OF u FOR VALUES WITH (foo 4, remainder 2 2)",
+    "error": "syntax error at or near \"2\""
+  },
   "err_index_empty": {
     "sql": "CREATE INDEX ON ok1 ()",
     "error": "syntax error at or near \")\""
@@ -4100,6 +4389,10 @@
   "err_index_no_on": {
     "sql": "CREATE INDEX i t (a)",
     "error": "syntax error at or near \"t\""
+  },
+  "err_index_nulls": {
+    "sql": "CREATE INDEX i ON t (a DESC NULLS)",
+    "error": "syntax error at or near \"NULLS\""
   },
   "err_initially_deferred": {
     "sql": "CREATE TABLE t (a int, UNIQUE (a) NOT DEFERRABLE INITIALLY DEFERRED)",
@@ -4125,6 +4418,18 @@
     "sql": "CREATE TABLE (id int)",
     "error": "syntax error at or near \"(\""
   },
+  "err_not_what": {
+    "sql": "CREATE TABLE t (a int NOT )",
+    "error": "syntax error at or near \")\""
+  },
+  "err_on_commit": {
+    "sql": "CREATE TEMP TABLE t (a int) ON COMMIT DELETE",
+    "error": "syntax error at end of input"
+  },
+  "err_operator_schema": {
+    "sql": "CREATE TABLE t (a int, EXCLUDE (a WITH OPERATOR(pg_catalog=)))",
+    "error": "syntax error at or near \"=\""
+  },
   "err_pk_no_cols": {
     "sql": "ALTER TABLE ok1 ADD CONSTRAINT PRIMARY KEY",
     "error": "syntax error at or near \"PRIMARY\""
@@ -4137,6 +4442,18 @@
     "sql": "CREATE TABLE select (id int)",
     "error": "syntax error at or near \"select\""
   },
+  "err_seq_option": {
+    "sql": "CREATE TABLE t (a int GENERATED ALWAYS AS IDENTITY (NO CACHE 1))",
+    "error": "syntax error at or near \"CACHE\""
+  },
+  "err_set_action": {
+    "sql": "CREATE TABLE t (a int REFERENCES u ON DELETE SET)",
+    "error": "syntax error at or near \")\""
+  },
+  "err_set_isolation": {
+    "sql": "SET TRANSACTION ISOLATION SERIALIZABLE",
+    "error": "syntax error at or near \"SERIALIZABLE\""
+  },
   "err_set_nothing": {
     "sql": "SET search_path",
     "error": "syntax error at end of input"
@@ -4148,6 +4465,10 @@
   "err_set_reserved": {
     "sql": "SET search_path = select",
     "error": "syntax error at or near \"select\""
+  },
+  "err_set_sign": {
+    "sql": "SET extra_float_digits = -",
+    "error": "syntax error at end of input"
   },
   "err_strategy": {
     "sql": "CREATE TABLE t (a int) PARTITION BY FOO (a)",
@@ -4165,9 +4486,166 @@
     "sql": "CREATE TABLE t (id int",
     "error": "syntax error at end of input"
   },
+  "err_with_definition": {
+    "sql": "CREATE TABLE t (a int UNIQUE WITH fillfactor=70)",
+    "error": "syntax error at or near \"fillfactor\""
+  },
   "err_zero_length": {
     "sql": "CREATE TABLE ok5 (\"\" int)",
     "error": "zero-length delimited identifier at or near \"\"\"\""
+  },
+  "exclude_column": {
+    "sql": "CREATE TABLE t (exclude int, a int)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "exclude",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 24
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 31
+                    },
+                    "is_local": true,
+                    "location": 29
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "exclude_operator_schema": {
+    "sql": "CREATE TABLE t (a int, EXCLUDE (a WITH operator.=))",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 18
+                    },
+                    "is_local": true,
+                    "location": 16
+                  }
+                },
+                {
+                  "Constraint": {
+                    "contype": "CONSTR_EXCLUSION",
+                    "exclusions": [
+                      {
+                        "List": {
+                          "items": [
+                            {
+                              "IndexElem": {
+                                "name": "a",
+                                "ordering": "SORTBY_DEFAULT",
+                                "nulls_ordering": "SORTBY_NULLS_DEFAULT"
+                              }
+                            },
+                            {
+                              "List": {
+                                "items": [
+                                  {
+                                    "String": {
+                                      "sval": "operator"
+                                    }
+                                  },
+                                  {
+                                    "String": {
+                                      "sval": "="
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "access_method": "btree",
+                    "location": 23
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
   },
   "foreign_table": {
     "sql": "CREATE FOREIGN TABLE s.t (a int, b text) SERVER srv OPTIONS (schema_name 'x', table_name 'y')",
@@ -4442,6 +4920,37 @@
                 }
               ],
               "nulls_not_distinct": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "index_named_if": {
+    "sql": "CREATE INDEX if ON t (a)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "IndexStmt": {
+              "idxname": "if",
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 19
+              },
+              "accessMethod": "btree",
+              "indexParams": [
+                {
+                  "IndexElem": {
+                    "name": "a",
+                    "ordering": "SORTBY_DEFAULT",
+                    "nulls_ordering": "SORTBY_NULLS_DEFAULT"
+                  }
+                }
+              ]
             }
           }
         }
@@ -5156,6 +5665,32 @@
                 }
               ],
               "is_local": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "set_local_name": {
+    "sql": "SET LOCAL TO 'x'",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "VariableSetStmt": {
+              "kind": "VAR_SET_VALUE",
+              "name": "local",
+              "args": [
+                {
+                  "A_Const": {
+                    "sval": {
+                      "sval": "x"
+                    },
+                    "location": 13
+                  }
+                }
+              ]
             }
           }
         }
@@ -6442,6 +6977,52 @@
                       "relpersistence": "p",
                       "location": 21
                     }
+                  }
+                }
+              ],
+              "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "table_named_if": {
+    "sql": "CREATE TABLE if (a int)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CreateStmt": {
+              "relation": {
+                "relname": "if",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 13
+              },
+              "tableElts": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 19
+                    },
+                    "is_local": true,
+                    "location": 17
                   }
                 }
               ],
@@ -7908,6 +8489,96 @@
                 }
               ],
               "oncommit": "ONCOMMIT_NOOP"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type_composite": {
+    "sql": "CREATE TYPE s.t AS (a int, b text)",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "CompositeTypeStmt": {
+              "typevar": {
+                "schemaname": "s",
+                "relname": "t",
+                "relpersistence": "p",
+                "location": 12
+              },
+              "coldeflist": [
+                {
+                  "ColumnDef": {
+                    "colname": "a",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "pg_catalog"
+                          }
+                        },
+                        {
+                          "String": {
+                            "sval": "int4"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 22
+                    },
+                    "is_local": true,
+                    "location": 20
+                  }
+                },
+                {
+                  "ColumnDef": {
+                    "colname": "b",
+                    "typeName": {
+                      "names": [
+                        {
+                          "String": {
+                            "sval": "text"
+                          }
+                        }
+                      ],
+                      "typemod": -1,
+                      "location": 29
+                    },
+                    "is_local": true,
+                    "location": 27
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type_shell": {
+    "sql": "CREATE TYPE s.t",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DefineStmt": {
+              "kind": "OBJECT_TYPE",
+              "defnames": [
+                {
+                  "String": {
+                    "sval": "s"
+                  }
+                },
+                {
+                  "String": {
+                    "sval": "t"
+                  }
+                }
+              ]
             }
           }
         }

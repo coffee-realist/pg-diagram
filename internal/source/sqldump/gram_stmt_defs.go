@@ -1,6 +1,10 @@
 package sqldump
 
-import pg_query "pgdiagram/internal/pgast"
+import (
+	"strings"
+
+	pg_query "pgdiagram/internal/pgast"
+)
 
 // The small rules that several statements share: option lists, numbers,
 // role names, column lists.
@@ -116,9 +120,11 @@ func isMathOp(t token) bool {
 // anyOperator parses any_operator: [ColId '.' ...] all_Op.
 func (g *gram) anyOperator() ([]*pg_query.Node, error) {
 	var names []*pg_query.Node
-	for isColID(g.peek()) && g.peekAt(1).kind == tSelf && g.peekAt(1).str == "." {
+	for isColID(g.peek()) {
 		names = append(names, pg_query.MakeStrNode(g.next().str))
-		g.next()
+		if err := g.expectSelf("."); err != nil {
+			return nil, err
+		}
 	}
 	t := g.peek()
 	if t.kind != tOp && !isMathOp(t) {
@@ -200,20 +206,21 @@ func (g *gram) reloptions() ([]*pg_query.Node, error) {
 
 // optWithDefinition parses opt_definition: [WITH definition].
 func (g *gram) optWithDefinition() ([]*pg_query.Node, error) {
-	if !g.is("with") || !g.isSelfNext("(") {
+	if !g.accept("with") {
 		return nil, nil
 	}
-	g.next()
 	return g.reloptions()
 }
 
 // genericOptions parses create_generic_options: [OPTIONS '(' name Sconst,
 // ... ')'].
 func (g *gram) genericOptions() ([]*pg_query.Node, error) {
-	if !g.is("options") || !g.isSelfNext("(") {
+	if !g.accept("options") {
 		return nil, nil
 	}
-	g.i += 2
+	if err := g.expectSelf("("); err != nil {
+		return nil, err
+	}
 	var opts []*pg_query.Node
 	for {
 		o, err := g.genericOption()
@@ -395,8 +402,15 @@ func (g *gram) seqOptList() ([]*pg_query.Node, error) {
 	}
 }
 
+// seqOptPhrases start the alternatives of SeqOptElem.
+var seqOptPhrases = words("as", "cache", "cycle", "no cycle", "no maxvalue", "no minvalue", "increment",
+	"maxvalue", "minvalue", "owned by", "sequence name", "start", "restart")
+
 // seqOptElem parses SeqOptElem.
 func (g *gram) seqOptElem() (*pg_query.Node, error) {
+	if _, err := g.phrase(seqOptPhrases...); err != nil {
+		return nil, err
+	}
 	start := g.peek()
 	at := loc(start)
 	numeric := func(name string) (*pg_query.Node, error) {
@@ -459,4 +473,76 @@ func (g *gram) seqOptElem() (*pg_query.Node, error) {
 func (g *gram) isSelfNext(s string) bool {
 	t := g.peekAt(1)
 	return t.kind == tSelf && t.str == s
+}
+
+// tokIs reports whether t is the word or the punctuation w.
+func tokIs(t token, w string) bool {
+	return isWord(t, w) || (t.kind == tSelf && t.str == w)
+}
+
+// phrase checks the alternatives of a rule that start with fixed words:
+// it looks ahead for the longest of phrases that comes next, without
+// consuming anything, and returns its index, or -1 when none starts here.
+// When phrases start here but none comes complete, it fails at the first
+// token that continues none of them, where PostgreSQL's parser fails too.
+func (g *gram) phrase(phrases ...[]string) (int, error) {
+	best, bestLen, deepest := -1, 0, 0
+	for i, p := range phrases {
+		k := 0
+		for k < len(p) && tokIs(g.peekAt(k), p[k]) {
+			k++
+		}
+		if k == len(p) && k > bestLen {
+			best, bestLen = i, k
+		}
+		deepest = max(deepest, k)
+	}
+	if best >= 0 || deepest == 0 {
+		return best, nil
+	}
+	return -1, g.syntaxErrorAt(g.peekAt(deepest))
+}
+
+// words splits phrases written as strings: "set not null" is the phrase
+// set, not, null.
+func words(phrases ...string) [][]string {
+	out := make([][]string, len(phrases))
+	for i, p := range phrases {
+		out[i] = strings.Fields(p)
+	}
+	return out
+}
+
+// optPhrase consumes the phrase p if it comes next, failing where
+// PostgreSQL does when it comes only in part.
+func (g *gram) optPhrase(p string) (bool, error) {
+	ws := strings.Fields(p)
+	if i, err := g.phrase(ws); i < 0 || err != nil {
+		return false, err
+	}
+	g.i += len(ws)
+	return true, nil
+}
+
+// ifNotExists consumes IF NOT EXISTS. IF is an unreserved word that can
+// name a relation, so it starts the clause only before NOT.
+func (g *gram) ifNotExists() (bool, error) {
+	if !g.is("if") || !g.isAt(1, "not") {
+		return false, nil
+	}
+	g.i += 2
+	return true, g.expect("exists")
+}
+
+// ifExistsAfter consumes IF EXISTS where IF cannot be a name.
+func (g *gram) ifExistsAfter() (bool, error) {
+	if !g.accept("if") {
+		return false, nil
+	}
+	return true, g.expect("exists")
+}
+
+// ifExists consumes IF EXISTS, with IF as in ifNotExists.
+func (g *gram) ifExists() bool {
+	return g.is("if") && g.isAt(1, "exists") && g.acceptSeq("if", "exists")
 }

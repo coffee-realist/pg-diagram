@@ -49,12 +49,41 @@ var commentNamedObjects = []struct {
 	{[]string{"tablespace"}, pg_query.ObjectType_OBJECT_TABLESPACE},
 }
 
+// commentWords are the words that can follow COMMENT ON.
+var commentWords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(`access aggregate cast collation column constraint
+		conversion database domain event extension foreign function index language large
+		materialized operator policy procedural procedure publication role routine rule
+		schema sequence server statistics subscription table tablespace text transform
+		trigger type view`) {
+		m[w] = true
+	}
+	return m
+}()
+
+// commentPhrases are the object kinds of COMMENT ON that take more than
+// one word, with the single words that start no longer phrase.
+var commentPhrases = words("materialized view", "foreign table", "foreign data wrapper",
+	"text search parser", "text search dictionary", "text search template", "text search configuration",
+	"access method", "event trigger", "procedural language", "large object", "operator class",
+	"operator family", "operator", "transform for", "cast (")
+
 // commentStmt parses COMMENT ON for the objects named by names, types and
 // constraints; comments on functions, operators, casts and the like are
 // skipped.
 func (g *gram) commentStmt() (*pg_query.Node, error) {
 	start := g.i
-	g.i += 2 // COMMENT ON
+	g.next() // COMMENT
+	if err := g.expect("on"); err != nil {
+		return nil, err
+	}
+	if t := g.peek(); t.kind == tQIdent || !commentWords[t.str] {
+		return nil, g.syntaxError()
+	}
+	if _, err := g.phrase(commentPhrases...); err != nil {
+		return nil, err
+	}
 	cs := &pg_query.CommentStmt{}
 	var err error
 	switch {
@@ -110,7 +139,8 @@ func (g *gram) commentOnSubObject(cs *pg_query.CommentStmt) error {
 	if err := g.expect("on"); err != nil {
 		return err
 	}
-	if kind == "constraint" && g.accept("domain") {
+	if kind == "constraint" && g.is("domain") && !g.isSelfNext(".") {
+		g.next()
 		names, err := g.anyName()
 		if err != nil {
 			return err
@@ -168,6 +198,8 @@ func (g *gram) setStmt() (*pg_query.Node, error) {
 	local := false
 	switch {
 	case g.is("session") && (g.isAt(1, "authorization") || g.isAt(1, "characteristics")):
+	case g.isAt(1, "to") || g.isSelfNext("="):
+		// LOCAL and SESSION before TO or = are the variable's name.
 	case g.accept("local"):
 		local = true
 	case g.accept("session"):
@@ -253,8 +285,8 @@ func (g *gram) genericSet() (*pg_query.VariableSetStmt, error) {
 	if err != nil {
 		return nil, err
 	}
-	if g.acceptSeq("from", "current") {
-		return variableSet(pg_query.VariableSetKind_VAR_SET_CURRENT, name), nil
+	if g.accept("from") {
+		return variableSet(pg_query.VariableSetKind_VAR_SET_CURRENT, name), g.expect("current")
 	}
 	if !g.accept("to") && !g.acceptSelf("=") {
 		return nil, g.syntaxError()
@@ -296,7 +328,7 @@ func (g *gram) varName() (string, error) {
 func (g *gram) varValue() (*pg_query.Node, error) {
 	t := g.peek()
 	switch {
-	case g.isNumberAhead():
+	case g.isNumberAhead() || g.isSelf("+") || g.isSelf("-"):
 		v, err := g.numericOnly()
 		if err != nil {
 			return nil, err
@@ -345,11 +377,17 @@ func (g *gram) zoneValue() (*pg_query.VariableSetStmt, error) {
 func (g *gram) transactionModes() ([]*pg_query.Node, error) {
 	var modes []*pg_query.Node
 	for {
+		if _, err := g.phrase(words("isolation level", "read only", "read write", "deferrable", "not deferrable")...); err != nil {
+			return nil, err
+		}
 		start := g.peek()
 		at := loc(start)
 		switch {
 		case g.acceptSeq("isolation", "level"):
 			lvl := g.peek()
+			if _, err := g.phrase(words("read uncommitted", "read committed", "repeatable read", "serializable")...); err != nil {
+				return nil, err
+			}
 			var name string
 			switch {
 			case g.acceptSeq("read", "uncommitted"):
