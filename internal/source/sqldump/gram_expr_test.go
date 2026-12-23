@@ -1,0 +1,189 @@
+package sqldump
+
+import (
+	"bufio"
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+
+	pg_query "pgdiagram/internal/pgast"
+)
+
+// The tables in testdata/parser/ast record what libpg_query makes of each
+// expression ("SELECT <expr>") and each SELECT statement: the parse tree as
+// pg_query.ParseToJSON prints it, or the error, and for expressions the
+// deparse of tools/pgoracle (pgoracle expr). Locations are not compared.
+
+// oracleRecord is one line of exprs.jsonl or selects.jsonl.
+type oracleRecord struct {
+	Expr         string          `json:"expr"`
+	SQL          string          `json:"sql"`
+	Tree         json.RawMessage `json:"tree"`
+	Error        string          `json:"error"`
+	Deparse      *string         `json:"deparse"`
+	DeparseError string          `json:"deparse_error"`
+}
+
+func readOracle(t *testing.T, name string) []oracleRecord {
+	t.Helper()
+	f, err := os.Open("../../../testdata/parser/ast/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	var recs []oracleRecord
+	sc := bufio.NewScanner(f)
+	sc.Buffer(nil, 1<<24)
+	for sc.Scan() {
+		var r oracleRecord
+		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
+			t.Fatal(err)
+		}
+		recs = append(recs, r)
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(recs) < 100 {
+		t.Fatalf("only %d records in %s", len(recs), name)
+	}
+	return recs
+}
+
+// parseSelect parses src, which must be one SELECT statement, with the
+// expression grammar alone (statement() belongs to gram_stmt.go).
+func parseSelect(src string) (*pg_query.Node, error) {
+	toks, serr := tokenize(src)
+	if serr != nil {
+		return nil, serr
+	}
+	g := &gram{src: src, toks: toks}
+	n, err := g.selectStmt()
+	if err != nil {
+		return nil, err
+	}
+	g.acceptSelf(";")
+	if !g.atEOF() {
+		return nil, g.syntaxError()
+	}
+	return n, nil
+}
+
+// oracleStmt decodes the first statement of a recorded parse tree.
+func oracleStmt(t *testing.T, tree json.RawMessage) *pg_query.Node {
+	t.Helper()
+	var res pg_query.ParseResult
+	if err := protojson.Unmarshal(tree, &res); err != nil {
+		t.Fatalf("oracle tree: %v", err)
+	}
+	if len(res.GetStmts()) != 1 {
+		t.Fatalf("oracle tree has %d statements", len(res.GetStmts()))
+	}
+	return res.GetStmts()[0].GetStmt()
+}
+
+// clearLocations zeroes every location field, in place.
+func clearLocations(m protoreflect.Message) {
+	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
+		switch {
+		case fd.Name() == "location":
+			m.Clear(fd)
+		case fd.Message() == nil || fd.IsMap():
+		case fd.IsList():
+			for i := range v.List().Len() {
+				clearLocations(v.List().Get(i).Message())
+			}
+		default:
+			clearLocations(v.Message())
+		}
+		return true
+	})
+}
+
+func compactJSON(n proto.Message) string {
+	b, _ := protojson.MarshalOptions{}.Marshal(n)
+	return string(b)
+}
+
+// checkTree compares the parse of src with the recorded tree or error.
+func checkTree(t *testing.T, src string, r oracleRecord) *pg_query.Node {
+	t.Helper()
+	got, err := parseSelect(src)
+	if r.Error != "" {
+		if err == nil {
+			t.Errorf("%s: parsed, want error %q:\n%s", src, r.Error, compactJSON(got))
+		}
+		return nil
+	}
+	if err != nil {
+		t.Errorf("%s: %v", src, err)
+		return nil
+	}
+	want := oracleStmt(t, r.Tree)
+	clearLocations(got.ProtoReflect())
+	clearLocations(want.ProtoReflect())
+	if !proto.Equal(got, want) {
+		t.Errorf("%s: tree differs\n got %s\nwant %s", src, compactJSON(got), compactJSON(want))
+	}
+	return want
+}
+
+func TestExprOracle(t *testing.T) {
+	t.Parallel()
+	for _, r := range readOracle(t, "exprs.jsonl") {
+		want := checkTree(t, "SELECT "+r.Expr, r)
+		if want == nil || r.Deparse == nil {
+			continue
+		}
+		rt := want.GetSelectStmt().GetTargetList()[0].GetResTarget()
+		if rt.GetName() != "" {
+			continue // a column label, not part of the expression
+		}
+		val := rt.GetVal()
+		got, err := deparseNode(val)
+		if err != nil {
+			t.Errorf("deparse %s: %v", r.Expr, err)
+			continue
+		}
+		if got != *r.Deparse {
+			t.Errorf("deparse %s:\n got %s\nwant %s", r.Expr, got, *r.Deparse)
+		}
+	}
+}
+
+func TestSelectOracle(t *testing.T) {
+	t.Parallel()
+	for _, r := range readOracle(t, "selects.jsonl") {
+		checkTree(t, r.SQL, r)
+	}
+}
+
+// TestExprDepth checks that deeply nested input fails cleanly instead of
+// exhausting the stack.
+func TestExprDepth(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		src  string
+	}{
+		{"parens", "SELECT " + strings.Repeat("(", 5000) + "1" + strings.Repeat(")", 5000)},
+		{"not", "SELECT " + strings.Repeat("NOT ", 5000) + "true"},
+		{"minus", "SELECT " + strings.Repeat("- ", 5000) + "1"},
+		{"arrays", "SELECT ARRAY" + strings.Repeat("[", 5000) + "1" + strings.Repeat("]", 5000)},
+		{"subqueries", "SELECT " + strings.Repeat("(SELECT ", 3000) + "1" + strings.Repeat(")", 3000)},
+		{"from", "SELECT * FROM " + strings.Repeat("(", 5000) + "t" + strings.Repeat(")", 5000)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if _, err := parseSelect(tt.src); err == nil {
+				t.Error("parsed, want a depth error")
+			}
+		})
+	}
+}
