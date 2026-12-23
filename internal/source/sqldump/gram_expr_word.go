@@ -184,14 +184,14 @@ func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
 	} else {
 		tn, err = g.simpleTypeName()
 	}
-	if g.i == save+1 && (err != nil || g.peek().kind != tString) {
+	if g.i == save+1 && (err != nil || !isLiteralTok(g.peek())) {
 		g.i, g.depth = save, depth
 		return nil, nil //nolint:nilerr // not a typed literal: the caller reads a column name instead
 	}
 	if err != nil {
 		return nil, err
 	}
-	if g.peek().kind != tString {
+	if !isLiteralTok(g.peek()) {
 		return nil, g.syntaxError()
 	}
 	str := g.next()
@@ -214,7 +214,7 @@ func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
 		}
 		tn.Typmods = mods
 	}
-	return makeStringConstCast(str.str, loc(str), tn), nil
+	return typedLiteral(str, tn), nil
 }
 
 // nameExpr parses what starts with a name: a column reference, a function
@@ -243,10 +243,10 @@ func (g *gram) nameExpr() (*pg_query.Node, error) {
 	switch {
 	case funcName && g.isSelf("("):
 		return g.funcExpr(names, first)
-	case funcName && g.peek().kind == tString:
+	case funcName && isLiteralTok(g.peek()):
 		s := g.next()
 		tn := &pg_query.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(first)}
-		return makeStringConstCast(s.str, loc(s), tn), nil
+		return typedLiteral(s, tn), nil
 	case isTypeFuncName(first) && first.kind == tKeyword:
 		// Bison shifted the keyword as the start of a func_name, so
 		// PostgreSQL reports the token after it: "( IS NULL)" fails at NULL.

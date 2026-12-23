@@ -53,6 +53,20 @@ func makeStringConstCast(s string, location int32, tn *pg_query.TypeName) *pg_qu
 	return makeTypeCast(pg_query.MakeAConstStrNode(s, location), tn, -1)
 }
 
+// isLiteralTok reports whether t can follow the type name of a typed
+// literal: a string, or in libpg_query's grammar also a parameter ($1).
+func isLiteralTok(t token) bool { return t.kind == tString || t.kind == tParam }
+
+// typedLiteral is makeStringConstCast, or makeParamRefCast for a
+// parameter token.
+func typedLiteral(t token, tn *pg_query.TypeName) *pg_query.Node {
+	if t.kind == tParam {
+		p := &pg_query.Node{Node: &pg_query.Node_ParamRef{ParamRef: &pg_query.ParamRef{Number: int32(t.ival), Location: loc(t)}}} //nolint:gosec // the lexer limits $n to int32
+		return makeTypeCast(p, tn, -1)
+	}
+	return makeStringConstCast(t.str, loc(t), tn)
+}
+
 // systemFuncName is SystemFuncName: a function of pg_catalog.
 func systemFuncName(name string) []*pg_query.Node {
 	return strNodes([]string{"pg_catalog", name})

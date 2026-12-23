@@ -12,7 +12,7 @@ func (g *gram) funcExpr(names []string, first token) (*pg_query.Node, error) {
 	}
 	// func_name '(' func_arg_list ')' Sconst needs arguments: "now() 'x'"
 	// is a syntax error at the string, which the caller reports.
-	if s := g.peek(); s.kind == tString && len(fc.GetArgs()) > 0 {
+	if s := g.peek(); isLiteralTok(s) && len(fc.GetArgs()) > 0 {
 		if len(fc.GetAggOrder()) > 0 {
 			return nil, g.errorAt(s, "type modifier cannot have ORDER BY")
 		}
@@ -26,7 +26,7 @@ func (g *gram) funcExpr(names []string, first token) (*pg_query.Node, error) {
 		}
 		g.next()
 		tn := &pg_query.TypeName{Names: strNodes(names), Typmods: fc.GetArgs(), Typemod: -1, Location: loc(first)}
-		return makeStringConstCast(s.str, loc(s), tn), nil
+		return typedLiteral(s, tn), nil
 	}
 	// After the arguments bison shifts WITHIN and FILTER as the start of
 	// their clauses rather than as a column label, so they fail after it.

@@ -650,3 +650,12 @@ DEFAULT
 DEFAULT + 1
 UNIQUE (SELECT 1)
 UNIQUE NULLS NOT DISTINCT (SELECT 1)
+json_array((SELECT 1))
+json_array((SELECT 1) ORDER BY 1)
+json_array((SELECT 1) UNION (SELECT 2) RETURNING jsonb)
+json_array((1) + 2, 3)
+xmlelement(name a, xmlattributes)
+int4 $1
+f(1) $1
+interval $1 hour
+numeric(10, 2) $2

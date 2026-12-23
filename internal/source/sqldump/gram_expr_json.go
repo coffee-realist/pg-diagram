@@ -298,23 +298,49 @@ func (g *gram) jsonArray() (*pg_query.Node, error) {
 		return &pg_query.Node{Node: &pg_query.Node_JsonArrayConstructor{JsonArrayConstructor: c}}, g.expectSelf(")")
 	}
 	if g.startsSelect() {
-		q := &pg_query.JsonArrayQueryConstructor{AbsentOnNull: true, Location: loc(t)}
 		sel, err := g.selectBody()
 		if err != nil {
 			return nil, err
 		}
-		q.Query = selectNode(sel)
-		if q.Format, err = g.jsonFormatOpt(); err != nil {
-			return nil, err
-		}
-		if q.Output, err = g.jsonReturningOpt(); err != nil {
-			return nil, err
-		}
-		return &pg_query.Node{Node: &pg_query.Node_JsonArrayQueryConstructor{JsonArrayQueryConstructor: q}}, g.expectSelf(")")
+		return g.jsonArrayQuery(t, sel)
 	}
 	c := &pg_query.JsonArrayConstructor{Location: loc(t)}
+	var first *pg_query.JsonValueExpr
+	if g.isSelf("(") {
+		// A parenthesised query may go on as select_no_parens, as in
+		// JSON_ARRAY((SELECT 1) UNION (SELECT 2)).
+		start := g.peek()
+		r, err := g.parenOrSelect(true)
+		if err != nil {
+			return nil, err
+		}
+		if r.sel != nil && g.isSelectTail() {
+			sel, err := g.selectContinue(r.sel)
+			if err != nil {
+				return nil, err
+			}
+			return g.jsonArrayQuery(t, sel)
+		}
+		e, err := g.parenAsCExpr(r)
+		if err != nil {
+			return nil, err
+		}
+		if e, err = g.exprRest(e, start, precOr, false); err != nil {
+			return nil, err
+		}
+		f, err := g.jsonFormatOpt()
+		if err != nil {
+			return nil, err
+		}
+		first = &pg_query.JsonValueExpr{RawExpr: e, Format: f}
+	}
 	for {
-		v, err := g.jsonValueExpr()
+		v := first
+		first = nil
+		var err error
+		if v == nil {
+			v, err = g.jsonValueExpr()
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -330,6 +356,20 @@ func (g *gram) jsonArray() (*pg_query.Node, error) {
 		return nil, err
 	}
 	return &pg_query.Node{Node: &pg_query.Node_JsonArrayConstructor{JsonArrayConstructor: c}}, g.expectSelf(")")
+}
+
+// jsonArrayQuery parses the rest of JSON_ARRAY '(' select_no_parens
+// json_format_clause_opt json_returning_clause_opt ')' after the query.
+func (g *gram) jsonArrayQuery(t token, sel *pg_query.SelectStmt) (*pg_query.Node, error) {
+	q := &pg_query.JsonArrayQueryConstructor{Query: selectNode(sel), AbsentOnNull: true, Location: loc(t)}
+	var err error
+	if q.Format, err = g.jsonFormatOpt(); err != nil {
+		return nil, err
+	}
+	if q.Output, err = g.jsonReturningOpt(); err != nil {
+		return nil, err
+	}
+	return &pg_query.Node{Node: &pg_query.Node_JsonArrayQueryConstructor{JsonArrayQueryConstructor: q}}, g.expectSelf(")")
 }
 
 // jsonAgg parses JSON_OBJECTAGG and JSON_ARRAYAGG with, outside

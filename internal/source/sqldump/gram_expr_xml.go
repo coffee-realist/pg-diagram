@@ -72,7 +72,8 @@ func (g *gram) xmlElement() (*pg_query.Node, error) {
 		return nil, err
 	}
 	if g.acceptSelf(",") {
-		if g.is("xmlattributes") {
+		// XMLATTRIBUTES is a col_name_keyword: without "(" it is a column.
+		if g.is("xmlattributes") && g.isSelfNext("(") {
 			g.next()
 			if err := g.expectSelf("("); err != nil {
 				return nil, err
@@ -423,6 +424,10 @@ func (g *gram) xmlTableColumn() (*pg_query.Node, error) {
 			g.next()
 			if _, err := g.bExpr(); err != nil {
 				return nil, err
+			}
+			if opt.str == "__pg__is_not_null" {
+				// The option's own action rejects the name NOT NULL uses.
+				return nil, g.errorAt(opt, `option name "__pg__is_not_null" cannot be used in XMLTABLE`)
 			}
 			if fail == nil {
 				fail = g.errorAt(opt, `unrecognized column option "`+opt.str+`"`)
