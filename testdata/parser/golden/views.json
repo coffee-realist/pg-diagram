@@ -1,0 +1,825 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "mv_daily"
+      },
+      "kind": "materialized_view",
+      "columns": [
+        {
+          "name": "day",
+          "type": ""
+        },
+        {
+          "name": "n",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "o"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "title",
+          "type": "text"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "t_as"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "t_as2"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer"
+        },
+        {
+          "name": "b",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "u"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "org_id",
+          "type": "integer"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_alias"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer"
+        },
+        {
+          "name": "b",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_check"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_cte"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        },
+        {
+          "schema": "rep",
+          "name": "e"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_distinct"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "org_id",
+          "type": "integer"
+        },
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_exprs"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "short",
+          "type": "character varying(20)"
+        },
+        {
+          "name": "big",
+          "type": "bigint"
+        },
+        {
+          "name": "t",
+          "type": ""
+        },
+        {
+          "name": "one",
+          "type": ""
+        },
+        {
+          "name": "s",
+          "type": ""
+        },
+        {
+          "name": "flag",
+          "type": ""
+        },
+        {
+          "name": "nothing",
+          "type": "text"
+        },
+        {
+          "name": "upper",
+          "type": ""
+        },
+        {
+          "name": "?column?",
+          "type": ""
+        },
+        {
+          "name": "size",
+          "type": ""
+        },
+        {
+          "name": "cname",
+          "type": ""
+        },
+        {
+          "name": "?column?",
+          "type": ""
+        },
+        {
+          "name": "maxo",
+          "type": ""
+        },
+        {
+          "name": "arr",
+          "type": ""
+        },
+        {
+          "name": "r",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "o"
+        },
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_filter"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "org_id",
+          "type": "integer"
+        },
+        {
+          "name": "named",
+          "type": ""
+        },
+        {
+          "name": "names",
+          "type": ""
+        },
+        {
+          "name": "string_agg",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_full"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "bid",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "o"
+        },
+        {
+          "schema": "public",
+          "name": "u"
+        },
+        {
+          "schema": "rep",
+          "name": "e"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_func"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "n",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_join"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "integer"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "events",
+          "type": ""
+        },
+        {
+          "name": "total",
+          "type": "numeric(12,2)"
+        },
+        {
+          "name": "last",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "o"
+        },
+        {
+          "schema": "public",
+          "name": "u"
+        },
+        {
+          "schema": "rep",
+          "name": "e"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_lateral"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        },
+        {
+          "schema": "rep",
+          "name": "e"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_missing"
+      },
+      "kind": "view",
+      "columns": [],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "does_not_exist"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_opts"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_qstar"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "org_id",
+          "type": "integer"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "o"
+        },
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_quoted"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "integer"
+        },
+        {
+          "name": "Name With Space",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_rec"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "n",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_simple"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_star"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "org_id",
+          "type": "integer"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_sub"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "o"
+        },
+        {
+          "schema": "public",
+          "name": "u"
+        },
+        {
+          "schema": "rep",
+          "name": "e"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_typed"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "sid",
+          "type": "text"
+        },
+        {
+          "name": "d",
+          "type": "date"
+        },
+        {
+          "name": "neg",
+          "type": ""
+        },
+        {
+          "name": "f",
+          "type": ""
+        },
+        {
+          "name": "isnull",
+          "type": ""
+        },
+        {
+          "name": "btw",
+          "type": ""
+        },
+        {
+          "name": "lk",
+          "type": ""
+        },
+        {
+          "name": "re",
+          "type": ""
+        },
+        {
+          "name": "anyv",
+          "type": ""
+        },
+        {
+          "name": "iv",
+          "type": "interval"
+        },
+        {
+          "name": "y",
+          "type": ""
+        },
+        {
+          "name": "hex",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_union"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "o"
+        },
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_values"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "column1",
+          "type": ""
+        },
+        {
+          "name": "column2",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "v_window"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "rn",
+          "type": ""
+        },
+        {
+          "name": "rank",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "u"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "rep",
+        "name": "e"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "u_id",
+          "type": "integer"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "amount",
+          "type": "numeric(10,2)"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "rep",
+        "name": "mv2"
+      },
+      "kind": "materialized_view",
+      "columns": [
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "total",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "rep",
+          "name": "e"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "rep",
+        "name": "v_view_of_view"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "v_simple"
+        }
+      ]
+    }
+  ]
+}

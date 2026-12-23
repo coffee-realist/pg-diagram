@@ -1,0 +1,256 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "byexpr"
+      },
+      "kind": "partitioned_table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer"
+        },
+        {
+          "name": "b",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "byhash"
+      },
+      "kind": "partitioned_table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "v",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "byhash_0"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "v",
+          "type": "text"
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "byhash"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "bylist"
+      },
+      "kind": "partitioned_table",
+      "columns": [
+        {
+          "name": "region",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "region",
+        "n"
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "bylist_eu"
+      },
+      "kind": "partitioned_table",
+      "columns": [
+        {
+          "name": "region",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "notNull": true,
+          "default": "0"
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "bylist"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "bylist_eu_low"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "region",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "notNull": true,
+          "default": "0"
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "bylist_eu"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events"
+      },
+      "kind": "partitioned_table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        }
+      ],
+      "primaryKey": [
+        "id",
+        "at"
+      ],
+      "indexes": [
+        {
+          "name": "events_kind_idx",
+          "method": "btree",
+          "columns": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events_2024"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "events_2024_kind_idx",
+          "method": "btree",
+          "columns": [
+            "kind"
+          ]
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "events"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events_2025"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "events"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events_default"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "events"
+      }
+    }
+  ]
+}

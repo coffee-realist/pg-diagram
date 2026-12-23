@@ -1,0 +1,69 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "ok1"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "ok2"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "ok3"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "ok3_id_fkey",
+          "columns": [
+            "id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "ok1"
+          },
+          "refColumns": []
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "ok4"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    }
+  ]
+}

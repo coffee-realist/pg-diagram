@@ -120,8 +120,8 @@ func (l *lexer) errorAt(pos int, msg string) *syntaxError {
 	return &syntaxError{pos: pos, msg: msg + ` at or near "` + l.src[pos:] + `"`}
 }
 
-// word scans an identifier or keyword, or the prefix of E'', B'', X'', N''
-// and U&'' / U&"" literals.
+// word scans an identifier or keyword, or the prefix of E'...', B'...', X'...', N'...'
+// and U&'...' / U&"..." literals.
 func (l *lexer) word(start int) (token, *syntaxError) {
 	s := l.src
 	if start+1 < len(s) && s[start+1] == '\'' {
@@ -291,7 +291,7 @@ func continuation(s string, i int) (int, bool) {
 	return 0, false
 }
 
-// unescape decodes the backslash escape at s[i] of an E'' string into val
+// unescape decodes the backslash escape at s[i] of an E'...' string into val
 // and returns the offset after it, or an error message.
 func unescape(s string, i int, val *strings.Builder) (int, string) {
 	if i+1 >= len(s) {
@@ -373,7 +373,7 @@ func unescape(s string, i int, val *strings.Builder) (int, string) {
 	return i + 2, ""
 }
 
-// uescape reads an optional UESCAPE 'c' clause after a U&'' or U&"" literal
+// uescape reads an optional UESCAPE 'c' clause after a U&'...' or U&"..." literal
 // and returns the escape character.
 func (l *lexer) uescape() (byte, *syntaxError) {
 	save := l.pos
@@ -400,7 +400,7 @@ func (l *lexer) uescape() (byte, *syntaxError) {
 	return esc, nil
 }
 
-// decodeUnicode decodes the escapes of a U&'' or U&"" body: esc followed by
+// decodeUnicode decodes the escapes of a U&'...' or U&"..." body: esc followed by
 // four hex digits, esc + and six hex digits, or a doubled esc.
 func decodeUnicode(v string, esc byte) (string, string) {
 	var b strings.Builder
@@ -547,7 +547,7 @@ func (l *lexer) number(start int) (token, *syntaxError) {
 		j = k
 	} else {
 		j = scanDigits(s, j, 10)
-		if j < len(s) && s[j] == '.' && !(j+1 < len(s) && s[j+1] == '.') {
+		if j < len(s) && s[j] == '.' && (j+1 >= len(s) || s[j+1] != '.') {
 			isInt = false
 			j = scanDigits(s, j+1, 10)
 		}

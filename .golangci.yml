@@ -29,6 +29,10 @@ linters:
   exclusions:
     presets:
       - std-error-handling
+    # Copied from pg_query_go unchanged (see internal/pgast/doc.go).
+    paths:
+      - internal/pgast/pg_query\.pb\.go
+      - internal/pgast/makefuncs\.go
     rules:
       - path: _test\.go
         linters: [gosec, unparam]
@@ -41,3 +45,7 @@ formatters:
     goimports:
       local-prefixes:
         - pgdiagram
+  exclusions:
+    paths:
+      - internal/pgast/pg_query\.pb\.go
+      - internal/pgast/makefuncs\.go

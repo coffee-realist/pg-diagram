@@ -5,7 +5,6 @@ go 1.27.1
 require (
 	github.com/fogleman/gg v1.3.0
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
-	github.com/pganalyze/pg_query_go/v6 v6.2.5
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/image v0.49.0
 	google.golang.org/protobuf v1.36.12

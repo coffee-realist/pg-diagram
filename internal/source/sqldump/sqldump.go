@@ -1,7 +1,8 @@
 // Package sqldump reads a PostgreSQL schema from SQL: the output of
-// pg_dump --schema-only or hand-written DDL. Statements are parsed by the real
-// PostgreSQL parser (pg_query_go); only the statements that shape the diagram
-// are interpreted, everything else is ignored.
+// pg_dump --schema-only or hand-written DDL. Statements are parsed by a parser
+// written in Go after PostgreSQL's grammar (gram.y) into the parse trees of
+// libpg_query (package pgast); only the statements that shape the diagram are
+// interpreted, everything else is ignored.
 package sqldump
 
 import (
@@ -11,8 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	pg_query "github.com/pganalyze/pg_query_go/v6"
-	pgparser "github.com/pganalyze/pg_query_go/v6/parser"
+	pg_query "pgdiagram/internal/pgast"
 
 	"pgdiagram/internal/schema"
 )
@@ -71,7 +71,7 @@ func Parse(ctx context.Context, src []byte, opts Options) (*schema.Schema, error
 			p.warnf("line %d: statement of more than %d tokens skipped: too long", st.line, maxStatementTokens)
 			continue
 		}
-		tree, err := pg_query.Parse(st.text)
+		tree, err := parseSQL(st.text)
 		if err != nil {
 			p.warnf("line %d: statement skipped: %s", errorLine(st, err), errorText(err))
 			continue
@@ -98,7 +98,7 @@ type statement struct {
 // the scanner fails (an unterminated literal, say), it falls back to cutting
 // at lines that end with a semicolon.
 func split(text string) ([]statement, error) {
-	parts, err := pg_query.SplitWithScanner(text, false)
+	parts, err := splitStatements(text)
 	if err != nil {
 		parts = splitLines(text)
 	}
@@ -162,18 +162,18 @@ func onlyComments(s string) bool {
 // errorLine returns the input line of a parse error: the statement's first
 // line plus the lines before the error cursor.
 func errorLine(st statement, err error) int {
-	var pe *pgparser.Error
-	if !errors.As(err, &pe) || pe.Cursorpos <= 0 {
+	var se *syntaxError
+	if !errors.As(err, &se) || se.pos < 0 {
 		return st.line
 	}
-	pos := min(pe.Cursorpos-1, len(st.text))
+	pos := min(se.pos, len(st.text))
 	return st.line + strings.Count(st.text[:pos], "\n")
 }
 
 func errorText(err error) string {
-	var pe *pgparser.Error
-	if errors.As(err, &pe) {
-		return pe.Message
+	var se *syntaxError
+	if errors.As(err, &se) {
+		return se.msg
 	}
 	return err.Error()
 }

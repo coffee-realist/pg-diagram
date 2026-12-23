@@ -1,0 +1,15 @@
+CREATE TABLE public.events (id bigint NOT NULL, at timestamptz NOT NULL, kind text) PARTITION BY RANGE (at);
+CREATE TABLE public.events_2024 PARTITION OF public.events FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
+CREATE TABLE public.events_2025 (id bigint NOT NULL, at timestamptz NOT NULL, kind text);
+ALTER TABLE ONLY public.events ATTACH PARTITION public.events_2025 FOR VALUES FROM ('2025-01-01 00:00:00+00') TO ('2026-01-01 00:00:00+00');
+CREATE TABLE public.events_default PARTITION OF public.events DEFAULT;
+CREATE TABLE public.byhash (id int, v text) PARTITION BY HASH (id);
+CREATE TABLE public.byhash_0 PARTITION OF public.byhash FOR VALUES WITH (modulus 2, remainder 0);
+CREATE TABLE public.bylist (region text, n int, PRIMARY KEY (region, n)) PARTITION BY LIST (region);
+CREATE TABLE public.bylist_eu PARTITION OF public.bylist (n DEFAULT 0) FOR VALUES IN ('eu', 'uk') PARTITION BY RANGE (n);
+CREATE TABLE public.bylist_eu_low PARTITION OF public.bylist_eu FOR VALUES FROM (MINVALUE) TO (100);
+ALTER TABLE ONLY public.events ADD CONSTRAINT events_pkey PRIMARY KEY (id, at);
+CREATE INDEX events_kind_idx ON ONLY public.events USING btree (kind);
+CREATE INDEX events_2024_kind_idx ON public.events_2024 USING btree (kind);
+ALTER INDEX public.events_kind_idx ATTACH PARTITION public.events_2024_kind_idx;
+CREATE TABLE public.byexpr (a int, b text) PARTITION BY RANGE ((a * 2), lower(b));

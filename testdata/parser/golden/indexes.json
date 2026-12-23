@@ -1,0 +1,190 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "items"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "sku",
+          "type": "text"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "price",
+          "type": "numeric"
+        },
+        {
+          "name": "tags",
+          "type": "text[]"
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone"
+        },
+        {
+          "name": "data",
+          "type": "jsonb"
+        },
+        {
+          "name": "shop_id",
+          "type": "integer"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "items_sku_idx",
+          "method": "btree",
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "items_lower_name_key",
+          "unique": true,
+          "method": "btree",
+          "columns": [
+            "lower(name)"
+          ]
+        },
+        {
+          "name": "items_price_desc",
+          "method": "btree",
+          "columns": [
+            "price",
+            "id"
+          ]
+        },
+        {
+          "name": "items_tags_gin",
+          "method": "gin",
+          "columns": [
+            "tags"
+          ]
+        },
+        {
+          "name": "items_live",
+          "method": "btree",
+          "columns": [
+            "shop_id"
+          ],
+          "predicate": "deleted_at IS NULL"
+        },
+        {
+          "name": "items_cover",
+          "method": "btree",
+          "columns": [
+            "shop_id"
+          ],
+          "include": [
+            "name",
+            "price"
+          ]
+        },
+        {
+          "name": "items_ops",
+          "method": "btree",
+          "columns": [
+            "name"
+          ]
+        },
+        {
+          "name": "items_collate",
+          "method": "btree",
+          "columns": [
+            "name"
+          ]
+        },
+        {
+          "name": "items_expr2",
+          "method": "btree",
+          "columns": [
+            "data -\u003e\u003e 'kind'",
+            "price * 2"
+          ]
+        },
+        {
+          "name": "items_conc",
+          "method": "btree",
+          "columns": [
+            "sku",
+            "name"
+          ]
+        },
+        {
+          "name": "items_shop_id_sku_idx",
+          "method": "btree",
+          "columns": [
+            "shop_id",
+            "sku"
+          ]
+        },
+        {
+          "name": "items_shop_id_sku_idx1",
+          "method": "btree",
+          "columns": [
+            "shop_id",
+            "sku"
+          ]
+        },
+        {
+          "name": "items_expr_idx",
+          "method": "btree",
+          "columns": [
+            "lower(sku)"
+          ]
+        },
+        {
+          "name": "items_brin",
+          "method": "brin",
+          "columns": [
+            "deleted_at"
+          ]
+        },
+        {
+          "name": "items_hash",
+          "method": "hash",
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "items_where2",
+          "method": "btree",
+          "columns": [
+            "price"
+          ],
+          "predicate": "price \u003e 0 AND shop_id IS NOT NULL"
+        },
+        {
+          "name": "items_nnd",
+          "unique": true,
+          "method": "btree",
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "items_json",
+          "method": "gin",
+          "columns": [
+            "data"
+          ]
+        }
+      ]
+    }
+  ]
+}

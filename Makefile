@@ -9,7 +9,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS ?= -s -w -X pgdiagram/internal/cli.Version=$(VERSION)
 OUT     ?= out
 
-.PHONY: help build install test test-race lint fuzz bench examples clean
+.PHONY: help build install test test-race lint fuzz bench examples goldens clean
 
 help: ## list the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_.\/-]+:.*## / { printf "%-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -42,6 +42,15 @@ examples: build ## render the test schemas into out/
 	$(BIN) render testdata/shop.sql -o $(OUT)/shop-classic.png --theme classic --indexes section
 	$(BIN) render testdata/large.sql -o $(OUT)/large.html -o $(OUT)/large.svg --stats --collapse-threshold 20 --labels auto
 	$(BIN) render testdata/shop.sql -o $(OUT)/shop.embed.html --embed-fonts=false
+
+ORACLE ?=
+
+goldens: ## regenerate testdata/parser/golden with ORACLE=<a cgo build of pgdiagram from branch main>
+	@test -n "$(ORACLE)" || { echo 'set ORACLE to a cgo build of pgdiagram (branch main)' >&2; exit 2; }
+	for f in testdata/*.sql testdata/parser/*.sql; do \
+		b=$$(basename $$f .sql); \
+		$(ORACLE) inspect --json $$f > testdata/parser/golden/$$b.json 2> testdata/parser/golden/$$b.warn || true; \
+	done
 
 clean: ## remove build output
 	rm -rf bin $(OUT)

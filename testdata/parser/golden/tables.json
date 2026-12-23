@@ -1,0 +1,788 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "app",
+        "name": "Mixed Case"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "select",
+          "type": "text"
+        },
+        {
+          "name": "a\"b",
+          "type": "text"
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "child"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "smallint"
+        },
+        {
+          "name": "b",
+          "type": "smallint"
+        },
+        {
+          "name": "c",
+          "type": "integer"
+        },
+        {
+          "name": "d",
+          "type": "bigint"
+        },
+        {
+          "name": "e",
+          "type": "bigint",
+          "notNull": true,
+          "default": "nextval('app.widths_e_seq'::regclass)"
+        },
+        {
+          "name": "f",
+          "type": "smallint",
+          "notNull": true,
+          "default": "nextval('app.widths_f_seq'::regclass)"
+        },
+        {
+          "name": "g",
+          "type": "real"
+        },
+        {
+          "name": "h",
+          "type": "real"
+        },
+        {
+          "name": "i",
+          "type": "double precision"
+        },
+        {
+          "name": "j",
+          "type": "double precision"
+        },
+        {
+          "name": "k",
+          "type": "double precision"
+        },
+        {
+          "name": "l",
+          "type": "real"
+        },
+        {
+          "name": "m",
+          "type": "double precision"
+        },
+        {
+          "name": "n",
+          "type": "numeric"
+        },
+        {
+          "name": "o",
+          "type": "numeric(10)"
+        },
+        {
+          "name": "p",
+          "type": "numeric(12,2)"
+        },
+        {
+          "name": "q",
+          "type": "numeric(5,1)"
+        },
+        {
+          "name": "r",
+          "type": "numeric"
+        },
+        {
+          "name": "s",
+          "type": "boolean"
+        },
+        {
+          "name": "t",
+          "type": "boolean"
+        },
+        {
+          "name": "u",
+          "type": "\"char\""
+        },
+        {
+          "name": "v",
+          "type": "character(1)"
+        },
+        {
+          "name": "w",
+          "type": "character(3)"
+        },
+        {
+          "name": "x",
+          "type": "character(10)"
+        },
+        {
+          "name": "y",
+          "type": "character varying"
+        },
+        {
+          "name": "z",
+          "type": "character varying(5)"
+        },
+        {
+          "name": "aa",
+          "type": "character varying"
+        },
+        {
+          "name": "ab",
+          "type": "text"
+        },
+        {
+          "name": "ac",
+          "type": "bytea"
+        },
+        {
+          "name": "ad",
+          "type": "bit(1)"
+        },
+        {
+          "name": "ae",
+          "type": "bit(8)"
+        },
+        {
+          "name": "af",
+          "type": "bit varying(16)"
+        },
+        {
+          "name": "ag",
+          "type": "bit varying"
+        },
+        {
+          "name": "extra",
+          "type": "text"
+        }
+      ],
+      "inherits": [
+        {
+          "schema": "app",
+          "name": "widths"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "empty"
+      },
+      "kind": "table",
+      "columns": []
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "ident"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "b",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "c",
+          "type": "integer",
+          "generated": "a * 2"
+        },
+        {
+          "name": "d",
+          "type": "text"
+        },
+        {
+          "name": "e",
+          "type": "text",
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "liked"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "b",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "c",
+          "type": "integer",
+          "generated": "a * 2"
+        },
+        {
+          "name": "d",
+          "type": "text"
+        },
+        {
+          "name": "e",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "extra",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "long_name_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "misc_types"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "uuid"
+        },
+        {
+          "name": "b",
+          "type": "json"
+        },
+        {
+          "name": "c",
+          "type": "jsonb"
+        },
+        {
+          "name": "d",
+          "type": "inet"
+        },
+        {
+          "name": "e",
+          "type": "cidr"
+        },
+        {
+          "name": "f",
+          "type": "macaddr"
+        },
+        {
+          "name": "g",
+          "type": "money"
+        },
+        {
+          "name": "h",
+          "type": "xml"
+        },
+        {
+          "name": "i",
+          "type": "tsvector"
+        },
+        {
+          "name": "j",
+          "type": "integer[]"
+        },
+        {
+          "name": "k",
+          "type": "text[]"
+        },
+        {
+          "name": "l",
+          "type": "integer[]"
+        },
+        {
+          "name": "m",
+          "type": "integer[]"
+        },
+        {
+          "name": "n",
+          "type": "character varying(10)[]"
+        },
+        {
+          "name": "o",
+          "type": "point"
+        },
+        {
+          "name": "p",
+          "type": "citext"
+        },
+        {
+          "name": "q",
+          "type": "integer"
+        },
+        {
+          "name": "r",
+          "type": "my type"
+        },
+        {
+          "name": "s",
+          "type": "int4range"
+        },
+        {
+          "name": "t",
+          "type": "name"
+        },
+        {
+          "name": "u",
+          "type": "oid"
+        },
+        {
+          "name": "v",
+          "type": "regclass"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "multi_child"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "note",
+          "type": "character varying(200)"
+        },
+        {
+          "name": "c",
+          "type": "integer"
+        }
+      ],
+      "inherits": [
+        {
+          "schema": "public",
+          "name": "plain"
+        },
+        {
+          "schema": "public",
+          "name": "qualified"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "oncommit"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "remote"
+      },
+      "kind": "foreign_table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "label",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "tbs"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "times"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "date"
+        },
+        {
+          "name": "b",
+          "type": "time without time zone"
+        },
+        {
+          "name": "c",
+          "type": "time(3) without time zone"
+        },
+        {
+          "name": "d",
+          "type": "time without time zone"
+        },
+        {
+          "name": "e",
+          "type": "time with time zone"
+        },
+        {
+          "name": "f",
+          "type": "time with time zone"
+        },
+        {
+          "name": "g",
+          "type": "timestamp without time zone"
+        },
+        {
+          "name": "h",
+          "type": "timestamp(6) without time zone"
+        },
+        {
+          "name": "i",
+          "type": "timestamp without time zone"
+        },
+        {
+          "name": "j",
+          "type": "timestamp with time zone"
+        },
+        {
+          "name": "k",
+          "type": "timestamp(3) with time zone"
+        },
+        {
+          "name": "l",
+          "type": "interval"
+        },
+        {
+          "name": "m",
+          "type": "interval day to second"
+        },
+        {
+          "name": "n",
+          "type": "interval year to month"
+        },
+        {
+          "name": "o",
+          "type": "interval(2)"
+        },
+        {
+          "name": "p",
+          "type": "interval hour to minute"
+        },
+        {
+          "name": "q",
+          "type": "interval second(3)"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "widths"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "smallint"
+        },
+        {
+          "name": "b",
+          "type": "smallint"
+        },
+        {
+          "name": "c",
+          "type": "integer"
+        },
+        {
+          "name": "d",
+          "type": "bigint"
+        },
+        {
+          "name": "e",
+          "type": "bigint",
+          "notNull": true,
+          "default": "nextval('app.widths_e_seq'::regclass)"
+        },
+        {
+          "name": "f",
+          "type": "smallint",
+          "notNull": true,
+          "default": "nextval('app.widths_f_seq'::regclass)"
+        },
+        {
+          "name": "g",
+          "type": "real"
+        },
+        {
+          "name": "h",
+          "type": "real"
+        },
+        {
+          "name": "i",
+          "type": "double precision"
+        },
+        {
+          "name": "j",
+          "type": "double precision"
+        },
+        {
+          "name": "k",
+          "type": "double precision"
+        },
+        {
+          "name": "l",
+          "type": "real"
+        },
+        {
+          "name": "m",
+          "type": "double precision"
+        },
+        {
+          "name": "n",
+          "type": "numeric"
+        },
+        {
+          "name": "o",
+          "type": "numeric(10)"
+        },
+        {
+          "name": "p",
+          "type": "numeric(12,2)"
+        },
+        {
+          "name": "q",
+          "type": "numeric(5,1)"
+        },
+        {
+          "name": "r",
+          "type": "numeric"
+        },
+        {
+          "name": "s",
+          "type": "boolean"
+        },
+        {
+          "name": "t",
+          "type": "boolean"
+        },
+        {
+          "name": "u",
+          "type": "\"char\""
+        },
+        {
+          "name": "v",
+          "type": "character(1)"
+        },
+        {
+          "name": "w",
+          "type": "character(3)"
+        },
+        {
+          "name": "x",
+          "type": "character(10)"
+        },
+        {
+          "name": "y",
+          "type": "character varying"
+        },
+        {
+          "name": "z",
+          "type": "character varying(5)"
+        },
+        {
+          "name": "aa",
+          "type": "character varying"
+        },
+        {
+          "name": "ab",
+          "type": "text"
+        },
+        {
+          "name": "ac",
+          "type": "bytea"
+        },
+        {
+          "name": "ad",
+          "type": "bit(1)"
+        },
+        {
+          "name": "ae",
+          "type": "bit(8)"
+        },
+        {
+          "name": "af",
+          "type": "bit varying(16)"
+        },
+        {
+          "name": "ag",
+          "type": "bit varying"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "app",
+        "name": "with_opts"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "pg_temp",
+        "name": "scratch"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "x",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "pg_temp",
+        "name": "scratch2"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "x",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "UPPER"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "fast"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "default": "nextval('fast_id_seq'::regclass)"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "plain"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "qualified"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "note",
+          "type": "character varying(200)"
+        }
+      ]
+    }
+  ]
+}

@@ -4,10 +4,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 
-	pg_query "github.com/pganalyze/pg_query_go/v6"
 	"google.golang.org/protobuf/reflect/protoreflect"
+
+	pg_query "pgdiagram/internal/pgast"
 
 	"pgdiagram/internal/schema"
 )
@@ -16,37 +16,18 @@ import (
 // refuses much deeper nesting; this is a second fence for odd input.
 const maxTreeDepth = 10000
 
-// parserVersion is the parse tree version the deparser expects; the library
-// exports it only as part of a parse result.
-var parserVersion = sync.OnceValue(func() int32 {
-	tree, err := pg_query.Parse("SELECT 1")
-	if err != nil {
-		return 0
-	}
-	return tree.GetVersion()
-})
-
-// deparseExpr prints an expression in PostgreSQL syntax by deparsing
-// "SELECT <expr>" and cutting the keyword. It returns "" for nil or for an
-// expression the deparser does not support.
+// deparseExpr prints an expression in PostgreSQL syntax as libpg_query's
+// deparser prints it in a select list ("SELECT <expr>"). It returns "" for
+// nil or for an expression the deparser does not support.
 func deparseExpr(n *pg_query.Node) string {
 	if n == nil {
 		return ""
 	}
-	sel := &pg_query.SelectStmt{
-		TargetList:  []*pg_query.Node{pg_query.MakeResTargetNodeWithVal(n, 0)},
-		Op:          pg_query.SetOperation_SETOP_NONE,
-		LimitOption: pg_query.LimitOption_LIMIT_OPTION_DEFAULT,
-	}
-	tree := &pg_query.ParseResult{Version: parserVersion(), Stmts: []*pg_query.RawStmt{{
-		Stmt: &pg_query.Node{Node: &pg_query.Node_SelectStmt{SelectStmt: sel}},
-	}}}
 	unqualifyPublicTypes(n.ProtoReflect(), 0)
-	out, err := pg_query.Deparse(tree)
+	out, err := deparseNode(n)
 	if err != nil {
 		return ""
 	}
-	out = strings.TrimPrefix(out, "SELECT ")
 	// pg_dump qualifies sequence names; pg_get_expr does not for public.
 	return strings.ReplaceAll(out, "nextval('public.", "nextval('")
 }

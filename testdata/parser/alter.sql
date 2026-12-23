@@ -1,0 +1,35 @@
+-- pg_dump style: tables first, keys later.
+CREATE TABLE public.a (id integer NOT NULL, b_id integer, name text);
+CREATE TABLE public.b (id integer NOT NULL, label text);
+CREATE SEQUENCE public.a_id_seq AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
+ALTER SEQUENCE public.a_id_seq OWNED BY public.a.id;
+ALTER TABLE ONLY public.a ALTER COLUMN id SET DEFAULT nextval('public.a_id_seq'::regclass);
+ALTER TABLE public.b ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.b_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+ALTER TABLE ONLY public.a ADD CONSTRAINT a_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.b ADD CONSTRAINT b_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.a ADD CONSTRAINT a_b_id_fkey FOREIGN KEY (b_id) REFERENCES public.b(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.b ADD CONSTRAINT b_label_key UNIQUE (label);
+ALTER TABLE public.a ADD COLUMN extra text DEFAULT 'x';
+ALTER TABLE public.a ADD extra2 int NOT NULL;
+ALTER TABLE IF EXISTS public.a ALTER COLUMN name SET NOT NULL;
+ALTER TABLE public.a ALTER name DROP NOT NULL, ALTER COLUMN extra DROP DEFAULT;
+ALTER TABLE public.b OWNER TO postgres;
+ALTER TABLE public.a ADD CONSTRAINT a_name_check CHECK (length(name) > 0) NOT VALID;
+ALTER TABLE public.a VALIDATE CONSTRAINT a_name_check;
+ALTER TABLE public.a ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.a ADD CONSTRAINT a_b_uq UNIQUE USING INDEX a_b_idx;
+ALTER TABLE ONLY public.a REPLICA IDENTITY FULL;
+ALTER TABLE public.a CLUSTER ON a_pkey;
+ALTER TABLE public.a SET (fillfactor = 80);
+ALTER TABLE public.a ALTER COLUMN name SET STATISTICS 100;
+ALTER TABLE public.a ALTER COLUMN name TYPE varchar(50);
+ALTER TABLE public.a RENAME COLUMN extra2 TO extra3;
+ALTER TABLE public.nope ADD CONSTRAINT x PRIMARY KEY (id);
+ALTER TABLE public.a ADD CONSTRAINT a_fk2 FOREIGN KEY (b_id) REFERENCES public.b NOT VALID;

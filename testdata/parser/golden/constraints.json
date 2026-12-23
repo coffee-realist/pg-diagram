@@ -1,0 +1,354 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "customers"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "code",
+          "type": "text"
+        },
+        {
+          "name": "age",
+          "type": "integer"
+        },
+        {
+          "name": "region",
+          "type": "text",
+          "notNull": true,
+          "default": "'eu'"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "customers_email_key",
+          "columns": [
+            "email"
+          ]
+        },
+        {
+          "name": "customers_code_key",
+          "columns": [
+            "code"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "lines"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "product",
+          "type": "text"
+        }
+      ],
+      "primaryKey": [
+        "order_id",
+        "n"
+      ],
+      "foreignKeys": [
+        {
+          "name": "lines_order_id_fkey",
+          "columns": [
+            "order_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "orders"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "nulls"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer"
+        },
+        {
+          "name": "b",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "c",
+          "type": "integer",
+          "default": "3"
+        },
+        {
+          "name": "d",
+          "type": "integer",
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "one_to_one"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "note",
+          "type": "text"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "one_to_one_id_fkey",
+          "columns": [
+            "id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "customers"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "orders"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "customer_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "ref_id",
+          "type": "bigint"
+        },
+        {
+          "name": "parent_id",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'new'::text"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "orders_customer_id_status_key",
+          "columns": [
+            "customer_id",
+            "status"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "orders_customer_id_fkey",
+          "columns": [
+            "customer_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "customers"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "orders_ref_id_fkey",
+          "columns": [
+            "ref_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "customers"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE",
+          "onUpdate": "RESTRICT"
+        },
+        {
+          "name": "orders_parent_fk",
+          "columns": [
+            "parent_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "orders"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "pairs"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer"
+        },
+        {
+          "name": "b",
+          "type": "integer"
+        },
+        {
+          "name": "c",
+          "type": "integer"
+        },
+        {
+          "name": "d",
+          "type": "integer"
+        }
+      ],
+      "uniques": [
+        {
+          "name": "pairs_cd",
+          "columns": [
+            "c",
+            "d"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "pairs_a_b_fkey",
+          "columns": [
+            "a",
+            "b"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "lines"
+          },
+          "refColumns": [
+            "order_id",
+            "n"
+          ],
+          "onDelete": "SET DEFAULT",
+          "onUpdate": "CASCADE"
+        },
+        {
+          "name": "pairs_ab_set",
+          "columns": [
+            "a",
+            "b"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "lines"
+          },
+          "refColumns": [
+            "order_id",
+            "n"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "selfref"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "up",
+          "type": "integer"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "selfref_up_fkey",
+          "columns": [
+            "up"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "selfref"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    }
+  ]
+}

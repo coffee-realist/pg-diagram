@@ -1,0 +1,9 @@
+warning: line 2: statement skipped: syntax error at or near ","
+warning: line 5: statement skipped: syntax error at or near "name"
+warning: line 7: statement skipped: syntax error at or near ")"
+warning: line 8: statement skipped: syntax error at or near "WHERE"
+warning: line 10: statement skipped: syntax error at or near "PRIMARY"
+warning: line 11: statement skipped: syntax error at or near "("
+warning: line 12: statement skipped: syntax error at or near "select"
+warning: line 13: statement skipped: zero-length delimited identifier at or near """"
+warning: foreign key ok3_id_fkey of public.ok3: referenced table public.ok1 has no matching primary key

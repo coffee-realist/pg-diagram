@@ -1,0 +1,98 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "a"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "default": "nextval('a_id_seq'::regclass)"
+        },
+        {
+          "name": "b_id",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "extra",
+          "type": "text"
+        },
+        {
+          "name": "extra2",
+          "type": "integer",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "a_b_id_fkey",
+          "columns": [
+            "b_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "b"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "a_fk2",
+          "columns": [
+            "b_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "b"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "b"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "label",
+          "type": "text"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "b_label_key",
+          "columns": [
+            "label"
+          ]
+        }
+      ]
+    }
+  ]
+}

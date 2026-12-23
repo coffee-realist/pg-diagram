@@ -1,0 +1,143 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "crm",
+        "name": "accounts"
+      },
+      "kind": "table",
+      "comment": "All accounts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "status",
+          "type": "crm.status",
+          "default": "'lead'::crm.status",
+          "comment": "Funnel stage\non two lines"
+        },
+        {
+          "name": "mail",
+          "type": "crm.email"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "crm",
+        "name": "quoted_path"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "crm",
+        "name": "unqualified"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        },
+        {
+          "name": "acc",
+          "type": "integer"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "unqualified_acc_fkey",
+          "columns": [
+            "acc"
+          ],
+          "refTable": {
+            "schema": "crm",
+            "name": "accounts"
+          },
+          "refColumns": []
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "crm",
+        "name": "v"
+      },
+      "kind": "view",
+      "comment": "A view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "crm",
+          "name": "accounts"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "after_copy"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "after_reset"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "user_path"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ]
+    }
+  ],
+  "enums": {
+    "crm.empty_enum": [],
+    "crm.status": [
+      "lead",
+      "customer",
+      "it's complicated"
+    ]
+  }
+}

@@ -1,0 +1,398 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "blog",
+        "name": "authors"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "default": "nextval('blog.authors_id_seq'::regclass)"
+        },
+        {
+          "name": "email",
+          "type": "character varying(255)",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "character varying",
+          "notNull": true
+        },
+        {
+          "name": "bio",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "authors_email_key",
+          "columns": [
+            "email"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "blog",
+        "name": "comments"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "nextval('blog.comments_id_seq'::regclass)"
+        },
+        {
+          "name": "post_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "parent_id",
+          "type": "bigint"
+        },
+        {
+          "name": "author",
+          "type": "character varying(100)"
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "score",
+          "type": "double precision",
+          "default": "0"
+        },
+        {
+          "name": "flags",
+          "type": "boolean[]"
+        },
+        {
+          "name": "posted_at",
+          "type": "timestamp(0) with time zone",
+          "notNull": true,
+          "default": "current_timestamp"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "comments_post_id_fkey",
+          "columns": [
+            "post_id"
+          ],
+          "refTable": {
+            "schema": "blog",
+            "name": "posts"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "comments_parent_id_fkey",
+          "columns": [
+            "parent_id"
+          ],
+          "refTable": {
+            "schema": "blog",
+            "name": "comments"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "comments_post_idx",
+          "method": "btree",
+          "columns": [
+            "post_id",
+            "posted_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "blog",
+        "name": "post_tags"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "post_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "tag",
+          "type": "character varying(64)",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "post_id",
+        "tag"
+      ],
+      "foreignKeys": [
+        {
+          "name": "post_tags_post_id_fkey",
+          "columns": [
+            "post_id"
+          ],
+          "refTable": {
+            "schema": "blog",
+            "name": "posts"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "post_tags_tag_fkey",
+          "columns": [
+            "tag"
+          ],
+          "refTable": {
+            "schema": "blog",
+            "name": "tags"
+          },
+          "refColumns": [
+            "name"
+          ],
+          "onUpdate": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "blog",
+        "name": "posts"
+      },
+      "kind": "table",
+      "comment": "Blog posts.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "nextval('blog.posts_id_seq'::regclass)"
+        },
+        {
+          "name": "author_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "editor_id",
+          "type": "integer"
+        },
+        {
+          "name": "slug",
+          "type": "character varying(200)",
+          "notNull": true,
+          "comment": "URL path segment, unique per author."
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "state",
+          "type": "blog.post_state",
+          "notNull": true,
+          "default": "'draft'"
+        },
+        {
+          "name": "body",
+          "type": "text"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamp with time zone"
+        },
+        {
+          "name": "reading_minutes",
+          "type": "smallint",
+          "notNull": true,
+          "default": "1"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "posts_author_id_slug_key",
+          "columns": [
+            "author_id",
+            "slug"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "posts_author_id_fkey",
+          "columns": [
+            "author_id"
+          ],
+          "refTable": {
+            "schema": "blog",
+            "name": "authors"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "posts_editor_id_fkey",
+          "columns": [
+            "editor_id"
+          ],
+          "refTable": {
+            "schema": "blog",
+            "name": "authors"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "posts_published_at_idx",
+          "method": "btree",
+          "columns": [
+            "published_at"
+          ],
+          "predicate": "state = 'published'"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "blog",
+        "name": "published_posts"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "author_name",
+          "type": "character varying"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "blog",
+          "name": "authors"
+        },
+        {
+          "schema": "blog",
+          "name": "posts"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "blog",
+        "name": "tags"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "name",
+          "type": "character varying(64)",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "name"
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "audit"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "post_id",
+          "type": "bigint"
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "audit_post_id_fkey",
+          "columns": [
+            "post_id"
+          ],
+          "refTable": {
+            "schema": "blog",
+            "name": "posts"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    }
+  ],
+  "enums": {
+    "blog.post_state": [
+      "draft",
+      "published",
+      "archived"
+    ]
+  }
+}

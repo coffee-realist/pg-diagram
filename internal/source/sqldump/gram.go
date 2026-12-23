@@ -1,0 +1,278 @@
+package sqldump
+
+import (
+	"strings"
+
+	pg_query "pgdiagram/internal/pgast"
+)
+
+// The parser is a recursive-descent rendering of the parts of PostgreSQL's
+// grammar (src/backend/parser/gram.y) that schema dumps use. It builds the
+// same parse trees as libpg_query, so the code that interprets them is
+// shared with the builds that use libpg_query itself. Its files:
+//
+//	gram.go       the token cursor, names and errors shared by all rules
+//	gram_stmt.go  statements: CREATE TABLE/INDEX/VIEW/TYPE, ALTER TABLE, COMMENT, SET, ...
+//	gram_type.go  type names (Typename)
+//	gram_expr.go  expressions (a_expr, b_expr, c_expr) and SELECT
+//	deparse.go    expressions printed back as libpg_query's deparser prints them
+
+// maxParseDepth bounds the nesting of rules, like PostgreSQL's stack depth
+// check, so hostile input cannot exhaust the goroutine stack.
+const maxParseDepth = 1000
+
+// gram is the state of parsing one statement.
+type gram struct {
+	src   string
+	toks  []token // always ends with a tEOF token
+	i     int
+	depth int
+}
+
+// parseSQL parses one statement (the splitter has cut the text) into a
+// parse result as libpg_query would return it. Statements the parser does
+// not know parse to an empty result rather than an error: they do not shape
+// the diagram.
+func parseSQL(src string) (*pg_query.ParseResult, error) {
+	toks, err := tokenize(src)
+	if err != nil {
+		return nil, err
+	}
+	g := &gram{src: src, toks: toks}
+	res := &pg_query.ParseResult{Version: parserVersion}
+	for !g.atEOF() {
+		if g.acceptSelf(";") {
+			continue
+		}
+		start := g.peek().pos
+		n, err := g.statement()
+		if err != nil {
+			return nil, err
+		}
+		if !g.atEOF() && !g.isSelf(";") {
+			return nil, g.syntaxError()
+		}
+		if n != nil {
+			res.Stmts = append(res.Stmts, &pg_query.RawStmt{Stmt: n, StmtLocation: int32(start)}) //nolint:gosec // statements are at most maxStatementBytes
+		}
+	}
+	return res, nil
+}
+
+// parserVersion is PG_VERSION_NUM of the grammar the parser follows, as
+// libpg_query 17-6.2 reports it.
+const parserVersion = 170007
+
+// peek returns the current token; peekAt(1) the one after it.
+func (g *gram) peek() token { return g.toks[g.i] }
+
+func (g *gram) peekAt(n int) token {
+	if g.i+n >= len(g.toks) {
+		return g.toks[len(g.toks)-1]
+	}
+	return g.toks[g.i+n]
+}
+
+// next consumes and returns the current token; at the end it keeps
+// returning the tEOF token.
+func (g *gram) next() token {
+	t := g.toks[g.i]
+	if t.kind != tEOF {
+		g.i++
+	}
+	return t
+}
+
+func (g *gram) atEOF() bool { return g.peek().kind == tEOF }
+
+// isWord reports whether t is the keyword or unquoted identifier w (lower
+// case). Unreserved keywords are plain identifiers to the lexer, so this
+// matches them too; a quoted identifier never matches.
+func isWord(t token, w string) bool {
+	return (t.kind == tKeyword || t.kind == tIdent) && t.str == w
+}
+
+// is reports whether the current token is the word w; isAt looks n ahead.
+func (g *gram) is(w string) bool          { return isWord(g.peek(), w) }
+func (g *gram) isAt(n int, w string) bool { return isWord(g.peekAt(n), w) }
+
+// isSelf reports whether the current token is the punctuation or operator
+// s, such as "(" or "::".
+func (g *gram) isSelf(s string) bool {
+	t := g.peek()
+	return t.kind == tSelf && t.str == s
+}
+
+// accept consumes the word w if it is next.
+func (g *gram) accept(w string) bool {
+	if g.is(w) {
+		g.i++
+		return true
+	}
+	return false
+}
+
+// acceptSeq consumes the words ws if they all come next, else nothing.
+func (g *gram) acceptSeq(ws ...string) bool {
+	for k, w := range ws {
+		if !g.isAt(k, w) {
+			return false
+		}
+	}
+	g.i += len(ws)
+	return true
+}
+
+func (g *gram) acceptSelf(s string) bool {
+	if g.isSelf(s) {
+		g.i++
+		return true
+	}
+	return false
+}
+
+// expect consumes the words ws or fails with a syntax error at the first
+// one missing.
+func (g *gram) expect(ws ...string) error {
+	for _, w := range ws {
+		if !g.accept(w) {
+			return g.syntaxError()
+		}
+	}
+	return nil
+}
+
+func (g *gram) expectSelf(s string) error {
+	if !g.acceptSelf(s) {
+		return g.syntaxError()
+	}
+	return nil
+}
+
+// enter counts one level of rule nesting; call leave when the rule returns.
+func (g *gram) enter() error {
+	g.depth++
+	if g.depth > maxParseDepth {
+		return &syntaxError{pos: g.peek().pos, msg: "stack depth limit exceeded"}
+	}
+	return nil
+}
+
+func (g *gram) leave() { g.depth-- }
+
+// syntaxError reports a syntax error at the current token, worded as
+// PostgreSQL words it.
+func (g *gram) syntaxError() *syntaxError { return g.syntaxErrorAt(g.peek()) }
+
+func (g *gram) syntaxErrorAt(t token) *syntaxError {
+	if t.kind == tEOF {
+		return &syntaxError{pos: t.pos, msg: "syntax error at end of input"}
+	}
+	return &syntaxError{pos: t.pos, msg: `syntax error at or near "` + g.src[t.pos:t.end] + `"`}
+}
+
+// errorAt reports another error at token t, such as "zero-length delimited
+// identifier".
+func (g *gram) errorAt(t token, msg string) *syntaxError {
+	return &syntaxError{pos: t.pos, msg: msg}
+}
+
+// Names. The categories follow gram.y: an identifier, a quoted identifier
+// and an unreserved keyword are allowed everywhere; the keyword categories
+// add to that where the grammar allows them.
+
+// isColID reports whether t can be a ColId: an identifier, an unreserved
+// keyword or a col_name_keyword.
+func isColID(t token) bool {
+	return t.kind == tIdent || t.kind == tQIdent || (t.kind == tKeyword && t.kw == kwColName)
+}
+
+// isTypeFuncName reports whether t can be a type_function_name: an
+// identifier, an unreserved keyword or a type_func_name_keyword.
+func isTypeFuncName(t token) bool {
+	return t.kind == tIdent || t.kind == tQIdent || (t.kind == tKeyword && t.kw == kwTypeFunc)
+}
+
+// isColLabel reports whether t can be a ColLabel: any identifier or keyword.
+func isColLabel(t token) bool {
+	return t.kind == tIdent || t.kind == tQIdent || t.kind == tKeyword
+}
+
+// isNonReservedWord: any identifier or keyword but a reserved one.
+func isNonReservedWord(t token) bool {
+	return isColLabel(t) && (t.kind != tKeyword || t.kw != kwReserved)
+}
+
+// colID consumes a ColId.
+func (g *gram) colID() (string, error) {
+	if !isColID(g.peek()) {
+		return "", g.syntaxError()
+	}
+	return g.next().str, nil
+}
+
+// colLabel consumes a ColLabel.
+func (g *gram) colLabel() (string, error) {
+	if !isColLabel(g.peek()) {
+		return "", g.syntaxError()
+	}
+	return g.next().str, nil
+}
+
+// attrs consumes ("." ColLabel)* after a first name, as in any_name and
+// qualified_name.
+func (g *gram) attrs(first string) ([]string, error) {
+	names := []string{first}
+	for g.isSelf(".") {
+		g.next()
+		s, err := g.colLabel()
+		if err != nil {
+			return nil, err
+		}
+		names = append(names, s)
+	}
+	return names, nil
+}
+
+// anyName consumes any_name: ColId attrs.
+func (g *gram) anyName() ([]string, error) {
+	first, err := g.colID()
+	if err != nil {
+		return nil, err
+	}
+	return g.attrs(first)
+}
+
+// qualifiedName consumes qualified_name and returns it as a RangeVar, as
+// makeRangeVarFromQualifiedName does: one to three parts.
+func (g *gram) qualifiedName() (*pg_query.RangeVar, error) {
+	start := g.peek()
+	names, err := g.anyName()
+	if err != nil {
+		return nil, err
+	}
+	rv := &pg_query.RangeVar{Inh: true, Relpersistence: "p", Location: int32(start.pos)} //nolint:gosec // bounded by maxStatementBytes
+	switch len(names) {
+	case 1:
+		rv.Relname = names[0]
+	case 2:
+		rv.Schemaname, rv.Relname = names[0], names[1]
+	case 3:
+		rv.Catalogname, rv.Schemaname, rv.Relname = names[0], names[1], names[2]
+	default:
+		return nil, g.errorAt(start, "improper qualified name (too many dotted names): "+strings.Join(names, "."))
+	}
+	return rv, nil
+}
+
+// strNodes turns names into the String nodes of a name list.
+func strNodes(names []string) []*pg_query.Node {
+	out := make([]*pg_query.Node, len(names))
+	for i, s := range names {
+		out[i] = pg_query.MakeStrNode(s)
+	}
+	return out
+}
+
+// loc returns the location of token t for a parse tree.
+func loc(t token) int32 { return int32(t.pos) } //nolint:gosec // bounded by maxStatementBytes

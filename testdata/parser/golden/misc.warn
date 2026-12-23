@@ -1,0 +1,2 @@
+warning: line 28: statement skipped: syntax error at end of input
+warning: foreign key unqualified_acc_fkey of crm.unqualified: referenced table crm.accounts has no matching primary key

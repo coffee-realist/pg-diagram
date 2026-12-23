@@ -1,0 +1,220 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "public",
+        "name": "d"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "a",
+          "type": "integer",
+          "default": "0"
+        },
+        {
+          "name": "b",
+          "type": "integer",
+          "default": "-1"
+        },
+        {
+          "name": "c",
+          "type": "numeric",
+          "default": "1.5"
+        },
+        {
+          "name": "d",
+          "type": "text",
+          "default": "''::text"
+        },
+        {
+          "name": "e",
+          "type": "text",
+          "default": "'it''s'::text"
+        },
+        {
+          "name": "f",
+          "type": "boolean",
+          "default": "true"
+        },
+        {
+          "name": "g",
+          "type": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "h",
+          "type": "timestamp with time zone",
+          "default": "now()"
+        },
+        {
+          "name": "i",
+          "type": "timestamp with time zone",
+          "default": "current_timestamp"
+        },
+        {
+          "name": "j",
+          "type": "date",
+          "default": "current_date"
+        },
+        {
+          "name": "k",
+          "type": "text",
+          "default": "current_user"
+        },
+        {
+          "name": "l",
+          "type": "timestamp without time zone",
+          "default": "localtimestamp(0)"
+        },
+        {
+          "name": "m",
+          "type": "uuid",
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "n",
+          "type": "mood",
+          "default": "'ok'::mood"
+        },
+        {
+          "name": "o",
+          "type": "text[]",
+          "default": "'{}'::text[]"
+        },
+        {
+          "name": "p",
+          "type": "integer[]",
+          "default": "ARRAY[1, 2, 3]"
+        },
+        {
+          "name": "q",
+          "type": "jsonb",
+          "default": "'{}'::jsonb"
+        },
+        {
+          "name": "r",
+          "type": "interval",
+          "default": "'1 day'::interval"
+        },
+        {
+          "name": "s",
+          "type": "bigint",
+          "default": "nextval('d_s_seq'::regclass)"
+        },
+        {
+          "name": "t",
+          "type": "numeric(10,2)",
+          "default": "0::numeric"
+        },
+        {
+          "name": "u",
+          "type": "text",
+          "default": "'a' || 'b'"
+        },
+        {
+          "name": "v",
+          "type": "integer",
+          "default": "(1 + 2) * 3"
+        },
+        {
+          "name": "w",
+          "type": "timestamp with time zone",
+          "default": "now() AT TIME ZONE 'utc'"
+        },
+        {
+          "name": "x",
+          "type": "text",
+          "default": "upper(lower('X'))"
+        },
+        {
+          "name": "y",
+          "type": "bigint",
+          "default": "extract ('epoch' FROM now())::bigint"
+        },
+        {
+          "name": "z",
+          "type": "integer",
+          "default": "NULL"
+        },
+        {
+          "name": "aa",
+          "type": "text",
+          "default": "CASE WHEN true THEN 'y' ELSE 'n' END"
+        },
+        {
+          "name": "ab",
+          "type": "double precision",
+          "default": "'-1'::int"
+        },
+        {
+          "name": "ac",
+          "type": "text",
+          "default": "COALESCE(NULL, 'z')"
+        },
+        {
+          "name": "ad",
+          "type": "numeric",
+          "default": "1e10"
+        },
+        {
+          "name": "ae",
+          "type": "text",
+          "default": "'line\nbreak'"
+        },
+        {
+          "name": "af",
+          "type": "bit(4)",
+          "default": "b'1010'"
+        },
+        {
+          "name": "ag",
+          "type": "integer",
+          "generated": "a + b"
+        },
+        {
+          "name": "ah",
+          "type": "text",
+          "generated": "d || e"
+        },
+        {
+          "name": "ai",
+          "type": "timestamp without time zone",
+          "default": "'2020-01-01 00:00:00'::timestamp"
+        },
+        {
+          "name": "aj",
+          "type": "character varying(10)",
+          "default": "'abc'::varchar"
+        },
+        {
+          "name": "ak",
+          "type": "integer",
+          "default": "2147483648"
+        },
+        {
+          "name": "al",
+          "type": "text",
+          "default": "current_setting('app.x'::text)"
+        },
+        {
+          "name": "am",
+          "type": "boolean",
+          "default": "NOT false"
+        },
+        {
+          "name": "an",
+          "type": "integer",
+          "default": "GREATEST(1, 2)"
+        }
+      ]
+    }
+  ],
+  "enums": {
+    "public.mood": [
+      "sad",
+      "ok",
+      "happy"
+    ]
+  }
+}

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "github.com/pganalyze/pg_query_go/v6"
+	pg_query "pgdiagram/internal/pgast"
 
 	"pgdiagram/internal/schema"
 )

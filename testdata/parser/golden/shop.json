@@ -1,0 +1,3412 @@
+{
+  "relations": [
+    {
+      "name": {
+        "schema": "auth",
+        "name": "active_users"
+      },
+      "kind": "view",
+      "comment": "Users that can log in.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "email",
+          "type": "text"
+        },
+        {
+          "name": "display_name",
+          "type": "character varying(120)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "auth",
+          "name": "users"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "api_keys"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "prefix",
+          "type": "character(8)",
+          "notNull": true
+        },
+        {
+          "name": "hash",
+          "type": "bytea",
+          "notNull": true
+        },
+        {
+          "name": "scopes",
+          "type": "text[]",
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "api_keys_prefix_key",
+          "columns": [
+            "prefix"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "api_keys_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "api_keys_active_idx",
+          "method": "btree",
+          "columns": [
+            "user_id"
+          ],
+          "predicate": "revoked_at IS NULL"
+        },
+        {
+          "name": "api_keys_scopes_idx",
+          "method": "gin",
+          "columns": [
+            "scopes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "login_audit"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "happened_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "actor_id",
+          "type": "bigint"
+        },
+        {
+          "name": "message",
+          "type": "text"
+        },
+        {
+          "name": "ip",
+          "type": "inet"
+        },
+        {
+          "name": "success",
+          "type": "boolean",
+          "notNull": true
+        }
+      ],
+      "inherits": [
+        {
+          "schema": "public",
+          "name": "audit_entries"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "oauth_accounts"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "provider",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "subject",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "raw_profile",
+          "type": "jsonb"
+        }
+      ],
+      "primaryKey": [
+        "provider",
+        "subject"
+      ],
+      "foreignKeys": [
+        {
+          "name": "oauth_accounts_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "password_resets"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "token",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "used",
+          "type": "boolean",
+          "notNull": true,
+          "default": "false"
+        }
+      ],
+      "primaryKey": [
+        "token"
+      ],
+      "foreignKeys": [
+        {
+          "name": "password_resets_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "roles"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "smallint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "roles_name_key",
+          "columns": [
+            "name"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "sessions"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "user_agent",
+          "type": "text"
+        },
+        {
+          "name": "ip",
+          "type": "inet"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "sessions_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "sessions_user_id_idx",
+          "method": "btree",
+          "columns": [
+            "user_id"
+          ],
+          "include": [
+            "expires_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "user_roles"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "role_id",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "granted_by",
+          "type": "bigint"
+        },
+        {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "user_id",
+        "role_id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "user_roles_granted_by_fkey",
+          "columns": [
+            "granted_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        },
+        {
+          "name": "user_roles_role_id_fkey",
+          "columns": [
+            "role_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "roles"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "user_roles_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "auth",
+        "name": "users"
+      },
+      "kind": "table",
+      "comment": "Registered customers and staff.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "display_name",
+          "type": "character varying(120)"
+        },
+        {
+          "name": "state",
+          "type": "auth.account_state",
+          "notNull": true,
+          "default": "'active'::auth.account_state"
+        },
+        {
+          "name": "default_address_id",
+          "type": "bigint",
+          "comment": "Preferred shipping address; part of a reference cycle with addresses."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "last_login_at",
+          "type": "timestamp(3) without time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "users_default_address_id_fkey",
+          "columns": [
+            "default_address_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "addresses"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "users_email_lower_key",
+          "unique": true,
+          "method": "btree",
+          "columns": [
+            "lower(email)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "credit_notes"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "invoice_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "refund_id",
+          "type": "bigint"
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "notNull": true
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "credit_notes_invoice_id_fkey",
+          "columns": [
+            "invoice_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "invoices"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "credit_notes_refund_id_fkey",
+          "columns": [
+            "refund_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "refunds"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "currencies"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "code",
+          "type": "character(3)",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "minor_units",
+          "type": "smallint",
+          "notNull": true,
+          "default": "2"
+        }
+      ],
+      "primaryKey": [
+        "code"
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "exchange_rates"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "from_currency",
+          "type": "character(3)",
+          "notNull": true
+        },
+        {
+          "name": "to_currency",
+          "type": "character(3)",
+          "notNull": true
+        },
+        {
+          "name": "day",
+          "type": "date",
+          "notNull": true
+        },
+        {
+          "name": "rate",
+          "type": "numeric(18,8)",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "from_currency",
+        "to_currency",
+        "day"
+      ],
+      "foreignKeys": [
+        {
+          "name": "exchange_rates_from_currency_fkey",
+          "columns": [
+            "from_currency"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "currencies"
+          },
+          "refColumns": [
+            "code"
+          ]
+        },
+        {
+          "name": "exchange_rates_to_currency_fkey",
+          "columns": [
+            "to_currency"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "currencies"
+          },
+          "refColumns": [
+            "code"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "invoice_lines"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "invoice_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "line_no",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "notNull": true
+        },
+        {
+          "name": "tax_rate_id",
+          "type": "integer"
+        }
+      ],
+      "primaryKey": [
+        "invoice_id",
+        "line_no"
+      ],
+      "foreignKeys": [
+        {
+          "name": "invoice_lines_invoice_id_fkey",
+          "columns": [
+            "invoice_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "invoices"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "invoice_lines_tax_rate_id_fkey",
+          "columns": [
+            "tax_rate_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "tax_rates"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "invoices"
+      },
+      "kind": "table",
+      "comment": "Issued invoices; immutable once sent.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "number",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint"
+        },
+        {
+          "name": "subscription_id",
+          "type": "bigint"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "currency_code",
+          "type": "character(3)",
+          "notNull": true
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "due_at",
+          "type": "timestamp with time zone"
+        },
+        {
+          "name": "total",
+          "type": "numeric(14,2)",
+          "notNull": true
+        },
+        {
+          "name": "paid",
+          "type": "boolean",
+          "notNull": true,
+          "default": "false"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "invoices_number_key",
+          "columns": [
+            "number"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "invoices_currency_code_fkey",
+          "columns": [
+            "currency_code"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "currencies"
+          },
+          "refColumns": [
+            "code"
+          ]
+        },
+        {
+          "name": "invoices_order_id_fkey",
+          "columns": [
+            "order_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "orders"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "invoices_subscription_id_fkey",
+          "columns": [
+            "subscription_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "subscriptions"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "invoices_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "monthly_revenue"
+      },
+      "kind": "materialized_view",
+      "comment": "Captured payments per month and currency.",
+      "columns": [
+        {
+          "name": "month",
+          "type": ""
+        },
+        {
+          "name": "currency_code",
+          "type": "character(3)"
+        },
+        {
+          "name": "revenue",
+          "type": ""
+        }
+      ],
+      "indexes": [
+        {
+          "name": "monthly_revenue_key",
+          "unique": true,
+          "method": "btree",
+          "columns": [
+            "month",
+            "currency_code"
+          ]
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "billing",
+          "name": "invoices"
+        },
+        {
+          "schema": "billing",
+          "name": "payments"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "payment_methods"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "last4",
+          "type": "character(4)"
+        },
+        {
+          "name": "expires_on",
+          "type": "date"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "payment_methods_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "payments"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "nextval('billing.payments_id_seq'::regclass)"
+        },
+        {
+          "name": "invoice_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "payment_method_id",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "billing.payment_status",
+          "notNull": true,
+          "default": "'pending'::billing.payment_status"
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "notNull": true
+        },
+        {
+          "name": "currency_code",
+          "type": "character(3)",
+          "notNull": true
+        },
+        {
+          "name": "received_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "payments_currency_code_fkey",
+          "columns": [
+            "currency_code"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "currencies"
+          },
+          "refColumns": [
+            "code"
+          ]
+        },
+        {
+          "name": "payments_invoice_id_fkey",
+          "columns": [
+            "invoice_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "invoices"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_payment_method_id_fkey",
+          "columns": [
+            "payment_method_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "payment_methods"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "payments_invoice_idx",
+          "method": "btree",
+          "columns": [
+            "invoice_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "plans"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "currency_code",
+          "type": "character(3)",
+          "notNull": true
+        },
+        {
+          "name": "monthly_price",
+          "type": "numeric(10,2)",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "plans_name_key",
+          "columns": [
+            "name"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "plans_currency_code_fkey",
+          "columns": [
+            "currency_code"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "currencies"
+          },
+          "refColumns": [
+            "code"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "refunds"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "payment_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "notNull": true
+        },
+        {
+          "name": "reason",
+          "type": "text"
+        },
+        {
+          "name": "created_by",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "approved_by",
+          "type": "bigint"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "refunds_approved_by_fkey",
+          "columns": [
+            "approved_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "refunds_created_by_fkey",
+          "columns": [
+            "created_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "refunds_payment_id_fkey",
+          "columns": [
+            "payment_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "payments"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "subscriptions"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "plan_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "subscriptions_plan_id_fkey",
+          "columns": [
+            "plan_id"
+          ],
+          "refTable": {
+            "schema": "billing",
+            "name": "plans"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "subscriptions_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "tax_rates"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "country",
+          "type": "character(2)",
+          "notNull": true
+        },
+        {
+          "name": "region",
+          "type": "text"
+        },
+        {
+          "name": "percent",
+          "type": "numeric(5,2)",
+          "notNull": true
+        },
+        {
+          "name": "valid_from",
+          "type": "date",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "tax_rates_country_region_valid_from_key",
+          "columns": [
+            "country",
+            "region",
+            "valid_from"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "billing",
+        "name": "unpaid_invoices"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "number",
+          "type": "text"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint"
+        },
+        {
+          "name": "total",
+          "type": "numeric(14,2)"
+        },
+        {
+          "name": "outstanding",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "auth",
+          "name": "users"
+        },
+        {
+          "schema": "billing",
+          "name": "invoices"
+        },
+        {
+          "schema": "billing",
+          "name": "payments"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "addresses"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "line1",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "line2",
+          "type": "text"
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "postal_code",
+          "type": "character varying(16)"
+        },
+        {
+          "name": "country",
+          "type": "character(2)",
+          "notNull": true
+        },
+        {
+          "name": "location",
+          "type": "point"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "addresses_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "audit_entries"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "happened_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "actor_id",
+          "type": "bigint"
+        },
+        {
+          "name": "message",
+          "type": "text"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "audit_entries_actor_id_fkey",
+          "columns": [
+            "actor_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "cart_items"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "cart_id",
+          "type": "uuid",
+          "notNull": true
+        },
+        {
+          "name": "variant_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "notNull": true,
+          "default": "1"
+        }
+      ],
+      "primaryKey": [
+        "cart_id",
+        "variant_id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "cart_items_cart_id_fkey",
+          "columns": [
+            "cart_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "carts"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "cart_items_variant_id_fkey",
+          "columns": [
+            "variant_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "product_variants"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "carts"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "carts_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "categories"
+      },
+      "kind": "table",
+      "comment": "Category tree; parent_id is NULL at the root.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "parent_id",
+          "type": "integer"
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "notNull": true,
+          "default": "0"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "categories_slug_key",
+          "columns": [
+            "slug"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "categories_parent_id_fkey",
+          "columns": [
+            "parent_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "categories"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "RESTRICT"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "coupons"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "code",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "percent_off",
+          "type": "numeric(5,2)"
+        },
+        {
+          "name": "valid_until",
+          "type": "timestamp with time zone"
+        },
+        {
+          "name": "created_by",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": [
+        "code"
+      ],
+      "foreignKeys": [
+        {
+          "name": "coupons_created_by_fkey",
+          "columns": [
+            "created_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events"
+      },
+      "kind": "partitioned_table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id",
+        "created_at"
+      ],
+      "foreignKeys": [
+        {
+          "name": "events_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "events_kind_idx",
+          "method": "btree",
+          "columns": [
+            "kind",
+            "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events_2025"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id",
+        "created_at"
+      ],
+      "indexes": [
+        {
+          "name": "events_2025_kind_created_at_idx",
+          "method": "btree",
+          "columns": [
+            "kind",
+            "created_at"
+          ]
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "events"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events_2026"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id",
+        "created_at"
+      ],
+      "indexes": [
+        {
+          "name": "events_2026_kind_created_at_idx",
+          "method": "btree",
+          "columns": [
+            "kind",
+            "created_at"
+          ]
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "events"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "events_default"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id",
+        "created_at"
+      ],
+      "indexes": [
+        {
+          "name": "events_default_kind_created_at_idx",
+          "method": "btree",
+          "columns": [
+            "kind",
+            "created_at"
+          ]
+        }
+      ],
+      "partitionOf": {
+        "schema": "public",
+        "name": "events"
+      }
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "inventory"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "warehouse_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "variant_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "notNull": true,
+          "default": "0"
+        },
+        {
+          "name": "reserved",
+          "type": "integer",
+          "notNull": true,
+          "default": "0"
+        },
+        {
+          "name": "available",
+          "type": "integer",
+          "generated": "quantity - reserved"
+        }
+      ],
+      "primaryKey": [
+        "warehouse_id",
+        "variant_id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "inventory_variant_id_fkey",
+          "columns": [
+            "variant_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "product_variants"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "inventory_warehouse_id_fkey",
+          "columns": [
+            "warehouse_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "warehouses"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "notifications"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "read_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "notifications_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "notifications_unread_idx",
+          "method": "btree",
+          "columns": [
+            "user_id"
+          ],
+          "predicate": "read_at IS NULL"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "order_items"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "line_no",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "variant_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "unit_price",
+          "type": "numeric(12,2)",
+          "notNull": true
+        },
+        {
+          "name": "line_total",
+          "type": "numeric(14,2)",
+          "generated": "quantity::numeric * unit_price"
+        }
+      ],
+      "primaryKey": [
+        "order_id",
+        "line_no"
+      ],
+      "foreignKeys": [
+        {
+          "name": "order_items_order_id_fkey",
+          "columns": [
+            "order_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "orders"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "order_items_variant_id_fkey",
+          "columns": [
+            "variant_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "product_variants"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "order_items_variant_idx",
+          "method": "btree",
+          "columns": [
+            "variant_id"
+          ],
+          "include": [
+            "quantity",
+            "unit_price"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "order_summary"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "order_status"
+        },
+        {
+          "name": "email",
+          "type": "text"
+        },
+        {
+          "name": "lines",
+          "type": ""
+        },
+        {
+          "name": "total",
+          "type": ""
+        },
+        {
+          "name": "city",
+          "type": "text"
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "auth",
+          "name": "users"
+        },
+        {
+          "schema": "public",
+          "name": "addresses"
+        },
+        {
+          "schema": "public",
+          "name": "order_items"
+        },
+        {
+          "schema": "public",
+          "name": "orders"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "orders"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "status",
+          "type": "order_status",
+          "notNull": true,
+          "default": "'draft'::order_status",
+          "comment": "Lifecycle state of the order."
+        },
+        {
+          "name": "shipping_address_id",
+          "type": "bigint"
+        },
+        {
+          "name": "billing_address_id",
+          "type": "bigint"
+        },
+        {
+          "name": "coupon_code",
+          "type": "text"
+        },
+        {
+          "name": "placed_at",
+          "type": "timestamp with time zone"
+        },
+        {
+          "name": "total",
+          "type": "numeric(12,2)",
+          "notNull": true,
+          "default": "0"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "orders_billing_address_id_fkey",
+          "columns": [
+            "billing_address_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "addresses"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "orders_coupon_code_fkey",
+          "columns": [
+            "coupon_code"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "coupons"
+          },
+          "refColumns": [
+            "code"
+          ],
+          "onDelete": "SET NULL",
+          "onUpdate": "CASCADE"
+        },
+        {
+          "name": "orders_shipping_address_id_fkey",
+          "columns": [
+            "shipping_address_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "addresses"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "orders_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "orders_pending_idx",
+          "method": "btree",
+          "columns": [
+            "placed_at"
+          ],
+          "predicate": "status = 'pending'::order_status"
+        },
+        {
+          "name": "orders_user_id_idx",
+          "method": "btree",
+          "columns": [
+            "user_id",
+            "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "product_categories"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "category_id",
+          "type": "integer",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "product_id",
+        "category_id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "product_categories_category_id_fkey",
+          "columns": [
+            "category_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "categories"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "product_categories_product_id_fkey",
+          "columns": [
+            "product_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "products"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "product_images"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "product_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "notNull": true,
+          "default": "0"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "product_images_product_id_fkey",
+          "columns": [
+            "product_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "products"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "product_tags"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "tag_id",
+          "type": "integer",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "product_id",
+        "tag_id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "product_tags_product_id_fkey",
+          "columns": [
+            "product_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "products"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "product_tags_tag_id_fkey",
+          "columns": [
+            "tag_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "tags"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "product_variants"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "product_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "sku",
+          "type": "character varying(40)",
+          "notNull": true
+        },
+        {
+          "name": "price",
+          "type": "numeric(12,2)"
+        },
+        {
+          "name": "weight_g",
+          "type": "integer"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "product_variants_product_id_name_key",
+          "columns": [
+            "product_id",
+            "name"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "product_variants_product_id_fkey",
+          "columns": [
+            "product_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "products"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "products"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "sku",
+          "type": "character varying(32)",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "supplier_id",
+          "type": "integer"
+        },
+        {
+          "name": "attributes",
+          "type": "jsonb",
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        {
+          "name": "search",
+          "type": "tsvector",
+          "generated": "to_tsvector('simple'::regconfig, (COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text))"
+        },
+        {
+          "name": "price",
+          "type": "numeric(12,2)",
+          "notNull": true
+        },
+        {
+          "name": "created_by",
+          "type": "bigint",
+          "notNull": true,
+          "comment": "Staff member who created the product."
+        },
+        {
+          "name": "updated_by",
+          "type": "bigint"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "products_sku_key",
+          "columns": [
+            "sku"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "products_created_by_fkey",
+          "columns": [
+            "created_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "products_supplier_id_fkey",
+          "columns": [
+            "supplier_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "suppliers"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "products_updated_by_fkey",
+          "columns": [
+            "updated_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "products_attributes_idx",
+          "method": "gin",
+          "columns": [
+            "attributes"
+          ]
+        },
+        {
+          "name": "products_search_idx",
+          "method": "gin",
+          "columns": [
+            "search"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "purchase_order_items"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "purchase_order_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "line_no",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "variant_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "unit_cost",
+          "type": "numeric(12,4)",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "purchase_order_id",
+        "line_no"
+      ],
+      "foreignKeys": [
+        {
+          "name": "purchase_order_items_purchase_order_id_fkey",
+          "columns": [
+            "purchase_order_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "purchase_orders"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "purchase_order_items_variant_id_fkey",
+          "columns": [
+            "variant_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "product_variants"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "purchase_orders"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "supplier_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "warehouse_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "ordered_at",
+          "type": "date",
+          "notNull": true,
+          "default": "current_date"
+        },
+        {
+          "name": "created_by",
+          "type": "bigint"
+        },
+        {
+          "name": "approved_by",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "purchase_orders_approved_by_fkey",
+          "columns": [
+            "approved_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "purchase_orders_created_by_fkey",
+          "columns": [
+            "created_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "purchase_orders_supplier_id_fkey",
+          "columns": [
+            "supplier_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "suppliers"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "purchase_orders_warehouse_id_fkey",
+          "columns": [
+            "warehouse_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "warehouses"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "reviews"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "product_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "rating",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "body",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "reviews_product_id_user_id_key",
+          "columns": [
+            "product_id",
+            "user_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "reviews_product_id_fkey",
+          "columns": [
+            "product_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "products"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "reviews_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "settings"
+      },
+      "kind": "table",
+      "comment": "Global key/value settings.",
+      "columns": [
+        {
+          "name": "key",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "value",
+          "type": "jsonb",
+          "notNull": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "key"
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "shipment_items"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "line_no",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "shipment_id",
+        "order_id",
+        "line_no"
+      ],
+      "foreignKeys": [
+        {
+          "name": "shipment_items_order_id_line_no_fkey",
+          "columns": [
+            "order_id",
+            "line_no"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "order_items"
+          },
+          "refColumns": [
+            "order_id",
+            "line_no"
+          ]
+        },
+        {
+          "name": "shipment_items_shipment_id_fkey",
+          "columns": [
+            "shipment_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "shipments"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "shipments"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "warehouse_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "carrier",
+          "type": "text"
+        },
+        {
+          "name": "tracking_no",
+          "type": "text"
+        },
+        {
+          "name": "shipped_at",
+          "type": "timestamp with time zone"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "shipments_order_id_fkey",
+          "columns": [
+            "order_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "orders"
+          },
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "shipments_warehouse_id_fkey",
+          "columns": [
+            "warehouse_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "warehouses"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "shipments_tracking_key",
+          "unique": true,
+          "method": "btree",
+          "columns": [
+            "carrier",
+            "tracking_no"
+          ],
+          "predicate": "tracking_no IS NOT NULL"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "stock_movements"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "warehouse_id",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "variant_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "delta",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "reason",
+          "type": "text"
+        },
+        {
+          "name": "moved_by",
+          "type": "bigint"
+        },
+        {
+          "name": "moved_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "stock_movements_inventory_fkey",
+          "columns": [
+            "warehouse_id",
+            "variant_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "inventory"
+          },
+          "refColumns": [
+            "warehouse_id",
+            "variant_id"
+          ],
+          "onUpdate": "CASCADE"
+        },
+        {
+          "name": "stock_movements_moved_by_fkey",
+          "columns": [
+            "moved_by"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "suppliers"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "default": "nextval('suppliers_id_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "email",
+          "type": "text"
+        },
+        {
+          "name": "country",
+          "type": "character(2)"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "tags"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "tags_name_lower_key",
+          "unique": true,
+          "method": "btree",
+          "columns": [
+            "lower(name)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "top_products"
+      },
+      "kind": "view",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "sold",
+          "type": ""
+        }
+      ],
+      "dependsOn": [
+        {
+          "schema": "public",
+          "name": "order_items"
+        },
+        {
+          "schema": "public",
+          "name": "product_variants"
+        },
+        {
+          "schema": "public",
+          "name": "products"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "warehouses"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "code",
+          "type": "character(4)",
+          "notNull": true
+        },
+        {
+          "name": "address_id",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        {
+          "name": "warehouses_code_key",
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "warehouses_address_id_fkey",
+          "columns": [
+            "address_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "addresses"
+          },
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "wishlist_items"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "wishlist_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "product_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "wishlist_id",
+        "product_id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "wishlist_items_product_id_fkey",
+          "columns": [
+            "product_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "products"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "wishlist_items_wishlist_id_fkey",
+          "columns": [
+            "wishlist_id"
+          ],
+          "refTable": {
+            "schema": "public",
+            "name": "wishlists"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": {
+        "schema": "public",
+        "name": "wishlists"
+      },
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "generated": "identity"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true,
+          "default": "'Default'::text"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "wishlists_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "refTable": {
+            "schema": "auth",
+            "name": "users"
+          },
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    }
+  ],
+  "enums": {
+    "auth.account_state": [
+      "active",
+      "locked",
+      "deleted"
+    ],
+    "billing.payment_status": [
+      "pending",
+      "authorized",
+      "captured",
+      "failed",
+      "refunded"
+    ],
+    "public.order_status": [
+      "draft",
+      "pending",
+      "paid",
+      "shipped",
+      "delivered",
+      "cancelled"
+    ]
+  }
+}
