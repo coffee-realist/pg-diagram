@@ -212,7 +212,7 @@ func (g *gram) substringExpr() (*pg_query.Node, error) {
 			}
 			args = []*pg_query.Node{str, from, n}
 		} else {
-			args = []*pg_query.Node{str, makeAConst(int64(1), -1), makeTypeCast(n, systemTypeName("int4", -1), -1)}
+			args = []*pg_query.Node{str, makeAConst(int64(1), -1), makeTypeCast(n, &pg_query.TypeName{Names: strNodes([]string{"pg_catalog", "int4"}), Typemod: -1, Location: -1}, -1)}
 		}
 	case g.accept("similar"):
 		pat, err := g.aExpr()

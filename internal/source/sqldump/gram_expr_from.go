@@ -158,29 +158,6 @@ func (g *gram) tablePrimary() (*pg_query.Node, error) {
 	return g.relationAlias(rv)
 }
 
-// relationExpr parses relation_expr: [ONLY] qualified_name [*] or ONLY
-// (qualified_name).
-func (g *gram) relationExpr() (*pg_query.RangeVar, error) {
-	if g.accept("only") {
-		paren := g.acceptSelf("(")
-		rv, err := g.qualifiedName()
-		if err != nil {
-			return nil, err
-		}
-		rv.Inh = false
-		if paren {
-			return rv, g.expectSelf(")")
-		}
-		return rv, nil
-	}
-	rv, err := g.qualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	g.acceptSelf("*")
-	return rv, nil
-}
-
 // relationAlias parses the alias and TABLESAMPLE clause of a relation.
 func (g *gram) relationAlias(rv *pg_query.RangeVar) (*pg_query.Node, error) {
 	alias, _, err := g.aliasClause(false)
@@ -207,7 +184,7 @@ func (g *gram) relationAlias(rv *pg_query.RangeVar) (*pg_query.Node, error) {
 	}
 	rts := &pg_query.RangeTableSample{Relation: n, Method: strNodes(names), Args: args, Location: loc(t)}
 	if g.accept("repeatable") {
-		if rts.Repeatable, err = g.parenAExpr(); err != nil {
+		if rts.Repeatable, err = g.parenExpr(); err != nil {
 			return nil, err
 		}
 	}

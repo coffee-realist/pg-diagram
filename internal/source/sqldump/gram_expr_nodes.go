@@ -53,11 +53,6 @@ func makeStringConstCast(s string, location int32, tn *pg_query.TypeName) *pg_qu
 	return makeTypeCast(pg_query.MakeAConstStrNode(s, location), tn, -1)
 }
 
-// systemTypeName is SystemTypeName: a type of pg_catalog.
-func systemTypeName(name string, location int32) *pg_query.TypeName {
-	return &pg_query.TypeName{Names: strNodes([]string{"pg_catalog", name}), Typemod: -1, Location: location}
-}
-
 // systemFuncName is SystemFuncName: a function of pg_catalog.
 func systemFuncName(name string) []*pg_query.Node {
 	return strNodes([]string{"pg_catalog", name})

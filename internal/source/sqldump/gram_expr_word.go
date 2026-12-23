@@ -92,7 +92,7 @@ func (g *gram) wordExpr() (*pg_query.Node, error) {
 		case "collation":
 			if g.isAt(1, "for") {
 				g.i += 2
-				arg, err := g.parenAExpr()
+				arg, err := g.parenExpr()
 				if err != nil {
 					return nil, err
 				}
@@ -157,18 +157,6 @@ func (g *gram) castExpr() (*pg_query.Node, error) {
 	return makeTypeCast(arg, tn, loc(t)), nil
 }
 
-// parenAExpr parses '(' a_expr ')'.
-func (g *gram) parenAExpr() (*pg_query.Node, error) {
-	if err := g.expectSelf("("); err != nil {
-		return nil, err
-	}
-	e, err := g.aExpr()
-	if err != nil {
-		return nil, err
-	}
-	return e, g.expectSelf(")")
-}
-
 // constTypeLiteral parses a typed literal whose type name is a keyword,
 // such as interval '1' day or numeric(10,2) '1.5'. It returns nil and
 // consumes nothing if no string follows the type name: the keyword is then
@@ -195,78 +183,13 @@ func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
 		}
 	}
 	if isWord(start, "interval") && !explicitMods {
-		mods, err := g.intervalFields()
+		mods, err := g.optInterval()
 		if err != nil {
 			return nil, err
 		}
 		tn.Typmods = mods
 	}
 	return makeStringConstCast(str.str, loc(str), tn), nil
-}
-
-// intervalFields parses opt_interval, the fields of an interval literal
-// such as DAY TO SECOND(3), into the typmods gram.y makes of them.
-func (g *gram) intervalFields() ([]*pg_query.Node, error) {
-	const (
-		month  = 1 << 1
-		year   = 1 << 2
-		day    = 1 << 3
-		hour   = 1 << 10
-		minute = 1 << 11
-		second = 1 << 12
-	)
-	t := g.peek()
-	mask := map[string]int64{"year": year, "month": month, "day": day, "hour": hour, "minute": minute, "second": second}[t.str]
-	if t.kind != tIdent || mask == 0 {
-		return nil, nil
-	}
-	g.next()
-	first := t
-	if t.str != "second" && g.accept("to") {
-		to := g.peek()
-		ok := map[string][]string{
-			"year": {"month"}, "day": {"hour", "minute", "second"}, "hour": {"minute", "second"}, "minute": {"second"},
-		}[t.str]
-		valid := false
-		for _, w := range ok {
-			valid = valid || isWord(to, w)
-		}
-		if !valid {
-			return nil, g.syntaxError()
-		}
-		g.next()
-		switch t.str + " " + to.str {
-		case "year month":
-			mask = year | month
-		case "day hour":
-			mask = day | hour
-		case "day minute":
-			mask = day | hour | minute
-		case "day second":
-			mask = day | hour | minute | second
-		case "hour minute":
-			mask = hour | minute
-		case "hour second":
-			mask = hour | minute | second
-		case "minute second":
-			mask = minute | second
-		}
-		t = to
-	}
-	mods := []*pg_query.Node{makeAConst(mask, loc(first))}
-	if t.str == "second" && g.isSelf("(") {
-		g.next()
-		p := g.peek()
-		if p.kind != tInt {
-			return nil, g.syntaxError()
-		}
-		g.next()
-		if err := g.expectSelf(")"); err != nil {
-			return nil, err
-		}
-		mods = append(mods, makeAConst(p.ival, loc(p)))
-	}
-	return mods, nil
 }
 
 // nameExpr parses what starts with a name: a column reference, a function

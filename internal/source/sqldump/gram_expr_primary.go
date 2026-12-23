@@ -30,7 +30,7 @@ func (g *gram) cExpr() (*pg_query.Node, error) {
 		return g.optIndirection(p)
 	case tSelf:
 		if t.str == "(" {
-			return g.parenExpr()
+			return g.parenCExpr()
 		}
 	case tKeyword, tIdent, tQIdent:
 		return g.wordExpr()
@@ -136,8 +136,8 @@ func (g *gram) parenAsCExpr(r parenResult) (*pg_query.Node, error) {
 	return g.optIndirection(r.expr)
 }
 
-// parenExpr parses a c_expr that starts with a parenthesis.
-func (g *gram) parenExpr() (*pg_query.Node, error) {
+// parenCExpr parses a c_expr that starts with a parenthesis.
+func (g *gram) parenCExpr() (*pg_query.Node, error) {
 	r, err := g.parenOrSelect()
 	if err != nil {
 		return nil, err
@@ -301,18 +301,6 @@ func (g *gram) exprList() ([]*pg_query.Node, error) {
 			return list, nil
 		}
 	}
-}
-
-// parenExprList parses '(' expr_list ')'.
-func (g *gram) parenExprList() ([]*pg_query.Node, error) {
-	if err := g.expectSelf("("); err != nil {
-		return nil, err
-	}
-	list, err := g.exprList()
-	if err != nil {
-		return nil, err
-	}
-	return list, g.expectSelf(")")
 }
 
 // arrayExpr parses array_expr after ARRAY: '[' ']' , '[' expr_list ']' or
