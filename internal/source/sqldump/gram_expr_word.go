@@ -24,7 +24,7 @@ var constTypeWords = map[string]bool{
 	"bigint": true, "bit": true, "boolean": true, "char": true, "character": true, "dec": true,
 	"decimal": true, "float": true, "int": true, "integer": true, "interval": true, "national": true,
 	"nchar": true, "numeric": true, "real": true, "smallint": true, "time": true, "timestamp": true,
-	"varchar": true,
+	"varchar": true, "json": true,
 }
 
 // wordExpr parses a c_expr that starts with a keyword or an identifier.

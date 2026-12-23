@@ -39,11 +39,12 @@ func (g *gram) exprPrec(minPrec int, b bool) (*pg_query.Node, error) {
 		return nil, err
 	}
 	defer g.leave()
+	start := g.peek()
 	left, err := g.prefixExpr(b)
 	if err != nil {
 		return nil, err
 	}
-	return g.exprRest(left, minPrec, b)
+	return g.exprRest(left, start, minPrec, b)
 }
 
 // prefixExpr parses a prefix operator with its operand, or a c_expr.
@@ -184,15 +185,16 @@ func (g *gram) isBExprIs() bool {
 }
 
 // exprRest applies the binary and postfix operators that follow left, as
-// long as they bind at least as tightly as minPrec.
-func (g *gram) exprRest(left *pg_query.Node, minPrec int, b bool) (*pg_query.Node, error) {
+// long as they bind at least as tightly as minPrec. start is the first
+// token of left, the location of IS JSON.
+func (g *gram) exprRest(left *pg_query.Node, start token, minPrec int, b bool) (*pg_query.Node, error) {
 	for {
 		prec := g.binaryPrec(b)
 		if prec == 0 || prec < minPrec {
 			return left, nil
 		}
 		var err error
-		left, err = g.binaryOp(left, prec, b)
+		left, err = g.binaryOp(left, start, prec, b)
 		if err != nil {
 			return nil, err
 		}
@@ -201,7 +203,7 @@ func (g *gram) exprRest(left *pg_query.Node, minPrec int, b bool) (*pg_query.Nod
 
 // binaryOp parses the operator at the current token, of precedence prec,
 // with its right operand.
-func (g *gram) binaryOp(left *pg_query.Node, prec int, b bool) (*pg_query.Node, error) {
+func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg_query.Node, error) {
 	t := g.peek()
 	switch prec {
 	case precOr, precAnd:
@@ -215,7 +217,7 @@ func (g *gram) binaryOp(left *pg_query.Node, prec int, b bool) (*pg_query.Node, 
 		}
 		return makeAndOrExpr(pg_query.BoolExprType_AND_EXPR, left, right, loc(t)), nil
 	case precIs:
-		return g.isExpr(left, b)
+		return g.isExpr(left, start, b)
 	case precLike:
 		return g.likeExpr(left)
 	case precAt:
@@ -348,7 +350,7 @@ func (g *gram) qualOp() ([]*pg_query.Node, error) {
 }
 
 // isExpr parses the IS forms and ISNULL/NOTNULL after left.
-func (g *gram) isExpr(left *pg_query.Node, b bool) (*pg_query.Node, error) {
+func (g *gram) isExpr(left *pg_query.Node, start token, b bool) (*pg_query.Node, error) {
 	t := g.next()
 	switch t.str {
 	case "isnull":
@@ -402,6 +404,8 @@ func (g *gram) isExpr(left *pg_query.Node, b bool) (*pg_query.Node, error) {
 			return makeNotExpr(n, loc(t)), nil
 		}
 		return n, nil
+	case g.is("json"):
+		return g.isJSON(left, start, not)
 	}
 	// IS [NOT] [form] NORMALIZED
 	args := []*pg_query.Node{left}
@@ -415,6 +419,39 @@ func (g *gram) isExpr(left *pg_query.Node, b bool) (*pg_query.Node, error) {
 	n := sqlFuncCall("is_normalized", args, loc(t))
 	if not {
 		return makeNotExpr(n, loc(t)), nil
+	}
+	return n, nil
+}
+
+// isJSON parses the rest of IS [NOT] JSON [VALUE | ARRAY | OBJECT |
+// SCALAR] [WITH | WITHOUT UNIQUE [KEYS]]; gram.y locates it at its operand.
+func (g *gram) isJSON(left *pg_query.Node, start token, not bool) (*pg_query.Node, error) {
+	g.next()
+	p := &pg_query.JsonIsPredicate{
+		Expr: left, ItemType: pg_query.JsonValueType_JS_TYPE_ANY, Location: loc(start),
+		Format: &pg_query.JsonFormat{
+			FormatType: pg_query.JsonFormatType_JS_FORMAT_DEFAULT, Encoding: pg_query.JsonEncoding_JS_ENC_DEFAULT, Location: -1,
+		},
+	}
+	switch {
+	case g.accept("value"):
+	case g.accept("array"):
+		p.ItemType = pg_query.JsonValueType_JS_TYPE_ARRAY
+	case g.accept("object"):
+		p.ItemType = pg_query.JsonValueType_JS_TYPE_OBJECT
+	case g.accept("scalar"):
+		p.ItemType = pg_query.JsonValueType_JS_TYPE_SCALAR
+	}
+	switch {
+	case g.acceptSeq("with", "unique"):
+		p.UniqueKeys = true
+		g.accept("keys")
+	case g.acceptSeq("without", "unique"):
+		g.accept("keys")
+	}
+	n := &pg_query.Node{Node: &pg_query.Node_JsonIsPredicate{JsonIsPredicate: p}}
+	if not {
+		return makeNotExpr(n, loc(start)), nil
 	}
 	return n, nil
 }

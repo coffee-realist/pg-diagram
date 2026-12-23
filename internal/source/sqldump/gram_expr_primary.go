@@ -99,7 +99,7 @@ func (g *gram) parenOrSelect() (parenResult, error) {
 		if first, err = g.parenAsCExpr(inner); err != nil {
 			return r, err
 		}
-		if first, err = g.exprRest(first, precOr, false); err != nil {
+		if first, err = g.exprRest(first, inner.open, precOr, false); err != nil {
 			return r, err
 		}
 	default:

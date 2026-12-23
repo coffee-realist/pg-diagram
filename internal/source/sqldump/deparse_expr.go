@@ -36,6 +36,8 @@ func (d *deparser) expr(n *pg_query.Node, ctx deparseCtx) {
 		}
 	case *pg_query.Node_BooleanTest:
 		d.booleanTest(v.BooleanTest)
+	case *pg_query.Node_JsonIsPredicate:
+		d.jsonIsPredicate(v.JsonIsPredicate)
 	case *pg_query.Node_FuncCall, *pg_query.Node_SqlvalueFunction, *pg_query.Node_MinMaxExpr,
 		*pg_query.Node_CoalesceExpr, *pg_query.Node_XmlExpr:
 		d.funcExpr(n, ctx)
@@ -357,6 +359,29 @@ func (d *deparser) booleanTest(b *pg_query.BooleanTest) {
 		d.fail()
 	}
 	d.write(s)
+}
+
+// jsonIsPredicate is deparseJsonIsPredicate; the parser makes only the
+// default format, which prints nothing.
+func (d *deparser) jsonIsPredicate(j *pg_query.JsonIsPredicate) {
+	if j.GetFormat().GetFormatType() != pg_query.JsonFormatType_JS_FORMAT_DEFAULT {
+		d.fail()
+		return
+	}
+	d.expr(j.GetExpr(), ctxAExpr)
+	d.write(" IS ")
+	s, ok := map[pg_query.JsonValueType]string{
+		pg_query.JsonValueType_JS_TYPE_ANY: "JSON ", pg_query.JsonValueType_JS_TYPE_ARRAY: "JSON ARRAY ",
+		pg_query.JsonValueType_JS_TYPE_OBJECT: "JSON OBJECT ", pg_query.JsonValueType_JS_TYPE_SCALAR: "JSON SCALAR ",
+	}[j.GetItemType()]
+	if !ok {
+		d.fail()
+	}
+	d.write(s)
+	if j.GetUniqueKeys() {
+		d.write("WITH UNIQUE ")
+	}
+	d.removeTrailingSpace()
 }
 
 // collateClause is deparseCollateClause.
