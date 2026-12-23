@@ -223,9 +223,27 @@ func isNonReservedWord(t token) bool {
 	return isColLabel(t) && (t.kind != tKeyword || t.kw != kwReserved)
 }
 
+// isLookahead reports whether the word at the current token is one that
+// PostgreSQL's lexer turns into a lookahead token by the word after it:
+// NULLS_LA before FIRST or LAST, WITHOUT_LA before TIME and FORMAT_LA
+// before JSON (WITH_LA and NOT_LA come from reserved words). Those tokens
+// are no names, so a name cannot start with them.
+func (g *gram) isLookahead() bool {
+	t, n := g.peek(), g.peekAt(1)
+	switch {
+	case isWord(t, "nulls"):
+		return isWord(n, "first") || isWord(n, "last")
+	case isWord(t, "without"):
+		return isWord(n, "time")
+	case isWord(t, "format"):
+		return isWord(n, "json")
+	}
+	return false
+}
+
 // colID consumes a ColId.
 func (g *gram) colID() (string, error) {
-	if !isColID(g.peek()) {
+	if !isColID(g.peek()) || g.isLookahead() {
 		return "", g.syntaxError()
 	}
 	return g.next().str, nil
@@ -233,7 +251,7 @@ func (g *gram) colID() (string, error) {
 
 // colLabel consumes a ColLabel.
 func (g *gram) colLabel() (string, error) {
-	if !isColLabel(g.peek()) {
+	if !isColLabel(g.peek()) || g.isLookahead() {
 		return "", g.syntaxError()
 	}
 	return g.next().str, nil

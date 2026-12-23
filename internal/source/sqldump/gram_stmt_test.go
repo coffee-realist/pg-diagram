@@ -195,6 +195,7 @@ var stmtCases = []astCase{
 	{"reset_time_zone", "RESET TIME ZONE"},
 	{"err_set_nothing", "SET search_path"},
 	{"err_set_reserved", "SET search_path = select"},
+	{"err_index_nulls_la", "CREATE INDEX i ON t (nulls first)"},
 
 	// Errors where the LALR parser finds them, past the first word.
 	{"err_ctas_columns", "CREATE TABLE t (id , name text)"},

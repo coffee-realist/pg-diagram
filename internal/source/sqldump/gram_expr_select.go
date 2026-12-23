@@ -241,7 +241,11 @@ func (g *gram) limitClause(lim *selectLimit) error {
 		} else if lim.count, err = g.aExpr(); err != nil {
 			return err
 		}
-		if g.isSelf(",") {
+		if g.acceptSelf(",") {
+			// gram.y parses LIMIT a, b and rejects it in the action.
+			if _, err := g.aExpr(); err != nil {
+				return err
+			}
 			return g.errorAt(t, "LIMIT #,# syntax is not supported")
 		}
 	case "offset":
@@ -265,12 +269,11 @@ func (g *gram) limitClause(lim *selectLimit) error {
 		if !g.accept("row") && !g.accept("rows") {
 			return g.syntaxError()
 		}
-		switch {
-		case g.accept("only"):
-		case g.acceptSeq("with", "ties"):
+		if !g.accept("only") {
+			if err := g.expect("with", "ties"); err != nil {
+				return err
+			}
 			lim.option = pg_query.LimitOption_LIMIT_OPTION_WITH_TIES
-		default:
-			return g.syntaxError()
 		}
 	}
 	return nil
@@ -302,14 +305,21 @@ func (g *gram) lockingClause() ([]*pg_query.Node, error) {
 		return nil, nil
 	}
 	lc := &pg_query.LockingClause{WaitPolicy: pg_query.LockWaitPolicy_LockWaitBlock}
+	// The first word of a strength decides it: the rest must follow.
 	switch {
 	case g.accept("update"):
 		lc.Strength = pg_query.LockClauseStrength_LCS_FORUPDATE
-	case g.acceptSeq("no", "key", "update"):
+	case g.accept("no"):
+		if err := g.expect("key", "update"); err != nil {
+			return nil, err
+		}
 		lc.Strength = pg_query.LockClauseStrength_LCS_FORNOKEYUPDATE
 	case g.accept("share"):
 		lc.Strength = pg_query.LockClauseStrength_LCS_FORSHARE
-	case g.acceptSeq("key", "share"):
+	case g.accept("key"):
+		if err := g.expect("share"); err != nil {
+			return nil, err
+		}
 		lc.Strength = pg_query.LockClauseStrength_LCS_FORKEYSHARE
 	default:
 		return nil, g.syntaxError()
@@ -329,7 +339,10 @@ func (g *gram) lockingClause() ([]*pg_query.Node, error) {
 	switch {
 	case g.accept("nowait"):
 		lc.WaitPolicy = pg_query.LockWaitPolicy_LockWaitError
-	case g.acceptSeq("skip", "locked"):
+	case g.accept("skip"):
+		if err := g.expect("locked"); err != nil {
+			return nil, err
+		}
 		lc.WaitPolicy = pg_query.LockWaitPolicy_LockWaitSkip
 	}
 	return []*pg_query.Node{{Node: &pg_query.Node_LockingClause{LockingClause: lc}}}, nil
@@ -363,7 +376,10 @@ func (g *gram) withClause() (*pg_query.WithClause, error) {
 		switch {
 		case g.accept("materialized"):
 			cte.Ctematerialized = pg_query.CTEMaterialize_CTEMaterializeAlways
-		case g.acceptSeq("not", "materialized"):
+		case g.accept("not"):
+			if err := g.expect("materialized"); err != nil {
+				return nil, err
+			}
 			cte.Ctematerialized = pg_query.CTEMaterialize_CTEMaterializeNever
 		}
 		sel, err := g.selectWithParens()
@@ -438,6 +454,13 @@ func (g *gram) simpleSelect() (*pg_query.SelectStmt, error) {
 			return nil, err
 		}
 	}
+	if g.accept("into") {
+		rel, err := g.optTempTableName()
+		if err != nil {
+			return nil, err
+		}
+		sel.IntoClause = &pg_query.IntoClause{Rel: rel, OnCommit: pg_query.OnCommitAction_ONCOMMIT_NOOP}
+	}
 	if g.accept("from") {
 		if sel.FromClause, err = g.fromList(); err != nil {
 			return nil, err
@@ -495,6 +518,31 @@ func (g *gram) simpleSelect() (*pg_query.SelectStmt, error) {
 
 // endsTargetList reports whether the select list is empty: the next token
 // ends the SELECT or starts one of its later clauses.
+// optTempTableName parses OptTempTableName, the table of SELECT INTO. Its
+// prefix words are unreserved: one that no name or TABLE follows is the
+// table name itself, as in SELECT INTO temp.
+func (g *gram) optTempTableName() (*pg_query.RangeVar, error) {
+	persistence, k := "p", 0
+	if g.is("local") || g.is("global") {
+		k = 1
+	}
+	if w, n := g.peekAt(k), g.peekAt(k+1); (isWord(w, "temp") || isWord(w, "temporary") || k == 0 && isWord(w, "unlogged")) &&
+		(isColID(n) || isWord(n, "table")) {
+		persistence = "t"
+		if isWord(w, "unlogged") {
+			persistence = "u"
+		}
+		g.i += k + 1
+	}
+	g.accept("table")
+	rel, err := g.qualifiedName()
+	if err != nil {
+		return nil, err
+	}
+	rel.Relpersistence = persistence
+	return rel, nil
+}
+
 func (g *gram) endsTargetList() bool {
 	t := g.peek()
 	switch t.kind {
@@ -532,7 +580,7 @@ func (g *gram) targetList() ([]*pg_query.Node, error) {
 				if rt.Name, err = g.colLabel(); err != nil {
 					return nil, err
 				}
-			case (a.kind == tIdent || a.kind == tQIdent || a.kind == tKeyword) && !asLabelKeywords[a.str] || a.kind == tQIdent:
+			case (a.kind == tIdent || a.kind == tQIdent || a.kind == tKeyword) && !asLabelKeywords[a.str] && !g.isLookahead() || a.kind == tQIdent:
 				rt.Name = g.next().str
 			}
 		}

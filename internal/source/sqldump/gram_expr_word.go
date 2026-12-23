@@ -158,17 +158,41 @@ func (g *gram) castExpr() (*pg_query.Node, error) {
 	return makeTypeCast(arg, tn, loc(t)), nil
 }
 
-// constTypeLiteral parses a typed literal whose type name is a keyword,
-// such as interval '1' day or numeric(10,2) '1.5'. It returns nil and
-// consumes nothing if no string follows the type name: the keyword is then
-// a column name.
+// constTypeLiteral parses a typed literal whose type name is a keyword
+// (ConstTypename Sconst, ConstInterval), such as interval '1' day or
+// numeric(10,2) '1.5'. It returns nil and consumes nothing if the keyword
+// alone is not followed by a string: the keyword is then a column name.
+// Once a token past the keyword belongs to the type name, as the "(" of
+// time(2) or the VARYING of bit varying, no column reference can continue
+// and bison has committed to the literal: errors are reported from inside
+// it.
 func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
 	save, depth := g.i, g.depth
 	start := g.peek()
-	tn, err := g.typeName()
-	if err != nil || g.peek().kind != tString || len(tn.GetArrayBounds()) > 0 {
+	var tn *pg_query.TypeName
+	var err error
+	if isWord(start, "interval") {
+		// ConstInterval takes no opt_interval before its string.
+		g.next()
+		tn = systemTypeName("interval", start)
+		if g.isSelf("(") {
+			var p token
+			if p, err = g.parenIconst(); err == nil {
+				tn.Typmods = []*pg_query.Node{intConst(intervalFull, -1), intConst(p.ival, loc(p))}
+			}
+		}
+	} else {
+		tn, err = g.simpleTypeName()
+	}
+	if g.i == save+1 && (err != nil || g.peek().kind != tString) {
 		g.i, g.depth = save, depth
 		return nil, nil //nolint:nilerr // not a typed literal: the caller reads a column name instead
+	}
+	if err != nil {
+		return nil, err
+	}
+	if g.peek().kind != tString {
+		return nil, g.syntaxError()
 	}
 	str := g.next()
 	explicitMods := false
@@ -197,7 +221,7 @@ func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
 // call or a typed literal of a named type (func_name Sconst).
 func (g *gram) nameExpr() (*pg_query.Node, error) {
 	first := g.peek()
-	if !isColLabel(first) {
+	if !isColLabel(first) || g.isLookahead() {
 		return nil, g.syntaxError()
 	}
 	after := g.peekAt(1)

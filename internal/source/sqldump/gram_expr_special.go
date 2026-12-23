@@ -32,15 +32,27 @@ func (g *gram) specialFunc() (n *pg_query.Node, ok bool, err error) {
 			Op: op, Args: args, Location: loc(t),
 		}}}, true, nil
 	case "nullif":
+		// NULLIF '(' a_expr ',' a_expr ')': a missing or third argument
+		// fails at the token where the list breaks off.
 		g.next()
-		args, err := g.parenExprList()
+		if err := g.expectSelf("("); err != nil {
+			return nil, true, err
+		}
+		a, err := g.aExpr()
 		if err != nil {
 			return nil, true, err
 		}
-		if len(args) != 2 {
-			return nil, true, g.syntaxErrorAt(t)
+		if err := g.expectSelf(","); err != nil {
+			return nil, true, err
 		}
-		return makeSimpleAExpr(pg_query.A_Expr_Kind_AEXPR_NULLIF, "=", args[0], args[1], loc(t)), true, nil
+		b, err := g.aExpr()
+		if err != nil {
+			return nil, true, err
+		}
+		if err := g.expectSelf(")"); err != nil {
+			return nil, true, err
+		}
+		return makeSimpleAExpr(pg_query.A_Expr_Kind_AEXPR_NULLIF, "=", a, b, loc(t)), true, nil
 	case "extract":
 		n, err := g.extractExpr()
 		return n, true, err

@@ -120,6 +120,12 @@ func (l *lexer) errorAt(pos int, msg string) *syntaxError {
 	return &syntaxError{pos: pos, msg: msg + ` at or near "` + l.src[pos:] + `"`}
 }
 
+// errorSpan reports msg at the scanner token s[pos:end], for errors whose
+// token the scanner has already delimited.
+func (l *lexer) errorSpan(pos, end int, msg string) *syntaxError {
+	return &syntaxError{pos: pos, msg: msg + ` at or near "` + l.src[pos:end] + `"`}
+}
+
 // word scans an identifier or keyword, or the prefix of E'...', B'...', X'...', N'...'
 // and U&'...' / U&"..." literals.
 func (l *lexer) word(start int) (token, *syntaxError) {
@@ -561,12 +567,18 @@ func (l *lexer) number(start int) (token, *syntaxError) {
 				isInt = false
 				j = e
 			} else if k > j+1 {
-				return token{}, l.errorAt(start, "trailing junk after numeric literal")
+				// realfail: the scanner's token ends at the sign.
+				return token{}, l.errorSpan(start, k, "trailing junk after numeric literal")
 			}
 		}
 	}
 	if j < len(s) && identStart(s[j]) {
-		return token{}, l.errorAt(start, "trailing junk after numeric literal")
+		// integer_junk and its kin: the number with the identifier after it.
+		e := j
+		for e < len(s) && (identStart(s[e]) || isDigit(s[e]) || s[e] == '$') {
+			e++
+		}
+		return token{}, l.errorSpan(start, e, "trailing junk after numeric literal")
 	}
 	l.pos = j
 	text := s[start:j]

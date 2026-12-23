@@ -119,8 +119,14 @@ func (g *gram) binaryPrec(b, outer bool) int {
 			return precOp
 		case b:
 			return 0
-		case t.str == "at" && (g.isAt(1, "local") || g.isAt(1, "time") && g.isAt(2, "zone")):
-			return precAt
+		case t.str == "at":
+			// Bison shifts AT TIME as the start of AT TIME ZONE. Before any
+			// other word AT is a bare label at the top level, and inside an
+			// operand an operator that fails after it.
+			if g.isAt(1, "local") || g.isAt(1, "time") {
+				return precAt
+			}
+			return g.stopBefore(outer, precAt)
 		}
 	case tKeyword:
 		if t.str == "is" {
@@ -147,9 +153,10 @@ func (g *gram) binaryPrec(b, outer bool) int {
 			}
 			return precLike
 		case "similar":
-			if g.isAt(1, "to") {
-				return precLike
+			if !g.isAt(1, "to") {
+				return g.stopBefore(outer, precLike)
 			}
+			return precLike
 		case "not":
 			if isNotLA(g.peekAt(1)) {
 				return precLike
@@ -276,7 +283,9 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 			// gram.y gives AT LOCAL no location.
 			return sqlFuncCall("timezone", []*pg_query.Node{left}, -1), nil
 		}
-		g.i += 2 // TIME ZONE
+		if err := g.expect("time", "zone"); err != nil {
+			return nil, err
+		}
 		zone, err := g.exprPrec(precAt+1, b)
 		if err != nil {
 			return nil, err
@@ -310,7 +319,7 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 			return nil, err
 		}
 	}
-	if g.isSubType() {
+	if !b && g.isSubType() {
 		return g.subqueryOp(left, name, t)
 	}
 	right, err := g.exprPrec(prec+1, b)
@@ -334,29 +343,27 @@ func (g *gram) nonAssoc(prec int, b bool) error {
 	return nil
 }
 
-// isSubType reports whether ANY, SOME or ALL and a parenthesis follow:
-// the right side of op ANY (array) or op ALL (subquery).
+// isSubType reports whether ANY, SOME or ALL follows: the right side of op
+// ANY (array) or op ALL (subquery). They are reserved words that start no
+// operand, so after an operator they decide for sub_type by themselves.
 func (g *gram) isSubType() bool {
-	return (g.is("any") || g.is("some") || g.is("all")) && g.peekAt(1).kind == tSelf && g.peekAt(1).str == "("
+	return g.is("any") || g.is("some") || g.is("all")
 }
 
 // subqueryOp parses "ANY|SOME|ALL (subquery | a_expr)" after left and the
 // operator name, which was at token op.
 func (g *gram) subqueryOp(left *pg_query.Node, name []*pg_query.Node, op token) (*pg_query.Node, error) {
 	all := g.next().str == "all"
-	r, err := g.parenOrSelect()
+	r, err := g.parenOrSelect(false)
 	if err != nil {
 		return nil, err
 	}
-	switch {
-	case r.sel != nil:
+	if r.sel != nil {
 		kind := pg_query.SubLinkType_ANY_SUBLINK
 		if all {
 			kind = pg_query.SubLinkType_ALL_SUBLINK
 		}
 		return makeSubLink(kind, left, name, r.sel, loc(op)), nil
-	case r.row != nil:
-		return nil, g.syntaxErrorAt(r.comma)
 	}
 	kind := pg_query.A_Expr_Kind_AEXPR_OP_ANY
 	if all {
@@ -523,7 +530,7 @@ func (g *gram) likeExpr(left *pg_query.Node) (*pg_query.Node, error) {
 	case "between":
 		return g.betweenExpr(left, not, t)
 	case "in":
-		r, err := g.parenOrSelect()
+		r, err := g.parenOrSelect(true)
 		if err != nil {
 			return nil, err
 		}

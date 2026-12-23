@@ -111,7 +111,7 @@ func systemTypeName(name string, t token) *pg_query.TypeName {
 // [opt_type_modifiers].
 func (g *gram) genericType() (*pg_query.TypeName, error) {
 	start := g.peek()
-	if !isTypeFuncName(start) {
+	if !isTypeFuncName(start) || g.isLookahead() {
 		return nil, g.syntaxError()
 	}
 	g.next()
