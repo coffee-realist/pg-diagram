@@ -2,6 +2,7 @@ package fonts
 
 import (
 	"math"
+	"runtime"
 	"testing"
 
 	"golang.org/x/image/font"
@@ -84,5 +85,21 @@ func TestNewFaceInvalid(t *testing.T) {
 	t.Parallel()
 	if _, err := NewFace(Regular, 0); err == nil {
 		t.Error("NewFace(size 0) returned no error")
+	}
+}
+
+func TestLoadAllocatesLittle(t *testing.T) {
+	// A fresh parse of every face, as at program start: it once allocated
+	// about 3 GB per face for a glyph cache it never used.
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	for _, f := range Faces() {
+		if _, err := parse(TTF(f)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runtime.ReadMemStats(&after)
+	if got := after.TotalAlloc - before.TotalAlloc; got > 256<<20 {
+		t.Errorf("parsing the fonts allocated %d MB", got>>20)
 	}
 }
