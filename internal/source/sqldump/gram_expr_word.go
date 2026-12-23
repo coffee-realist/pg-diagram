@@ -200,6 +200,7 @@ func (g *gram) nameExpr() (*pg_query.Node, error) {
 	if !isColLabel(first) {
 		return nil, g.syntaxError()
 	}
+	after := g.peekAt(1)
 	g.next()
 	ind, err := g.indirection()
 	if err != nil {
@@ -222,6 +223,10 @@ func (g *gram) nameExpr() (*pg_query.Node, error) {
 		s := g.next()
 		tn := &pg_query.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(first)}
 		return makeStringConstCast(s.str, loc(s), tn), nil
+	case isTypeFuncName(first) && first.kind == tKeyword:
+		// Bison shifted the keyword as the start of a func_name, so
+		// PostgreSQL reports the token after it: "( IS NULL)" fails at NULL.
+		return nil, g.syntaxErrorAt(after)
 	case !isColID(first):
 		return nil, g.syntaxErrorAt(first)
 	}

@@ -497,9 +497,8 @@ func (l *lexer) dollar(start int) (token, *syntaxError) {
 		for j < len(s) && isDigit(s[j]) {
 			j++
 		}
-		if j < len(s) && (identStart(s[j]) || s[j] == '$') {
-			return token{}, l.errorAt(start, "trailing junk after parameter")
-		}
+		// libpg_query 17 does not check for junk after a parameter as
+		// PostgreSQL's scanner does: "$1a" is $1 followed by a.
 		n, err := strconv.ParseInt(s[start+1:j], 10, 32)
 		if err != nil {
 			return token{}, l.errorAt(start, "parameter number too large")

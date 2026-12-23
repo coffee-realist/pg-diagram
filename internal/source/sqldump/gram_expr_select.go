@@ -256,7 +256,8 @@ func (g *gram) limitClause(lim *selectLimit) error {
 		if !g.accept("first") && !g.accept("next") {
 			return g.syntaxError()
 		}
-		if g.is("row") || g.is("rows") {
+		// "ROW ROWS ONLY": the first word is a column named row, the value.
+		if (g.is("row") || g.is("rows")) && !g.isAt(1, "row") && !g.isAt(1, "rows") {
 			lim.count = makeAConst(int64(1), -1)
 		} else if lim.count, err = g.fetchFirstValue(); err != nil {
 			return err
@@ -337,7 +338,12 @@ func (g *gram) lockingClause() ([]*pg_query.Node, error) {
 // withClause parses WITH [RECURSIVE] cte {, cte}.
 func (g *gram) withClause() (*pg_query.WithClause, error) {
 	t := g.next()
-	wc := &pg_query.WithClause{Recursive: g.accept("recursive"), Location: loc(t)}
+	// RECURSIVE is unreserved: before AS or a column list it names the CTE.
+	recursive := g.is("recursive") && !g.isAt(1, "as") && !g.isSelfNext("(")
+	if recursive {
+		g.next()
+	}
+	wc := &pg_query.WithClause{Recursive: recursive, Location: loc(t)}
 	for {
 		name := g.peek()
 		if _, err := g.colID(); err != nil {

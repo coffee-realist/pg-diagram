@@ -132,9 +132,7 @@ func (g *gram) createStmt() (*pg_query.Node, error) {
 	case g.is("index"), g.is("unique"):
 		return g.createIndex()
 	case g.is("type"):
-		if n, ok, err := g.createEnum(); ok || err != nil {
-			return n, err
-		}
+		return g.createType()
 	}
 	g.i = start
 	return g.skipStatement()
@@ -172,39 +170,48 @@ func (g *gram) optTemp() (string, error) {
 	return "p", nil
 }
 
-// createEnum parses CREATE TYPE any_name AS ENUM ( [Sconst, ...] ). ok is
-// false, with nothing consumed that matters, for the other CREATE TYPE
-// forms, which are ignored.
-func (g *gram) createEnum() (n *pg_query.Node, ok bool, err error) {
+// createType parses CREATE TYPE any_name AS ENUM ( [Sconst, ...] ), and
+// checks the syntax of the other CREATE TYPE forms, which are ignored.
+func (g *gram) createType() (*pg_query.Node, error) {
 	g.next() // TYPE
 	names, err := g.anyName()
 	if err != nil {
-		return nil, true, err
+		return nil, err
 	}
-	// The other forms: AS (attributes), AS RANGE, (definition) and a
-	// shell type without anything.
+	// The other forms do not shape the diagram, but are checked like
+	// PostgreSQL checks them, so that a broken one is reported as by the
+	// cgo build: a shell type without anything, AS (attributes),
+	// AS RANGE (definition) and (definition).
 	switch {
-	case g.is("as") && (g.isSelfNext("(") || g.isAt(1, "range")), g.isSelf("("), g.atEOF(), g.isSelf(";"):
-		return nil, false, nil
+	case g.atEOF(), g.isSelf(";"):
+		return nil, nil
+	case g.is("as") && g.isSelfNext("("):
+		g.next()
+		return nil, g.typeAttributes()
+	case g.is("as") && g.isAt(1, "range"):
+		g.i += 2
+		return nil, g.definition()
+	case g.isSelf("("):
+		return nil, g.definition()
 	case !g.accept("as"):
-		return nil, true, g.syntaxError()
+		return nil, g.syntaxError()
 	}
 	if err := g.expect("enum"); err != nil {
-		return nil, true, err
+		return nil, err
 	}
 	if err := g.expectSelf("("); err != nil {
-		return nil, true, err
+		return nil, err
 	}
 	var vals []*pg_query.Node
 	for !g.isSelf(")") {
 		if len(vals) > 0 {
 			if err := g.expectSelf(","); err != nil {
-				return nil, true, err
+				return nil, err
 			}
 		}
 		t := g.peek()
 		if t.kind != tString {
-			return nil, true, g.syntaxError()
+			return nil, g.syntaxError()
 		}
 		g.next()
 		vals = append(vals, pg_query.MakeStrNode(t.str))
@@ -212,5 +219,5 @@ func (g *gram) createEnum() (n *pg_query.Node, ok bool, err error) {
 	g.next()
 	return &pg_query.Node{Node: &pg_query.Node_CreateEnumStmt{CreateEnumStmt: &pg_query.CreateEnumStmt{
 		TypeName: strNodes(names), Vals: vals,
-	}}}, true, nil
+	}}}, nil
 }

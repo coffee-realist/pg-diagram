@@ -27,6 +27,9 @@ type gram struct {
 	toks  []token // always ends with a tEOF token
 	i     int
 	depth int
+	// shiftStop is 1 + the index of a keyword that ended an expression
+	// without being part of it (see binaryPrec), or 0.
+	shiftStop int
 }
 
 // parseSQL parses one statement (the splitter has cut the text) into a
@@ -71,6 +74,14 @@ func (g *gram) peekAt(n int) token {
 		return g.toks[len(g.toks)-1]
 	}
 	return g.toks[g.i+n]
+}
+
+// peekFrom returns the token at index k, or the tEOF token past the end.
+func (g *gram) peekFrom(k int) token {
+	if k >= len(g.toks) {
+		return g.toks[len(g.toks)-1]
+	}
+	return g.toks[k]
 }
 
 // next consumes and returns the current token; at the end it keeps
@@ -165,6 +176,15 @@ func (g *gram) leave() { g.depth-- }
 func (g *gram) syntaxError() *syntaxError { return g.syntaxErrorAt(g.peek()) }
 
 func (g *gram) syntaxErrorAt(t token) *syntaxError {
+	if k := g.shiftStop - 1; k >= 0 && (g.toks[k].pos == t.pos || isWord(g.toks[k], "is") && isWord(t, "not") && g.peekFrom(k+1).pos == t.pos) {
+		// A keyword PostgreSQL has shifted as an operator that no rule
+		// took, or the NOT after an IS taken as a column label: PostgreSQL
+		// fails after them (after IS NOT, for IS).
+		t = g.peekFrom(k + 1)
+		if isWord(g.toks[k], "is") && isWord(t, "not") {
+			t = g.peekFrom(k + 2)
+		}
+	}
 	if t.kind == tEOF {
 		return &syntaxError{pos: t.pos, msg: "syntax error at end of input"}
 	}

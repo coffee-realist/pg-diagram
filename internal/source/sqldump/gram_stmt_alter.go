@@ -51,7 +51,10 @@ func (g *gram) alterStmt() (*pg_query.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	if g.is("rename") || g.is("set") && g.isAt(1, "schema") || g.is("depends") || g.is("no") && g.isAt(1, "depends") {
+	if g.accept("rename") {
+		return nil, g.renameRest()
+	}
+	if g.is("set") && g.isAt(1, "schema") || g.is("depends") || g.is("no") && g.isAt(1, "depends") {
 		g.i = start
 		return g.skipStatement()
 	}
@@ -485,4 +488,25 @@ func (g *gram) replicaIdentity() (*pg_query.AlterTableCmd, error) {
 	cmd := newAlterCmd(pg_query.AlterTableType_AT_ReplicaIdentity)
 	cmd.Def = &pg_query.Node{Node: &pg_query.Node_ReplicaIdentityStmt{ReplicaIdentityStmt: ri}}
 	return cmd, nil
+}
+
+// renameRest checks what follows ALTER TABLE ... RENAME, which does not
+// shape the diagram: TO name, [COLUMN] name TO name or CONSTRAINT name TO
+// name.
+func (g *gram) renameRest() error {
+	if g.accept("to") {
+		_, err := g.colID()
+		return err
+	}
+	if !g.accept("constraint") {
+		g.accept("column")
+	}
+	if _, err := g.colID(); err != nil {
+		return err
+	}
+	if err := g.expect("to"); err != nil {
+		return err
+	}
+	_, err := g.colID()
+	return err
 }

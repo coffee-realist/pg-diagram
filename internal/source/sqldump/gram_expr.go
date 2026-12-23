@@ -96,7 +96,14 @@ var mathOps = map[string]int{
 
 // binaryPrec returns the precedence of the operator at the current token,
 // or 0 if no operator of the a_expr (b_expr if b) grammar starts here.
-func (g *gram) binaryPrec(b bool) int {
+//
+// outer is true at the top level of an expression. There a keyword that
+// cannot continue as an operator ends the expression instead, because in a
+// select list it may be a bare column label: "SELECT x IS", "SELECT a AND".
+// PostgreSQL has shifted the keyword by then either way, so a syntax error
+// at it is reported at the token after it (shiftStop). Inside an operand
+// the keyword is always an operator: "SELECT NOT x IS" fails after IS.
+func (g *gram) binaryPrec(b, outer bool) int {
 	t := g.peek()
 	switch t.kind {
 	case tSelf:
@@ -118,7 +125,7 @@ func (g *gram) binaryPrec(b bool) int {
 	case tKeyword:
 		if t.str == "is" {
 			if b && !g.isBExprIs() || !g.isIsForm() {
-				return 0
+				return g.stopBefore(outer, precIs)
 			}
 			return precIs
 		}
@@ -126,13 +133,18 @@ func (g *gram) binaryPrec(b bool) int {
 			return 0
 		}
 		switch t.str {
-		case "or":
-			return precOr
-		case "and":
-			return precAnd
+		case "or", "and", "between", "like", "ilike":
+			prec := map[string]int{"or": precOr, "and": precAnd, "between": precLike, "like": precLike, "ilike": precLike}[t.str]
+			if !canStartExpr(g.peekAt(1)) {
+				return g.stopBefore(outer, prec)
+			}
+			return prec
 		case "isnull", "notnull":
 			return precIs
-		case "between", "in", "like", "ilike":
+		case "in":
+			if !g.isSelfNext("(") {
+				return g.stopBefore(outer, precLike)
+			}
 			return precLike
 		case "similar":
 			if g.isAt(1, "to") {
@@ -143,10 +155,48 @@ func (g *gram) binaryPrec(b bool) int {
 				return precLike
 			}
 		case "collate":
+			if n := g.peekAt(1); !isColID(n) {
+				return g.stopBefore(outer, precCollate)
+			}
 			return precCollate
 		}
 	}
 	return 0
+}
+
+// stopBefore handles a keyword that cannot continue as an operator (see
+// binaryPrec): at the top level it ends the expression and marks the
+// keyword, inside an operand it is the operator prec, which then fails.
+func (g *gram) stopBefore(outer bool, prec int) int {
+	if !outer {
+		return prec
+	}
+	g.shiftStop = g.i + 1
+	return 0
+}
+
+// canStartExpr reports whether t can begin an a_expr. Reserved keywords
+// cannot, except those that begin expressions of their own.
+func canStartExpr(t token) bool {
+	switch t.kind {
+	case tEOF:
+		return false
+	case tSelf:
+		return t.str == "(" || t.str == "-" || t.str == "+"
+	case tKeyword:
+		if t.kw != kwReserved {
+			return true
+		}
+		switch t.str {
+		case "not", "case", "cast", "array", "null", "true", "false", "current_date", "current_time",
+			"current_timestamp", "current_user", "current_role", "current_catalog", "localtime",
+			"localtimestamp", "session_user", "user", "system_user", "default",
+			"symmetric", "asymmetric", "any", "all", "some": // BETWEEN SYMMETRIC, LIKE ANY
+			return true
+		}
+		return false
+	}
+	return true
 }
 
 // isNotLA reports whether NOT followed by t is the NOT_LA token of the
@@ -189,7 +239,7 @@ func (g *gram) isBExprIs() bool {
 // token of left, the location of IS JSON.
 func (g *gram) exprRest(left *pg_query.Node, start token, minPrec int, b bool) (*pg_query.Node, error) {
 	for {
-		prec := g.binaryPrec(b)
+		prec := g.binaryPrec(b, minPrec == precOr)
 		if prec == 0 || prec < minPrec {
 			return left, nil
 		}
@@ -278,7 +328,7 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 // nonAssoc fails if an operator of the %nonassoc level prec follows an
 // operand that ended a rule of that level, as gram.y does for a < b < c.
 func (g *gram) nonAssoc(prec int, b bool) error {
-	if g.binaryPrec(b) == prec {
+	if g.binaryPrec(b, false) == prec {
 		return g.syntaxError()
 	}
 	return nil
@@ -359,6 +409,9 @@ func (g *gram) isExpr(left *pg_query.Node, start token, b bool) (*pg_query.Node,
 		return makeNullTest(left, pg_query.NullTestType_IS_NOT_NULL, loc(t)), nil
 	}
 	not := g.accept("not")
+	if b && !g.is("distinct") && !g.is("document") {
+		return nil, g.syntaxError() // an IS form of a_expr inside a b_expr operand
+	}
 	switch {
 	case g.accept("null"):
 		kind := pg_query.NullTestType_IS_NULL

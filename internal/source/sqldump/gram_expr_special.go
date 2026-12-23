@@ -142,6 +142,9 @@ func (g *gram) isNamedArg() bool {
 // arguments, after the first one.
 func (g *gram) plainCall(t token, args []*pg_query.Node) (*pg_query.Node, error) {
 	if g.acceptSelf(",") {
+		if g.isSelf(")") { // "substring(x, )"
+			return nil, g.syntaxError()
+		}
 		rest, err := g.funcArgList()
 		if err != nil {
 			return nil, err

@@ -10,7 +10,9 @@ func (g *gram) funcExpr(names []string, first token) (*pg_query.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	if s := g.peek(); s.kind == tString {
+	// func_name '(' func_arg_list ')' Sconst needs arguments: "now() 'x'"
+	// is a syntax error at the string, which the caller reports.
+	if s := g.peek(); s.kind == tString && len(fc.GetArgs()) > 0 {
 		if len(fc.GetAggOrder()) > 0 {
 			return nil, g.errorAt(s, "type modifier cannot have ORDER BY")
 		}
