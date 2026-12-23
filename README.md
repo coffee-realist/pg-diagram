@@ -20,12 +20,24 @@ self-contained interactive HTML page.
 
 ## Install
 
-Needs Go 1.27+ and a C compiler (cgo, for the PostgreSQL parser).
+Needs Go 1.27+. A C compiler is optional.
 
 ```bash
 go install pgdiagram/cmd/pgdiagram@latest   # once the module has its final import path
 make build                                  # or build from a checkout into bin/
+make build-purego                           # static binary without cgo: bin/pgdiagram-purego
 ```
+
+SQL is parsed by libpg_query, the parser of PostgreSQL itself, in one of
+two ways:
+
+| Build | Parser | When |
+| --- | --- | --- |
+| cgo (`CGO_ENABLED=1`, the default when a C compiler is found) | libpg_query compiled and linked as C | fastest: 52 tables in 0.02 s, 35 MB |
+| pure Go (`CGO_ENABLED=0`, or `-tags purego`) | the same libpg_query compiled to WebAssembly and run by [wazero](https://wazero.io) | no C toolchain, a static binary, cross-compiles with `GOOS`/`GOARCH`; about 0.9 s more per run (the WebAssembly module is compiled at start) and about 350 MB of memory |
+
+Both builds give the same diagrams byte for byte. `pgdiagram version`
+names the parser of a binary.
 
 ## Use
 

@@ -9,19 +9,25 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS ?= -s -w -X pgdiagram/internal/cli.Version=$(VERSION)
 OUT     ?= out
 
-.PHONY: help build install test test-race lint fuzz bench examples clean
+.PHONY: help build build-purego install test test-purego test-race lint fuzz bench examples clean
 
 help: ## list the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_.\/-]+:.*## / { printf "%-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-build: ## build the binary into bin/ (needs cgo: a C compiler for pg_query)
+build: ## build the binary into bin/ (with cgo when a C compiler is found, else pure Go)
 	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/pgdiagram
+
+build-purego: ## build a static pure-Go binary into bin/ (parser in WebAssembly, no C compiler)
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BIN)-purego ./cmd/pgdiagram
 
 install: ## go install the binary
 	$(GO) install -trimpath -ldflags '$(LDFLAGS)' ./cmd/pgdiagram
 
 test: ## run the tests
 	$(GO) test ./...
+
+test-purego: ## run the tests of the pure-Go build
+	CGO_ENABLED=0 $(GO) test ./...
 
 test-race: ## run the tests with the race detector
 	$(GO) test -race ./...

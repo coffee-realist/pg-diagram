@@ -17,7 +17,7 @@ file ──source──▶ schema.Schema ──filter──▶ schema.Schema ─
 | `internal/cli` | cobra commands and flags, wiring | everything below |
 | `internal/schema` | the model; filters (include/exclude, focus, partitions) | nothing |
 | `internal/source` | `Load`: detects the format and parses | `schema` |
-| `internal/source/sqldump` | `pg_dump --schema-only` and plain DDL, via the real PostgreSQL parser (`pg_query_go`) | `schema` |
+| `internal/source/sqldump` | `pg_dump --schema-only` and plain DDL, via the real PostgreSQL parser (libpg_query: cgo or WebAssembly) | `schema` |
 | `internal/source/catalog` | JSON produced by our introspection query run with `psql` | `schema` |
 | `internal/layout` | generic layered layout and orthogonal routing of boxes with ports | nothing |
 | `internal/diagram` | schema → boxes with measured text and ports → `layout.Graph`; layout result → `Scene` | `schema`, `layout`, `fonts`, `theme` |
@@ -28,6 +28,35 @@ file ──source──▶ schema.Schema ──filter──▶ schema.Schema ─
 Rules: dependencies point down the table only; `layout` and `schema` never
 import each other; renderers never re-measure text or move anything, the
 `Scene` is final.
+
+### The SQL parser: cgo or WebAssembly
+
+`sqldump` gets parse trees from libpg_query, the parser of PostgreSQL. The
+code reads the protobuf types of `pg_query_go`, which need no cgo. What
+needs the parser itself is one `backend` value (parse, deparse, scan, the
+position of a syntax error), chosen by a build constraint:
+
+| File | Constraint | Parser |
+| --- | --- | --- |
+| `pgquery_cgo.go` | `cgo && !purego` | `pg_query_go`: libpg_query 17-6.2 linked as C |
+| `pgquery_purego.go` | `!cgo \|\| purego` | `wasilibs/go-pgquery`: libpg_query 17-6.1 compiled to WebAssembly, run by wazero |
+
+So `CGO_ENABLED=0 go build` gives a static pure-Go binary with no other
+change, and `-tags purego` gives the WebAssembly parser in a cgo build, to
+compare the two on one machine. The two releases of libpg_query build
+slightly different trees for things this package does not read (sequence
+options, the deparsed spacing of `PARTITION BY`). `wasm_cgo_test.go` runs
+the package on both parsers for every test schema and requires the same
+schema and the same warnings.
+
+Statements are split by `splitScan`, a Go port of libpg_query's
+`pg_query_split_with_scanner`, which works on the tokens of `pgScan`. The C
+function is missing from the WebAssembly build, so both builds use the
+port. `split_cgo_test.go` checks it against the C function.
+
+The price of WebAssembly is start time and memory: wazero compiles the
+2 MB module at every start (about 0.9 s and 350 MB). Parsing after that is
+fast.
 
 ## Layout algorithm
 
