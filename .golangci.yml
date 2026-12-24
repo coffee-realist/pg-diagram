@@ -35,6 +35,11 @@ linters:
     rules:
       - path: _test\.go
         linters: [gosec, unparam]
+      # The parse nodes keep PostgreSQL's names (A_Const, JsonFormat,
+      # SortByDir_SORTBY_ASC), so that trees compare with libpg_query's.
+      - path: pkg/pgast/schema_.*\.go
+        linters: [revive]
+        text: var-naming
 
 formatters:
   enable:

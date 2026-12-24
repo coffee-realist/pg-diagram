@@ -50,11 +50,9 @@ examples: build ## render the test schemas into out/
 
 ORACLE ?=
 PGORACLE ?=
-PG_QUERY_GO ?= github.com/pganalyze/pg_query_go/v6@v6.2.5
 
-pgast: ## regenerate pkg/pgast from pg_query.pb.go of PG_QUERY_GO (downloads it if it is not in the module cache)
-	$(GO) mod download $(PG_QUERY_GO)
-	$(GO) run ./tools/pgastgen -in "$$($(GO) env GOMODCACHE)/$(PG_QUERY_GO)/pg_query.pb.go" -out pkg/pgast
+pgast: ## regenerate the *_gen.go files of pkg/pgast from its schema_*.go
+	$(GO) generate ./pkg/pgast
 
 oracle-test: ## compare syntax errors with libpg_query on mutated statements (PGORACLE=<build of tools/pgoracle>)
 	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
