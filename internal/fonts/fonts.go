@@ -5,15 +5,11 @@ package fonts
 
 import (
 	"fmt"
-	"math"
 	"sync"
 
-	"github.com/golang/freetype/truetype"
-	"golang.org/x/image/font"
 	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/gomono"
 	"golang.org/x/image/font/gofont/goregular"
-	"golang.org/x/image/math/fixed"
 )
 
 // Face is one of the embedded fonts. The zero value is not a font.
@@ -96,14 +92,14 @@ type Metrics struct {
 
 // parsed holds per-face data; metrics and caches are at size 1 (ems).
 type parsed struct {
-	font    *truetype.Font
+	font    *ttf
 	upem    float64
 	metrics Metrics
 
 	mu      sync.Mutex
 	advance map[rune]float64
-	glyph   map[rune]truetype.Index
-	kern    map[[2]truetype.Index]float64
+	glyph   map[rune]uint16
+	kern    map[[2]uint16]float64
 }
 
 var (
@@ -128,25 +124,19 @@ func load() (map[Face]*parsed, error) {
 	return loaded, errLoad
 }
 
-func parse(ttf []byte) (*parsed, error) {
-	fnt, err := truetype.Parse(ttf)
+func parse(data []byte) (*parsed, error) {
+	fnt, err := parseTTF(data)
 	if err != nil {
 		return nil, err
 	}
 	p := &parsed{
 		font:    fnt,
-		upem:    float64(fnt.FUnitsPerEm()),
+		upem:    float64(fnt.upem),
 		advance: make(map[rune]float64),
-		glyph:   make(map[rune]truetype.Index),
-		kern:    make(map[[2]truetype.Index]float64),
+		glyph:   make(map[rune]uint16),
+		kern:    make(map[[2]uint16]float64),
 	}
-	// The face only reports the vertical metrics. At one pixel per font unit
-	// its glyph mask cache (512 entries by default) is gigabytes of address
-	// space, which the kernel sometimes had to zero: a second and 3.7 GB of
-	// memory per run. One entry is the least NewFace accepts.
-	face := truetype.NewFace(fnt, &truetype.Options{Size: p.upem, DPI: 72, Hinting: font.HintingNone, GlyphCacheEntries: 1})
-	m := face.Metrics()
-	p.metrics = Metrics{Ascent: p.units(m.Ascent), Descent: p.units(m.Descent)}
+	p.metrics = Metrics{Ascent: p.units(fnt.ascent), Descent: p.units(-fnt.descent)}
 	p.metrics.CapHeight, err = p.glyphTop('H')
 	if err != nil {
 		return nil, err
@@ -158,19 +148,25 @@ func parse(ttf []byte) (*parsed, error) {
 	return p, nil
 }
 
-// scale asks freetype for values in font units: one pixel per unit.
-func (p *parsed) scale() fixed.Int26_6 { return fixed.Int26_6(int32(p.upem) << 6) }
+// units converts a value in font units to ems. Values are whole font units:
+// freetype, asked for one pixel per unit, returned them exactly.
+func (p *parsed) units(v int) float64 { return float64(v) / p.upem }
 
-// units converts a value in font units (as 26.6) to ems.
-func (p *parsed) units(v fixed.Int26_6) float64 { return float64(v) / 64 / p.upem }
-
-// glyphTop returns the height of the glyph of r above the baseline in ems.
+// glyphTop returns the top of the control box of the glyph of r (its height
+// above the baseline) in ems.
 func (p *parsed) glyphTop(r rune) (float64, error) {
-	var gb truetype.GlyphBuf
-	if err := gb.Load(p.font, p.scale(), p.font.Index(r), font.HintingNone); err != nil {
-		return 0, err
+	pts, err := p.font.outline(nil, p.font.index(r))
+	if err != nil {
+		return 0, fmt.Errorf("glyph %q: %w", r, err)
 	}
-	return p.units(gb.Bounds.Max.Y), nil
+	if len(pts) == 0 {
+		return 0, nil
+	}
+	top := pts[0].y
+	for _, q := range pts[1:] {
+		top = max(top, q.y)
+	}
+	return top / p.upem, nil
 }
 
 func get(f Face) *parsed {
@@ -193,7 +189,7 @@ func Measure(f Face, size float64, text string) float64 {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	var w float64
-	prev, hasPrev := truetype.Index(0), false
+	prev, hasPrev := uint16(0), false
 	for _, r := range text {
 		g := p.glyphLocked(r)
 		if hasPrev {
@@ -205,30 +201,30 @@ func Measure(f Face, size float64, text string) float64 {
 	return w * size
 }
 
-func (p *parsed) glyphLocked(r rune) truetype.Index {
+func (p *parsed) glyphLocked(r rune) uint16 {
 	if g, ok := p.glyph[r]; ok {
 		return g
 	}
-	g := p.font.Index(r)
+	g := p.font.index(r)
 	p.glyph[r] = g
 	return g
 }
 
-func (p *parsed) advanceLocked(r rune, g truetype.Index) float64 {
+func (p *parsed) advanceLocked(r rune, g uint16) float64 {
 	if a, ok := p.advance[r]; ok {
 		return a
 	}
-	a := p.units(p.font.HMetric(p.scale(), g).AdvanceWidth)
+	a := p.units(p.font.advance(g))
 	p.advance[r] = a
 	return a
 }
 
-func (p *parsed) kernLocked(a, b truetype.Index) float64 {
-	key := [2]truetype.Index{a, b}
+func (p *parsed) kernLocked(a, b uint16) float64 {
+	key := [2]uint16{a, b}
 	if k, ok := p.kern[key]; ok {
 		return k
 	}
-	k := p.units(p.font.Kern(p.scale(), a, b))
+	k := p.units(p.font.kerning(a, b))
 	p.kern[key] = k
 	return k
 }
@@ -272,13 +268,4 @@ func Truncate(f Face, size float64, text string, maxWidth float64) (string, bool
 		}
 	}
 	return string(rs[:lo]) + ellipsis, true
-}
-
-// NewFace returns a rasterising face of f at size px for drawing (PNG).
-// Faces are not safe for concurrent use: create them per renderer.
-func NewFace(f Face, size float64) (font.Face, error) {
-	if size <= 0 || math.IsNaN(size) || math.IsInf(size, 0) {
-		return nil, fmt.Errorf("fonts: invalid size %v", size)
-	}
-	return truetype.NewFace(get(f).font, &truetype.Options{Size: size, DPI: 72, Hinting: font.HintingNone}), nil
 }
