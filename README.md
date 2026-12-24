@@ -124,13 +124,43 @@ relations, 862 edges) this takes crossings from ~3170 to ~190. Then
 sets the width of the gaps between table columns. For a whole-database poster
 add `--columns keys`; for one area use `--focus`.
 
+## The parser as a Go library
+
+The SQL parser and its parse tree types are packages of their own, with no
+dependencies outside the standard library:
+
+- `pkg/pgast`: libpg_query's parse tree as plain Go structs, with the same
+  names, fields and getters as pg_query_go's, `Walk` and `Inspect` in the
+  manner of `go/ast`, and `encoding/json` support for libpg_query's JSON.
+- `pkg/pgparser`: `Parse`, `Split`, `Deparse`, `DeparseSelect`,
+  `QuoteIdent`. It parses the statements that describe a schema (CREATE
+  TABLE, VIEW, INDEX, TYPE, ALTER TABLE, COMMENT, SET) and SELECT with every
+  expression of PostgreSQL 17; other statements are skipped unchecked.
+
+```go
+res, err := pgparser.Parse("CREATE TABLE t (id int PRIMARY KEY, total numeric CHECK (total >= 0))")
+if err != nil {
+	var se *pgparser.SyntaxError // message and offset as PostgreSQL reports them
+	...
+}
+pgast.Inspect(res, func(n any) bool {
+	if c, ok := n.(*pgast.Constraint); ok && c.GetRawExpr() != nil {
+		expr, _ := pgparser.Deparse(c.GetRawExpr()) // total >= 0
+	}
+	return true
+})
+```
+
+`go run ./tools/pgastgen` regenerates `pkg/pgast` from the `pg_query.pb.go`
+of a pg_query_go release (`make pgast`).
+
 ## Development
 
 ```bash
 make help        # targets
 make test        # unit tests
 make lint        # golangci-lint (config in .golangci.yml)
-make fuzz        # fuzz both parsers
+make fuzz        # fuzz the parsers
 make bench       # layout benchmark
 make examples    # render testdata/ into out/
 ```

@@ -2,7 +2,7 @@
 
 `testdata/parser/ast/exprs.jsonl` and `selects.jsonl` hold expressions and
 SELECT statements with the parse tree and deparse that libpg_query gives
-them; `internal/source/sqldump/gram_expr_test.go` checks the pure-Go parser
+them; `pkg/pgparser/gram_expr_test.go` checks the pure-Go parser
 and deparser against them. To regenerate, from the repository root, with a
 build of `tools/pgoracle`:
 

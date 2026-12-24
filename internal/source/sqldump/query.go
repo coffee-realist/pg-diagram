@@ -5,7 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "pgdiagram/internal/pgast"
+	pg_query "pgdiagram/pkg/pgast"
+	"pgdiagram/pkg/pgparser"
 
 	"pgdiagram/internal/schema"
 )
@@ -18,7 +19,7 @@ func deparseExpr(n *pg_query.Node) string {
 		return ""
 	}
 	unqualifyPublicTypes(n)
-	out, err := deparseNode(n)
+	out, err := pgparser.Deparse(n)
 	if err != nil {
 		return ""
 	}

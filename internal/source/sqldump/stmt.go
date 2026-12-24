@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "pgdiagram/internal/pgast"
+	pg_query "pgdiagram/pkg/pgast"
 
 	"pgdiagram/internal/schema"
 )

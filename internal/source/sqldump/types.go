@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "pgdiagram/internal/pgast"
+	pg_query "pgdiagram/pkg/pgast"
 
 	"pgdiagram/internal/schema"
 )
@@ -143,31 +143,20 @@ func typmods(nodes []*pg_query.Node) []string {
 	return out
 }
 
-// Interval field bits of the first interval type modifier (datetime.h).
-const (
-	intervalMonth  = 1 << 1
-	intervalYear   = 1 << 2
-	intervalDay    = 1 << 3
-	intervalHour   = 1 << 10
-	intervalMinute = 1 << 11
-	intervalSecond = 1 << 12
-	intervalFull   = 0x7FFF
-)
-
 var intervalFields = map[int32]string{
-	intervalYear:                 " year",
-	intervalMonth:                " month",
-	intervalDay:                  " day",
-	intervalHour:                 " hour",
-	intervalMinute:               " minute",
-	intervalSecond:               " second",
-	intervalYear | intervalMonth: " year to month",
-	intervalDay | intervalHour:   " day to hour",
-	intervalDay | intervalHour | intervalMinute:                  " day to minute",
-	intervalDay | intervalHour | intervalMinute | intervalSecond: " day to second",
-	intervalHour | intervalMinute:                                " hour to minute",
-	intervalHour | intervalMinute | intervalSecond:               " hour to second",
-	intervalMinute | intervalSecond:                              " minute to second",
+	pg_query.IntervalYear:                          " year",
+	pg_query.IntervalMonth:                         " month",
+	pg_query.IntervalDay:                           " day",
+	pg_query.IntervalHour:                          " hour",
+	pg_query.IntervalMinute:                        " minute",
+	pg_query.IntervalSecond:                        " second",
+	pg_query.IntervalYear | pg_query.IntervalMonth: " year to month",
+	pg_query.IntervalDay | pg_query.IntervalHour:   " day to hour",
+	pg_query.IntervalDay | pg_query.IntervalHour | pg_query.IntervalMinute:                           " day to minute",
+	pg_query.IntervalDay | pg_query.IntervalHour | pg_query.IntervalMinute | pg_query.IntervalSecond: " day to second",
+	pg_query.IntervalHour | pg_query.IntervalMinute:                                                  " hour to minute",
+	pg_query.IntervalHour | pg_query.IntervalMinute | pg_query.IntervalSecond:                        " hour to second",
+	pg_query.IntervalMinute | pg_query.IntervalSecond:                                                " minute to second",
 }
 
 // intervalType renders "interval", "interval day to second(3)" or
@@ -185,7 +174,7 @@ func intervalType(mods []*pg_query.Node) string {
 		return "interval"
 	}
 	fields := ""
-	if ints[0] != intervalFull {
+	if ints[0] != pg_query.IntervalFull {
 		fields = intervalFields[ints[0]]
 	}
 	if len(ints) > 1 {
