@@ -4,12 +4,20 @@
 package fonts
 
 import (
+	_ "embed" // for the font files
 	"fmt"
 	"sync"
+)
 
-	"golang.org/x/image/font/gofont/gobold"
-	"golang.org/x/image/font/gofont/gomono"
-	"golang.org/x/image/font/gofont/goregular"
+// The Go fonts, byte for byte those of golang.org/x/image/font/gofont
+// v0.49.0 (goregular, gobold and gomono); gofont/LICENSE is their licence.
+var (
+	//go:embed gofont/Go-Regular.ttf
+	goRegular []byte
+	//go:embed gofont/Go-Bold.ttf
+	goBold []byte
+	//go:embed gofont/Go-Mono.ttf
+	goMono []byte
 )
 
 // Face is one of the embedded fonts. The zero value is not a font.
@@ -74,11 +82,11 @@ func (f Face) IsBold() bool { return f == Bold }
 func TTF(f Face) []byte {
 	switch f {
 	case Bold:
-		return gobold.TTF
+		return goBold
 	case Mono:
-		return gomono.TTF
+		return goMono
 	default:
-		return goregular.TTF
+		return goRegular
 	}
 }
 
