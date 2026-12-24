@@ -1,9 +1,9 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // deparseSelect prints a SELECT statement as libpg_query's deparser does.
-func deparseSelect(sel *pg_query.SelectStmt) (string, error) {
+func deparseSelect(sel *pgast.SelectStmt) (string, error) {
 	d := &deparser{parts: make([][]byte, 1), touched: []bool{false}}
 	d.selectStmt(sel, ctxNone)
 	if d.err != nil {
@@ -23,7 +23,7 @@ func (d *deparser) commaAndPart() {
 }
 
 // selectStmt is deparseSelectStmt.
-func (d *deparser) selectStmt(s *pg_query.SelectStmt, ctx deparseCtx) {
+func (d *deparser) selectStmt(s *pgast.SelectStmt, ctx deparseCtx) {
 	if s == nil || !d.enter() {
 		d.leave()
 		d.fail()
@@ -31,7 +31,7 @@ func (d *deparser) selectStmt(s *pg_query.SelectStmt, ctx deparseCtx) {
 	}
 	defer d.leave()
 	parens := ctx == ctxSetOp && (len(s.GetSortClause()) > 0 || s.GetLimitOffset() != nil || s.GetLimitCount() != nil ||
-		len(s.GetLockingClause()) > 0 || s.GetWithClause() != nil || s.GetOp() != pg_query.SetOperation_SETOP_NONE)
+		len(s.GetLockingClause()) > 0 || s.GetWithClause() != nil || s.GetOp() != pgast.SetOperation_SETOP_NONE)
 	if parens {
 		d.appendPart(true)
 		d.writeByte('(')
@@ -45,13 +45,13 @@ func (d *deparser) selectStmt(s *pg_query.SelectStmt, ctx deparseCtx) {
 		d.writeByte(' ')
 	}
 	switch s.GetOp() {
-	case pg_query.SetOperation_SETOP_NONE:
+	case pgast.SetOperation_SETOP_NONE:
 		d.simpleSelect(s)
-	case pg_query.SetOperation_SETOP_UNION, pg_query.SetOperation_SETOP_INTERSECT, pg_query.SetOperation_SETOP_EXCEPT:
+	case pgast.SetOperation_SETOP_UNION, pgast.SetOperation_SETOP_INTERSECT, pgast.SetOperation_SETOP_EXCEPT:
 		d.selectStmt(s.GetLarg(), ctxSetOp)
-		kw := map[pg_query.SetOperation]string{
-			pg_query.SetOperation_SETOP_UNION: "UNION", pg_query.SetOperation_SETOP_INTERSECT: "INTERSECT",
-			pg_query.SetOperation_SETOP_EXCEPT: "EXCEPT",
+		kw := map[pgast.SetOperation]string{
+			pgast.SetOperation_SETOP_UNION: "UNION", pgast.SetOperation_SETOP_INTERSECT: "INTERSECT",
+			pgast.SetOperation_SETOP_EXCEPT: "EXCEPT",
 		}[s.GetOp()]
 		if s.GetAll() {
 			kw += " ALL"
@@ -94,7 +94,7 @@ func (d *deparser) selectStmt(s *pg_query.SelectStmt, ctx deparseCtx) {
 
 // simpleSelect prints the SELECT or VALUES of a select without a set
 // operation.
-func (d *deparser) simpleSelect(s *pg_query.SelectStmt) {
+func (d *deparser) simpleSelect(s *pgast.SelectStmt) {
 	if vl := s.GetValuesLists(); len(vl) > 0 {
 		d.appendPartGroup("VALUES")
 		for i, l := range vl {
@@ -192,13 +192,13 @@ func (d *deparser) simpleSelect(s *pg_query.SelectStmt) {
 }
 
 // limitClauses prints LIMIT, FETCH FIRST ... WITH TIES and OFFSET.
-func (d *deparser) limitClauses(s *pg_query.SelectStmt) {
-	ties := s.GetLimitOption() == pg_query.LimitOption_LIMIT_OPTION_WITH_TIES
+func (d *deparser) limitClauses(s *pgast.SelectStmt) {
+	ties := s.GetLimitOption() == pgast.LimitOption_LIMIT_OPTION_WITH_TIES
 	if c := s.GetLimitCount(); c != nil {
 		switch s.GetLimitOption() {
-		case pg_query.LimitOption_LIMIT_OPTION_COUNT:
+		case pgast.LimitOption_LIMIT_OPTION_COUNT:
 			d.appendPartGroup("LIMIT")
-		case pg_query.LimitOption_LIMIT_OPTION_WITH_TIES:
+		case pgast.LimitOption_LIMIT_OPTION_WITH_TIES:
 			d.write("FETCH FIRST ")
 		}
 		switch {
@@ -223,7 +223,7 @@ func (d *deparser) limitClauses(s *pg_query.SelectStmt) {
 
 // groupByList is deparseGroupByList with deparseGroupingSet; parts says
 // whether items are separated as parts (GROUP BY) or by ", ".
-func (d *deparser) groupByList(list []*pg_query.Node, parts bool) {
+func (d *deparser) groupByList(list []*pgast.Node, parts bool) {
 	for i, n := range list {
 		if i > 0 {
 			if parts {
@@ -238,17 +238,17 @@ func (d *deparser) groupByList(list []*pg_query.Node, parts bool) {
 			continue
 		}
 		switch gs.GetKind() {
-		case pg_query.GroupingSetKind_GROUPING_SET_EMPTY:
+		case pgast.GroupingSetKind_GROUPING_SET_EMPTY:
 			d.write("()")
-		case pg_query.GroupingSetKind_GROUPING_SET_ROLLUP:
+		case pgast.GroupingSetKind_GROUPING_SET_ROLLUP:
 			d.write("ROLLUP (")
 			d.exprList(gs.GetContent())
 			d.writeByte(')')
-		case pg_query.GroupingSetKind_GROUPING_SET_CUBE:
+		case pgast.GroupingSetKind_GROUPING_SET_CUBE:
 			d.write("CUBE (")
 			d.exprList(gs.GetContent())
 			d.writeByte(')')
-		case pg_query.GroupingSetKind_GROUPING_SET_SETS:
+		case pgast.GroupingSetKind_GROUPING_SET_SETS:
 			d.write("GROUPING SETS (")
 			d.groupByList(gs.GetContent(), true)
 			d.writeByte(')')
@@ -259,7 +259,7 @@ func (d *deparser) groupByList(list []*pg_query.Node, parts bool) {
 }
 
 // withClause is deparseWithClause with deparseCommonTableExpr.
-func (d *deparser) withClause(w *pg_query.WithClause) {
+func (d *deparser) withClause(w *pgast.WithClause) {
 	d.appendPartGroup("WITH")
 	if w.GetRecursive() {
 		d.write("RECURSIVE ")
@@ -281,9 +281,9 @@ func (d *deparser) withClause(w *pg_query.WithClause) {
 		}
 		d.write(" AS ")
 		switch cte.GetCtematerialized() {
-		case pg_query.CTEMaterialize_CTEMaterializeAlways:
+		case pgast.CTEMaterialize_CTEMaterializeAlways:
 			d.write("MATERIALIZED ")
-		case pg_query.CTEMaterialize_CTEMaterializeNever:
+		case pgast.CTEMaterialize_CTEMaterializeNever:
 			d.write("NOT MATERIALIZED ")
 		}
 		d.writeByte('(')
@@ -295,7 +295,7 @@ func (d *deparser) withClause(w *pg_query.WithClause) {
 }
 
 // nameList is deparseNameList.
-func (d *deparser) nameList(names []*pg_query.Node) {
+func (d *deparser) nameList(names []*pgast.Node) {
 	for i, n := range names {
 		if i > 0 {
 			d.write(", ")
@@ -305,10 +305,10 @@ func (d *deparser) nameList(names []*pg_query.Node) {
 }
 
 // lockingClause is deparseLockingClause.
-func (d *deparser) lockingClause(l *pg_query.LockingClause) {
-	kw, ok := map[pg_query.LockClauseStrength]string{
-		pg_query.LockClauseStrength_LCS_FORKEYSHARE: "FOR KEY SHARE", pg_query.LockClauseStrength_LCS_FORSHARE: "FOR SHARE",
-		pg_query.LockClauseStrength_LCS_FORNOKEYUPDATE: "FOR NO KEY UPDATE", pg_query.LockClauseStrength_LCS_FORUPDATE: "FOR UPDATE",
+func (d *deparser) lockingClause(l *pgast.LockingClause) {
+	kw, ok := map[pgast.LockClauseStrength]string{
+		pgast.LockClauseStrength_LCS_FORKEYSHARE: "FOR KEY SHARE", pgast.LockClauseStrength_LCS_FORSHARE: "FOR SHARE",
+		pgast.LockClauseStrength_LCS_FORNOKEYUPDATE: "FOR NO KEY UPDATE", pgast.LockClauseStrength_LCS_FORUPDATE: "FOR UPDATE",
 	}[l.GetStrength()]
 	if !ok {
 		d.fail()
@@ -326,25 +326,25 @@ func (d *deparser) lockingClause(l *pg_query.LockingClause) {
 		d.writeByte(' ')
 	}
 	switch l.GetWaitPolicy() {
-	case pg_query.LockWaitPolicy_LockWaitError:
+	case pgast.LockWaitPolicy_LockWaitError:
 		d.write("NOWAIT")
-	case pg_query.LockWaitPolicy_LockWaitSkip:
+	case pgast.LockWaitPolicy_LockWaitSkip:
 		d.write("SKIP LOCKED")
 	}
 	d.removeTrailingSpace()
 }
 
 // tableRef is deparseTableRef.
-func (d *deparser) tableRef(n *pg_query.Node) {
+func (d *deparser) tableRef(n *pgast.Node) {
 	if !d.enter() {
 		d.leave()
 		return
 	}
 	defer d.leave()
 	switch v := n.GetNode().(type) {
-	case *pg_query.Node_RangeVar:
+	case *pgast.Node_RangeVar:
 		d.rangeVar(v.RangeVar)
-	case *pg_query.Node_RangeTableSample:
+	case *pgast.Node_RangeTableSample:
 		rts := v.RangeTableSample
 		d.rangeVar(rts.GetRelation().GetRangeVar())
 		d.write(" TABLESAMPLE ")
@@ -358,9 +358,9 @@ func (d *deparser) tableRef(n *pg_query.Node) {
 			d.write(") ")
 		}
 		d.removeTrailingSpace()
-	case *pg_query.Node_RangeFunction:
+	case *pgast.Node_RangeFunction:
 		d.rangeFunction(v.RangeFunction)
-	case *pg_query.Node_RangeSubselect:
+	case *pgast.Node_RangeSubselect:
 		rs := v.RangeSubselect
 		if rs.GetLateral() {
 			d.write("LATERAL ")
@@ -372,11 +372,11 @@ func (d *deparser) tableRef(n *pg_query.Node) {
 			d.writeByte(' ')
 			d.alias(rs.GetAlias())
 		}
-	case *pg_query.Node_JoinExpr:
+	case *pgast.Node_JoinExpr:
 		d.joinExpr(v.JoinExpr)
-	case *pg_query.Node_RangeTableFunc:
+	case *pgast.Node_RangeTableFunc:
 		d.rangeTableFunc(v.RangeTableFunc)
-	case *pg_query.Node_JsonTable:
+	case *pgast.Node_JsonTable:
 		d.jsonTable(v.JsonTable)
 	default:
 		d.fail()
@@ -384,7 +384,7 @@ func (d *deparser) tableRef(n *pg_query.Node) {
 }
 
 // rangeVar is deparseRangeVar.
-func (d *deparser) rangeVar(rv *pg_query.RangeVar) {
+func (d *deparser) rangeVar(rv *pgast.RangeVar) {
 	if rv == nil {
 		d.fail()
 		return
@@ -408,7 +408,7 @@ func (d *deparser) rangeVar(rv *pg_query.RangeVar) {
 }
 
 // alias is deparseAlias.
-func (d *deparser) alias(a *pg_query.Alias) {
+func (d *deparser) alias(a *pgast.Alias) {
 	d.write(quoteIdent(a.GetAliasname()))
 	if cols := a.GetColnames(); len(cols) > 0 {
 		d.writeByte('(')
@@ -418,7 +418,7 @@ func (d *deparser) alias(a *pg_query.Alias) {
 }
 
 // joinExpr is deparseJoinExpr.
-func (d *deparser) joinExpr(j *pg_query.JoinExpr) {
+func (d *deparser) joinExpr(j *pgast.JoinExpr) {
 	if j.GetLarg() == nil || j.GetRarg() == nil {
 		d.fail()
 		return
@@ -434,15 +434,15 @@ func (d *deparser) joinExpr(j *pg_query.JoinExpr) {
 		d.write("NATURAL ")
 	}
 	switch j.GetJointype() {
-	case pg_query.JoinType_JOIN_INNER:
+	case pgast.JoinType_JOIN_INNER:
 		if !j.GetIsNatural() && j.GetQuals() == nil && len(j.GetUsingClause()) == 0 {
 			d.write("CROSS ")
 		}
-	case pg_query.JoinType_JOIN_LEFT:
+	case pgast.JoinType_JOIN_LEFT:
 		d.write("LEFT ")
-	case pg_query.JoinType_JOIN_FULL:
+	case pgast.JoinType_JOIN_FULL:
 		d.write("FULL ")
-	case pg_query.JoinType_JOIN_RIGHT:
+	case pgast.JoinType_JOIN_RIGHT:
 		d.write("RIGHT ")
 	default:
 		d.fail()
@@ -478,11 +478,11 @@ func (d *deparser) joinExpr(j *pg_query.JoinExpr) {
 }
 
 // rangeFunction is deparseRangeFunction.
-func (d *deparser) rangeFunction(rf *pg_query.RangeFunction) {
+func (d *deparser) rangeFunction(rf *pgast.RangeFunction) {
 	if rf.GetLateral() {
 		d.write("LATERAL ")
 	}
-	fn := func(pair *pg_query.Node) {
+	fn := func(pair *pgast.Node) {
 		items := pair.GetList().GetItems()
 		if len(items) != 2 {
 			d.fail()
@@ -534,7 +534,7 @@ func (d *deparser) rangeFunction(rf *pg_query.RangeFunction) {
 
 // columnDefs prints the column definitions of a function returning record
 // as deparseColumnDef does: name, type and collation.
-func (d *deparser) columnDefs(defs []*pg_query.Node) {
+func (d *deparser) columnDefs(defs []*pgast.Node) {
 	for i, n := range defs {
 		cd := n.GetColumnDef()
 		if cd == nil || cd.GetRawDefault() != nil || len(cd.GetConstraints()) > 0 || len(cd.GetFdwoptions()) > 0 ||
@@ -561,14 +561,14 @@ func (d *deparser) columnDefs(defs []*pg_query.Node) {
 }
 
 // funcExprWindowless is deparseFuncExprWindowless.
-func (d *deparser) funcExprWindowless(n *pg_query.Node) {
+func (d *deparser) funcExprWindowless(n *pgast.Node) {
 	switch v := n.GetNode().(type) {
-	case *pg_query.Node_FuncCall:
+	case *pgast.Node_FuncCall:
 		d.funcCall(v.FuncCall, ctxNone)
-	case *pg_query.Node_TypeCast:
+	case *pgast.Node_TypeCast:
 		d.typeCast(v.TypeCast, ctxFuncExpr)
-	case *pg_query.Node_SqlvalueFunction, *pg_query.Node_CoalesceExpr, *pg_query.Node_MinMaxExpr, *pg_query.Node_XmlExpr,
-		*pg_query.Node_XmlSerialize:
+	case *pgast.Node_SqlvalueFunction, *pgast.Node_CoalesceExpr, *pgast.Node_MinMaxExpr, *pgast.Node_XmlExpr,
+		*pgast.Node_XmlSerialize:
 		d.funcExpr(n, ctxNone)
 	default:
 		// The SQL/JSON functions hit an Assert in deparseFuncExprWindowless,

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 	"github.com/coffee-realist/pg-diagram/pkg/pgparser"
 
 	"github.com/coffee-realist/pg-diagram/internal/schema"
@@ -14,7 +14,7 @@ import (
 // deparseExpr prints an expression in PostgreSQL syntax as libpg_query's
 // deparser prints it in a select list ("SELECT <expr>"). It returns "" for
 // nil or for an expression the deparser does not support.
-func deparseExpr(n *pg_query.Node) string {
+func deparseExpr(n *pgast.Node) string {
 	if n == nil {
 		return ""
 	}
@@ -29,9 +29,9 @@ func deparseExpr(n *pg_query.Node) string {
 
 // unqualifyPublicTypes drops the "public." qualifier of type names inside an
 // expression, so casts print as format_type would: 'a'::order_status.
-func unqualifyPublicTypes(n *pg_query.Node) {
-	pg_query.Inspect(n, func(m any) bool {
-		tn, ok := m.(*pg_query.TypeName)
+func unqualifyPublicTypes(n *pgast.Node) {
+	pgast.Inspect(n, func(m any) bool {
+		tn, ok := m.(*pgast.TypeName)
 		if !ok {
 			return true
 		}
@@ -46,9 +46,9 @@ func unqualifyPublicTypes(n *pg_query.Node) {
 // nodes anywhere in the tree (joins, subqueries, CTE bodies, sublinks),
 // except references to CTE names in scope. The result is qualified, sorted
 // and free of duplicates.
-func (p *parser) dependencies(query *pg_query.Node) []schema.Name {
+func (p *parser) dependencies(query *pgast.Node) []schema.Name {
 	set := map[schema.Name]struct{}{}
-	pg_query.Walk(depsVisitor{p: p, set: set}, query)
+	pgast.Walk(depsVisitor{p: p, set: set}, query)
 	if len(set) == 0 {
 		return nil
 	}
@@ -61,7 +61,7 @@ func (p *parser) dependencies(query *pg_query.Node) []schema.Name {
 }
 
 type withClauser interface {
-	GetWithClause() *pg_query.WithClause
+	GetWithClause() *pgast.WithClause
 }
 
 // depsVisitor collects the relations of RangeVar nodes into set, except
@@ -72,9 +72,9 @@ type depsVisitor struct {
 	set  map[schema.Name]struct{}
 }
 
-func (v depsVisitor) Visit(node any) pg_query.Visitor {
+func (v depsVisitor) Visit(node any) pgast.Visitor {
 	switch msg := node.(type) {
-	case *pg_query.RangeVar:
+	case *pgast.RangeVar:
 		if msg.GetSchemaname() == "" && v.ctes[msg.GetRelname()] {
 			return nil
 		}
@@ -110,18 +110,18 @@ type scopeEntry struct {
 
 // viewColumns derives the output columns of a SELECT: names as PostgreSQL
 // would choose them and, for plain column references and casts, types.
-func (p *parser) viewColumns(sel *pg_query.SelectStmt) []schema.Column {
+func (p *parser) viewColumns(sel *pgast.SelectStmt) []schema.Column {
 	return p.selectColumns(sel, nil, 0)
 }
 
-func (p *parser) selectColumns(sel *pg_query.SelectStmt, outer map[string]*schema.Relation, depth int) []schema.Column {
+func (p *parser) selectColumns(sel *pgast.SelectStmt, outer map[string]*schema.Relation, depth int) []schema.Column {
 	cols := []schema.Column{}
 	if sel == nil || depth > 100 {
 		return cols
 	}
 	ctes := p.cteRelations(sel.GetWithClause(), outer, depth)
 	// A set operation takes its column names and types from the left branch.
-	for sel.GetOp() != pg_query.SetOperation_SETOP_NONE && sel.GetLarg() != nil {
+	for sel.GetOp() != pgast.SetOperation_SETOP_NONE && sel.GetLarg() != nil {
 		sel = sel.GetLarg()
 		ctes = p.cteRelations(sel.GetWithClause(), ctes, depth)
 	}
@@ -158,7 +158,7 @@ func (p *parser) selectColumns(sel *pg_query.SelectStmt, outer map[string]*schem
 
 // cteRelations computes the columns of the CTEs of a WITH clause, so that
 // selects from a CTE can resolve column types too.
-func (p *parser) cteRelations(wc *pg_query.WithClause, outer map[string]*schema.Relation, depth int) map[string]*schema.Relation {
+func (p *parser) cteRelations(wc *pgast.WithClause, outer map[string]*schema.Relation, depth int) map[string]*schema.Relation {
 	if wc == nil || len(wc.GetCtes()) == 0 {
 		return outer
 	}
@@ -184,7 +184,7 @@ func (p *parser) cteRelations(wc *pg_query.WithClause, outer map[string]*schema.
 }
 
 // fromScope appends the relations a FROM item makes visible.
-func (p *parser) fromScope(scope []scopeEntry, n *pg_query.Node, ctes map[string]*schema.Relation, depth int) []scopeEntry {
+func (p *parser) fromScope(scope []scopeEntry, n *pgast.Node, ctes map[string]*schema.Relation, depth int) []scopeEntry {
 	switch {
 	case n.GetRangeVar() != nil:
 		rv := n.GetRangeVar()
@@ -214,7 +214,7 @@ func (p *parser) fromScope(scope []scopeEntry, n *pg_query.Node, ctes map[string
 
 // exprType returns the type of a column reference resolved through the
 // FROM scope, or of a cast; "" when it cannot be told without the catalog.
-func (p *parser) exprType(n *pg_query.Node, scope []scopeEntry) string {
+func (p *parser) exprType(n *pgast.Node, scope []scopeEntry) string {
 	if tc := n.GetTypeCast(); tc != nil && tc.GetTypeName() != nil {
 		typ, _ := p.formatType(tc.GetTypeName())
 		return typ
@@ -260,14 +260,14 @@ func (e *scopeEntry) matches(qual []string) bool {
 	}
 }
 
-func isStar(cr *pg_query.ColumnRef) bool {
+func isStar(cr *pgast.ColumnRef) bool {
 	f := cr.GetFields()
 	return len(f) > 0 && f[len(f)-1].GetAStar() != nil
 }
 
 // expandStar lists the columns that "*" or "t.*" stands for, as far as the
 // relations in scope are known.
-func expandStar(cr *pg_query.ColumnRef, scope []scopeEntry) []schema.Column {
+func expandStar(cr *pgast.ColumnRef, scope []scopeEntry) []schema.Column {
 	qual := strList(cr.GetFields())
 	var cols []schema.Column
 	for i := range scope {
@@ -287,7 +287,7 @@ func expandStar(cr *pg_query.ColumnRef, scope []scopeEntry) []schema.Column {
 
 // figureColname follows PostgreSQL's FigureColname for the common cases:
 // the name a select-list item gets when it has no AS.
-func figureColname(n *pg_query.Node) string {
+func figureColname(n *pgast.Node) string {
 	switch {
 	case n.GetColumnRef() != nil:
 		if f := strList(n.GetColumnRef().GetFields()); len(f) > 0 {
@@ -319,7 +319,7 @@ func figureColname(n *pg_query.Node) string {
 	case n.GetNullIfExpr() != nil:
 		return "nullif"
 	case n.GetMinMaxExpr() != nil:
-		if n.GetMinMaxExpr().GetOp() == pg_query.MinMaxOp_IS_LEAST {
+		if n.GetMinMaxExpr().GetOp() == pgast.MinMaxOp_IS_LEAST {
 			return "least"
 		}
 		return "greatest"
@@ -332,11 +332,11 @@ func figureColname(n *pg_query.Node) string {
 	case n.GetSubLink() != nil:
 		sl := n.GetSubLink()
 		switch sl.GetSubLinkType() {
-		case pg_query.SubLinkType_EXISTS_SUBLINK:
+		case pgast.SubLinkType_EXISTS_SUBLINK:
 			return "exists"
-		case pg_query.SubLinkType_ARRAY_SUBLINK:
+		case pgast.SubLinkType_ARRAY_SUBLINK:
 			return "array"
-		case pg_query.SubLinkType_EXPR_SUBLINK:
+		case pgast.SubLinkType_EXPR_SUBLINK:
 			if tl := sl.GetSubselect().GetSelectStmt().GetTargetList(); len(tl) == 1 {
 				rt := tl[0].GetResTarget()
 				if rt.GetName() != "" {
@@ -349,7 +349,7 @@ func figureColname(n *pg_query.Node) string {
 	return "?column?"
 }
 
-func sqlValueFunctionName(op pg_query.SQLValueFunctionOp) string {
+func sqlValueFunctionName(op pgast.SQLValueFunctionOp) string {
 	name := strings.TrimPrefix(op.String(), "SVFOP_")
 	name = strings.TrimSuffix(name, "_N")
 	return strings.ToLower(name)

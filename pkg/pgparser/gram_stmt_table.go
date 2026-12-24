@@ -1,14 +1,14 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // CREATE TABLE, CREATE FOREIGN TABLE and CREATE TABLE AS.
 
 // createTable parses CREATE [persistence] TABLE after OptTemp: a column
 // list, OF type, PARTITION OF parent, or AS query.
-func (g *gram) createTable(persistence string) (*pg_query.Node, error) {
+func (g *gram) createTable(persistence string) (*pgast.Node, error) {
 	g.next() // TABLE
-	cs := &pg_query.CreateStmt{Oncommit: pg_query.OnCommitAction_ONCOMMIT_NOOP}
+	cs := &pgast.CreateStmt{Oncommit: pgast.OnCommitAction_ONCOMMIT_NOOP}
 	var err error
 	if cs.IfNotExists, err = g.ifNotExists(); err != nil {
 		return nil, err
@@ -28,7 +28,7 @@ func (g *gram) createTable(persistence string) (*pg_query.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		cs.OfTypename = &pg_query.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(start)}
+		cs.OfTypename = &pgast.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(start)}
 		if cs.TableElts, err = g.optTypedTableElements(); err != nil {
 			return nil, err
 		}
@@ -55,12 +55,12 @@ func (g *gram) createTable(persistence string) (*pg_query.Node, error) {
 	if err := g.createTableTail(cs); err != nil {
 		return nil, err
 	}
-	return &pg_query.Node{Node: &pg_query.Node_CreateStmt{CreateStmt: cs}}, nil
+	return &pgast.Node{Node: &pgast.Node_CreateStmt{CreateStmt: cs}}, nil
 }
 
 // partitionOf parses the rest of PARTITION OF parent [(elements)]
 // PartitionBoundSpec.
-func (g *gram) partitionOf(cs *pg_query.CreateStmt) error {
+func (g *gram) partitionOf(cs *pgast.CreateStmt) error {
 	if err := g.expect("of"); err != nil {
 		return err
 	}
@@ -68,7 +68,7 @@ func (g *gram) partitionOf(cs *pg_query.CreateStmt) error {
 	if err != nil {
 		return err
 	}
-	cs.InhRelations = []*pg_query.Node{rangeVarNode(parent)}
+	cs.InhRelations = []*pgast.Node{rangeVarNode(parent)}
 	if cs.TableElts, err = g.optTypedTableElements(); err != nil {
 		return err
 	}
@@ -79,7 +79,7 @@ func (g *gram) partitionOf(cs *pg_query.CreateStmt) error {
 // createTableTail parses what follows the elements of CREATE TABLE:
 // OptPartitionSpec, USING method, OptWith, OnCommitOption and
 // OptTableSpace.
-func (g *gram) createTableTail(cs *pg_query.CreateStmt) error {
+func (g *gram) createTableTail(cs *pgast.CreateStmt) error {
 	var err error
 	if g.is("partition") {
 		if cs.Partspec, err = g.partitionSpec(); err != nil {
@@ -102,7 +102,7 @@ func (g *gram) createTableTail(cs *pg_query.CreateStmt) error {
 }
 
 // optWith parses OptWith: WITH reloptions, WITHOUT OIDS or nothing.
-func (g *gram) optWith() ([]*pg_query.Node, error) {
+func (g *gram) optWith() ([]*pgast.Node, error) {
 	if g.accept("without") {
 		return nil, g.expect("oids")
 	}
@@ -113,20 +113,20 @@ func (g *gram) optWith() ([]*pg_query.Node, error) {
 }
 
 // onCommit parses OnCommitOption.
-func (g *gram) onCommit() (pg_query.OnCommitAction, error) {
+func (g *gram) onCommit() (pgast.OnCommitAction, error) {
 	if !g.accept("on") {
-		return pg_query.OnCommitAction_ONCOMMIT_NOOP, nil
+		return pgast.OnCommitAction_ONCOMMIT_NOOP, nil
 	}
 	if err := g.expect("commit"); err != nil {
 		return 0, err
 	}
 	switch {
 	case g.accept("drop"):
-		return pg_query.OnCommitAction_ONCOMMIT_DROP, nil
+		return pgast.OnCommitAction_ONCOMMIT_DROP, nil
 	case g.accept("delete"):
-		return pg_query.OnCommitAction_ONCOMMIT_DELETE_ROWS, g.expect("rows")
+		return pgast.OnCommitAction_ONCOMMIT_DELETE_ROWS, g.expect("rows")
 	case g.accept("preserve"):
-		return pg_query.OnCommitAction_ONCOMMIT_PRESERVE_ROWS, g.expect("rows")
+		return pgast.OnCommitAction_ONCOMMIT_PRESERVE_ROWS, g.expect("rows")
 	}
 	return 0, g.syntaxError()
 }
@@ -145,8 +145,8 @@ func (g *gram) isCreateTableAs() bool {
 
 // createTableAs parses the rest of CREATE TABLE ... AS query [WITH [NO]
 // DATA] after the table name: create_as_target and the query.
-func (g *gram) createTableAs(rel *pg_query.RangeVar, ifNotExists bool) (*pg_query.Node, error) {
-	into := &pg_query.IntoClause{Rel: rel}
+func (g *gram) createTableAs(rel *pgast.RangeVar, ifNotExists bool) (*pgast.Node, error) {
+	into := &pgast.IntoClause{Rel: rel}
 	var err error
 	if into.ColNames, err = g.optColumnList(); err != nil {
 		return nil, err
@@ -165,13 +165,13 @@ func (g *gram) createTableAs(rel *pg_query.RangeVar, ifNotExists bool) (*pg_quer
 	if into.TableSpaceName, err = g.optTableSpace(); err != nil {
 		return nil, err
 	}
-	return g.createAsQuery(into, pg_query.ObjectType_OBJECT_TABLE, ifNotExists)
+	return g.createAsQuery(into, pgast.ObjectType_OBJECT_TABLE, ifNotExists)
 }
 
 // createAsQuery parses AS SelectStmt opt_with_data, the end of CREATE
 // TABLE AS and CREATE MATERIALIZED VIEW. AS EXECUTE is not a schema
 // statement and is skipped.
-func (g *gram) createAsQuery(into *pg_query.IntoClause, objtype pg_query.ObjectType, ifNotExists bool) (*pg_query.Node, error) {
+func (g *gram) createAsQuery(into *pgast.IntoClause, objtype pgast.ObjectType, ifNotExists bool) (*pgast.Node, error) {
 	if err := g.expect("as"); err != nil {
 		return nil, err
 	}
@@ -188,16 +188,16 @@ func (g *gram) createAsQuery(into *pg_query.IntoClause, objtype pg_query.ObjectT
 			return nil, err
 		}
 	}
-	return &pg_query.Node{Node: &pg_query.Node_CreateTableAsStmt{CreateTableAsStmt: &pg_query.CreateTableAsStmt{
+	return &pgast.Node{Node: &pgast.Node_CreateTableAsStmt{CreateTableAsStmt: &pgast.CreateTableAsStmt{
 		Query: query, Into: into, Objtype: objtype, IfNotExists: ifNotExists,
 	}}}, nil
 }
 
 // createForeignTable parses CREATE FOREIGN TABLE: columns or PARTITION OF,
 // SERVER name and OPTIONS.
-func (g *gram) createForeignTable() (*pg_query.Node, error) {
+func (g *gram) createForeignTable() (*pgast.Node, error) {
 	g.i += 2 // FOREIGN TABLE
-	cs := &pg_query.CreateStmt{Oncommit: pg_query.OnCommitAction_ONCOMMIT_NOOP}
+	cs := &pgast.CreateStmt{Oncommit: pgast.OnCommitAction_ONCOMMIT_NOOP}
 	var err error
 	if cs.IfNotExists, err = g.ifNotExists(); err != nil {
 		return nil, err
@@ -228,22 +228,22 @@ func (g *gram) createForeignTable() (*pg_query.Node, error) {
 	if err := g.expect("server"); err != nil {
 		return nil, err
 	}
-	fs := &pg_query.CreateForeignTableStmt{BaseStmt: cs}
+	fs := &pgast.CreateForeignTableStmt{BaseStmt: cs}
 	if fs.Servername, err = g.colID(); err != nil {
 		return nil, err
 	}
 	if fs.Options, err = g.genericOptions(); err != nil {
 		return nil, err
 	}
-	return &pg_query.Node{Node: &pg_query.Node_CreateForeignTableStmt{CreateForeignTableStmt: fs}}, nil
+	return &pgast.Node{Node: &pgast.Node_CreateForeignTableStmt{CreateForeignTableStmt: fs}}, nil
 }
 
 // tableElements parses '(' OptTableElementList ')'.
-func (g *gram) tableElements() ([]*pg_query.Node, error) {
+func (g *gram) tableElements() ([]*pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var elts []*pg_query.Node
+	var elts []*pgast.Node
 	for !g.isSelf(")") || len(elts) > 0 {
 		e, err := g.tableElement()
 		if err != nil {
@@ -258,7 +258,7 @@ func (g *gram) tableElements() ([]*pg_query.Node, error) {
 }
 
 // tableElement parses TableElement: a column, LIKE or a table constraint.
-func (g *gram) tableElement() (*pg_query.Node, error) {
+func (g *gram) tableElement() (*pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -287,13 +287,13 @@ func (g *gram) isTableConstraint() bool {
 
 // optTypedTableElements parses OptTypedTableElementList of OF and
 // PARTITION OF: columns without types, and table constraints.
-func (g *gram) optTypedTableElements() ([]*pg_query.Node, error) {
+func (g *gram) optTypedTableElements() ([]*pgast.Node, error) {
 	if !g.acceptSelf("(") {
 		return nil, nil
 	}
-	var elts []*pg_query.Node
+	var elts []*pgast.Node
 	for {
-		var e *pg_query.Node
+		var e *pgast.Node
 		var err error
 		if g.isTableConstraint() {
 			e, err = g.tableConstraint()
@@ -326,13 +326,13 @@ var likeOptions = map[string]uint32{
 }
 
 // tableLike parses LIKE qualified_name {INCLUDING | EXCLUDING option}.
-func (g *gram) tableLike() (*pg_query.Node, error) {
+func (g *gram) tableLike() (*pgast.Node, error) {
 	g.next() // LIKE
 	rel, err := g.qualifiedName()
 	if err != nil {
 		return nil, err
 	}
-	tl := &pg_query.TableLikeClause{Relation: rel}
+	tl := &pgast.TableLikeClause{Relation: rel}
 	for g.is("including") || g.is("excluding") {
 		including := g.next().str == "including"
 		t := g.peek()
@@ -347,5 +347,5 @@ func (g *gram) tableLike() (*pg_query.Node, error) {
 			tl.Options &^= bits
 		}
 	}
-	return &pg_query.Node{Node: &pg_query.Node_TableLikeClause{TableLikeClause: tl}}, nil
+	return &pgast.Node{Node: &pgast.Node_TableLikeClause{TableLikeClause: tl}}, nil
 }

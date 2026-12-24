@@ -3,17 +3,17 @@ package pgparser
 import (
 	"strconv"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // xmlExpr is deparseXmlExpr for the forms the parser makes.
-func (d *deparser) xmlExpr(x *pg_query.XmlExpr) {
+func (d *deparser) xmlExpr(x *pgast.XmlExpr) {
 	switch x.GetOp() {
-	case pg_query.XmlExprOp_IS_XMLCONCAT:
+	case pgast.XmlExprOp_IS_XMLCONCAT:
 		d.write("xmlconcat(")
 		d.exprList(x.GetArgs())
 		d.writeByte(')')
-	case pg_query.XmlExprOp_IS_DOCUMENT:
+	case pgast.XmlExprOp_IS_DOCUMENT:
 		if len(x.GetArgs()) != 1 {
 			d.fail()
 			return
@@ -27,9 +27,9 @@ func (d *deparser) xmlExpr(x *pg_query.XmlExpr) {
 
 // catalogFunc returns the name of a pg_catalog function written with SQL
 // syntax (COERCE_SQL_SYNTAX), or "".
-func catalogFunc(fc *pg_query.FuncCall) string {
+func catalogFunc(fc *pgast.FuncCall) string {
 	names := fc.GetFuncname()
-	if fc.GetFuncformat() != pg_query.CoercionForm_COERCE_SQL_SYNTAX || len(names) != 2 ||
+	if fc.GetFuncformat() != pgast.CoercionForm_COERCE_SQL_SYNTAX || len(names) != 2 ||
 		names[0].GetString_().GetSval() != "pg_catalog" {
 		return ""
 	}
@@ -38,7 +38,7 @@ func catalogFunc(fc *pg_query.FuncCall) string {
 
 // funcCall is deparseFuncCall: the SQL-standard forms first, then the
 // ordinary call with its aggregate and window clauses.
-func (d *deparser) funcCall(fc *pg_query.FuncCall, ctx deparseCtx) {
+func (d *deparser) funcCall(fc *pgast.FuncCall, ctx deparseCtx) {
 	args := fc.GetArgs()
 	names := fc.GetFuncname()
 	if len(names) == 2 && names[0].GetString_().GetSval() == "pg_catalog" &&
@@ -111,7 +111,7 @@ func (d *deparser) funcCall(fc *pg_query.FuncCall, ctx deparseCtx) {
 
 // sqlSyntaxCall prints the pg_catalog functions that have SQL-standard
 // syntax; it reports false for other calls.
-func (d *deparser) sqlSyntaxCall(fc *pg_query.FuncCall, ctx deparseCtx) bool {
+func (d *deparser) sqlSyntaxCall(fc *pgast.FuncCall, ctx deparseCtx) bool {
 	args := fc.GetArgs()
 	arg := func(i int) {
 		d.expr(args[i], ctxAExpr)
@@ -216,7 +216,7 @@ func (d *deparser) sqlSyntaxCall(fc *pg_query.FuncCall, ctx deparseCtx) bool {
 
 // constValue prints the value of a constant as deparseValue does outside
 // constant context: a string without quotes.
-func (d *deparser) constValue(n *pg_query.Node) {
+func (d *deparser) constValue(n *pgast.Node) {
 	c := n.GetAConst()
 	if c == nil || c.GetIsnull() {
 		d.fail()
@@ -226,7 +226,7 @@ func (d *deparser) constValue(n *pg_query.Node) {
 }
 
 // sortClause is deparseOptSortClause outside a SELECT.
-func (d *deparser) sortClause(list []*pg_query.Node) {
+func (d *deparser) sortClause(list []*pgast.Node) {
 	if len(list) == 0 {
 		return
 	}
@@ -241,7 +241,7 @@ func (d *deparser) sortClause(list []*pg_query.Node) {
 }
 
 // sortBy is deparseSortBy.
-func (d *deparser) sortBy(s *pg_query.SortBy) {
+func (d *deparser) sortBy(s *pgast.SortBy) {
 	if s == nil {
 		d.fail()
 		return
@@ -249,25 +249,25 @@ func (d *deparser) sortBy(s *pg_query.SortBy) {
 	d.expr(s.GetNode(), ctxAExpr)
 	d.writeByte(' ')
 	switch s.GetSortbyDir() {
-	case pg_query.SortByDir_SORTBY_ASC:
+	case pgast.SortByDir_SORTBY_ASC:
 		d.write("ASC ")
-	case pg_query.SortByDir_SORTBY_DESC:
+	case pgast.SortByDir_SORTBY_DESC:
 		d.write("DESC ")
-	case pg_query.SortByDir_SORTBY_USING:
+	case pgast.SortByDir_SORTBY_USING:
 		d.write("USING ")
 		d.qualOp(s.GetUseOp())
 	}
 	switch s.GetSortbyNulls() {
-	case pg_query.SortByNulls_SORTBY_NULLS_FIRST:
+	case pgast.SortByNulls_SORTBY_NULLS_FIRST:
 		d.write("NULLS FIRST ")
-	case pg_query.SortByNulls_SORTBY_NULLS_LAST:
+	case pgast.SortByNulls_SORTBY_NULLS_LAST:
 		d.write("NULLS LAST ")
 	}
 	d.removeTrailingSpace()
 }
 
 // windowDef is deparseWindowDef; the caller prints the name.
-func (d *deparser) windowDef(w *pg_query.WindowDef) {
+func (d *deparser) windowDef(w *pgast.WindowDef) {
 	opts := w.GetFrameOptions()
 	if w.GetRefname() == "" && len(w.GetPartitionClause()) == 0 && len(w.GetOrderClause()) == 0 && opts&frameNonDefault == 0 {
 		d.write("()")
@@ -297,7 +297,7 @@ func (d *deparser) windowDef(w *pg_query.WindowDef) {
 }
 
 // frame prints the frame clause of a window definition.
-func (d *deparser) frame(w *pg_query.WindowDef) {
+func (d *deparser) frame(w *pgast.WindowDef) {
 	opts := w.GetFrameOptions()
 	switch {
 	case opts&frameRange != 0:
@@ -352,7 +352,7 @@ func (d *deparser) frame(w *pg_query.WindowDef) {
 }
 
 // typeCast is deparseTypeCast.
-func (d *deparser) typeCast(tc *pg_query.TypeCast, ctx deparseCtx) {
+func (d *deparser) typeCast(tc *pgast.TypeCast, ctx deparseCtx) {
 	arg, tn := tc.GetArg(), tc.GetTypeName()
 	if arg == nil || tn == nil {
 		d.fail()
@@ -409,7 +409,7 @@ var catalogTypeNames = map[string]string{
 }
 
 // typeName is deparseTypeName.
-func (d *deparser) typeName(tn *pg_query.TypeName) {
+func (d *deparser) typeName(tn *pgast.TypeName) {
 	if tn.GetSetof() {
 		d.write("SETOF ")
 	}
@@ -454,11 +454,11 @@ func (d *deparser) typeName(tn *pg_query.TypeName) {
 				d.write(", ")
 			}
 			switch v := m.GetNode().(type) {
-			case *pg_query.Node_AConst:
+			case *pgast.Node_AConst:
 				d.aConst(v.AConst)
-			case *pg_query.Node_ParamRef:
+			case *pgast.Node_ParamRef:
 				d.paramRef(v.ParamRef)
-			case *pg_query.Node_ColumnRef:
+			case *pgast.Node_ColumnRef:
 				d.columnRef(v.ColumnRef)
 			default:
 				d.fail()
@@ -480,7 +480,7 @@ func (d *deparser) typeName(tn *pg_query.TypeName) {
 
 // intervalTypmods is deparseIntervalTypmods: the fields and precision of
 // an interval type.
-func (d *deparser) intervalTypmods(mods []*pg_query.Node) {
+func (d *deparser) intervalTypmods(mods []*pgast.Node) {
 	const fullRange, fullPrecision = 0x7FFF, 0xFFFF
 	c := mods[0].GetAConst()
 	if c == nil || c.GetIval() == nil {

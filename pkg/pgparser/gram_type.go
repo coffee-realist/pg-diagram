@@ -1,12 +1,12 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // typeName parses Typename:
 //
 //	[SETOF] SimpleTypename { '[' [Iconst] ']' }
 //	[SETOF] SimpleTypename ARRAY [ '[' Iconst ']' ]
-func (g *gram) typeName() (*pg_query.TypeName, error) {
+func (g *gram) typeName() (*pgast.TypeName, error) {
 	setof := g.accept("setof")
 	tn, err := g.simpleTypeName()
 	if err != nil {
@@ -26,7 +26,7 @@ func (g *gram) typeName() (*pg_query.TypeName, error) {
 				return nil, err
 			}
 		}
-		tn.ArrayBounds = []*pg_query.Node{pg_query.MakeIntNode(bound)}
+		tn.ArrayBounds = []*pgast.Node{pgast.MakeIntNode(bound)}
 		return tn, nil
 	}
 	for g.acceptSelf("[") {
@@ -38,19 +38,19 @@ func (g *gram) typeName() (*pg_query.TypeName, error) {
 		if err := g.expectSelf("]"); err != nil {
 			return nil, err
 		}
-		tn.ArrayBounds = append(tn.ArrayBounds, pg_query.MakeIntNode(bound))
+		tn.ArrayBounds = append(tn.ArrayBounds, pgast.MakeIntNode(bound))
 	}
 	return tn, nil
 }
 
 // simpleTypeName parses SimpleTypename: the SQL-standard types with syntax
 // of their own, mapped to their pg_catalog names, or a generic type name.
-func (g *gram) simpleTypeName() (*pg_query.TypeName, error) {
+func (g *gram) simpleTypeName() (*pgast.TypeName, error) {
 	start := g.peek()
 	if start.kind != tIdent && start.kind != tKeyword {
 		return g.genericType()
 	}
-	sys := func(name string) *pg_query.TypeName { return systemTypeName(name, start) }
+	sys := func(name string) *pgast.TypeName { return systemTypeName(name, start) }
 	switch start.str {
 	case "int", "integer":
 		g.next()
@@ -99,8 +99,8 @@ func (g *gram) simpleTypeName() (*pg_query.TypeName, error) {
 }
 
 // systemTypeName is SystemTypeName: pg_catalog.name, located at t.
-func systemTypeName(name string, t token) *pg_query.TypeName {
-	return &pg_query.TypeName{
+func systemTypeName(name string, t token) *pgast.TypeName {
+	return &pgast.TypeName{
 		Names:    strNodes([]string{"pg_catalog", name}),
 		Typemod:  -1,
 		Location: loc(t),
@@ -109,7 +109,7 @@ func systemTypeName(name string, t token) *pg_query.TypeName {
 
 // genericType parses GenericType: type_function_name [attrs]
 // [opt_type_modifiers].
-func (g *gram) genericType() (*pg_query.TypeName, error) {
+func (g *gram) genericType() (*pgast.TypeName, error) {
 	start := g.peek()
 	if !isTypeFuncName(start) || g.isLookahead() {
 		return nil, g.syntaxError()
@@ -119,7 +119,7 @@ func (g *gram) genericType() (*pg_query.TypeName, error) {
 	if err != nil {
 		return nil, err
 	}
-	tn := &pg_query.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(start)}
+	tn := &pgast.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(start)}
 	tn.Typmods, err = g.optTypeModifiers()
 	return tn, err
 }
@@ -127,11 +127,11 @@ func (g *gram) genericType() (*pg_query.TypeName, error) {
 // optTypeModifiers parses opt_type_modifiers: '(' expr_list ')'. Constants
 // and plain names, the usual modifiers, are built here; anything else is
 // left to the expression parser.
-func (g *gram) optTypeModifiers() ([]*pg_query.Node, error) {
+func (g *gram) optTypeModifiers() ([]*pgast.Node, error) {
 	if !g.acceptSelf("(") {
 		return nil, nil
 	}
-	var mods []*pg_query.Node
+	var mods []*pgast.Node
 	for {
 		m, err := g.typeModifier()
 		if err != nil {
@@ -149,7 +149,7 @@ func (g *gram) optTypeModifiers() ([]*pg_query.Node, error) {
 }
 
 // typeModifier parses one a_expr of a type modifier list.
-func (g *gram) typeModifier() (*pg_query.Node, error) {
+func (g *gram) typeModifier() (*pgast.Node, error) {
 	t := g.peek()
 	if after := g.peekAt(1); after.kind != tSelf || (after.str != "," && after.str != ")") {
 		return g.aExpr()
@@ -157,25 +157,25 @@ func (g *gram) typeModifier() (*pg_query.Node, error) {
 	switch {
 	case t.kind == tInt:
 		g.next()
-		return pg_query.MakeAConstIntNode(t.ival, loc(t)), nil
+		return pgast.MakeAConstIntNode(t.ival, loc(t)), nil
 	case t.kind == tFloat:
 		g.next()
-		return &pg_query.Node{Node: &pg_query.Node_AConst{AConst: &pg_query.A_Const{
-			Val:      &pg_query.A_Const_Fval{Fval: &pg_query.Float{Fval: t.str}},
+		return &pgast.Node{Node: &pgast.Node_AConst{AConst: &pgast.A_Const{
+			Val:      &pgast.A_Const_Fval{Fval: &pgast.Float{Fval: t.str}},
 			Location: loc(t),
 		}}}, nil
 	case t.kind == tString:
 		g.next()
-		return pg_query.MakeAConstStrNode(t.str, loc(t)), nil
+		return pgast.MakeAConstStrNode(t.str, loc(t)), nil
 	case isColID(t):
 		g.next()
-		return pg_query.MakeColumnRefNode([]*pg_query.Node{pg_query.MakeStrNode(t.str)}, loc(t)), nil
+		return pgast.MakeColumnRefNode([]*pgast.Node{pgast.MakeStrNode(t.str)}, loc(t)), nil
 	}
 	return g.aExpr()
 }
 
 // intConst is makeIntConst: an integer constant node at location at.
-func intConst(v int64, at int32) *pg_query.Node { return pg_query.MakeAConstIntNode(v, at) }
+func intConst(v int64, at int32) *pgast.Node { return pgast.MakeAConstIntNode(v, at) }
 
 // parenIconst parses '(' Iconst ')' and returns the constant token.
 func (g *gram) parenIconst() (token, error) {
@@ -192,7 +192,7 @@ func (g *gram) parenIconst() (token, error) {
 
 // floatType parses opt_float after FLOAT: the precision in bits picks
 // float4 or float8.
-func (g *gram) floatType(start token) (*pg_query.TypeName, error) {
+func (g *gram) floatType(start token) (*pgast.TypeName, error) {
 	if !g.isSelf("(") {
 		return systemTypeName("float8", start), nil
 	}
@@ -213,7 +213,7 @@ func (g *gram) floatType(start token) (*pg_query.TypeName, error) {
 
 // bitType parses Bit after BIT: BIT [VARYING] [(expr_list)]. A plain BIT
 // without a length is bit(1).
-func (g *gram) bitType(start token) (*pg_query.TypeName, error) {
+func (g *gram) bitType(start token) (*pgast.TypeName, error) {
 	varying := g.accept("varying")
 	name := "bit"
 	if varying {
@@ -226,7 +226,7 @@ func (g *gram) bitType(start token) (*pg_query.TypeName, error) {
 		return tn, err
 	}
 	if !varying {
-		tn.Typmods = []*pg_query.Node{intConst(1, -1)}
+		tn.Typmods = []*pgast.Node{intConst(1, -1)}
 	}
 	return tn, nil
 }
@@ -234,7 +234,7 @@ func (g *gram) bitType(start token) (*pg_query.TypeName, error) {
 // characterType parses Character: CHARACTER, CHAR, VARCHAR, NATIONAL
 // CHARACTER, NATIONAL CHAR and NCHAR, each but VARCHAR with an optional
 // VARYING, and an optional (length). A plain CHAR is char(1).
-func (g *gram) characterType() (*pg_query.TypeName, error) {
+func (g *gram) characterType() (*pgast.TypeName, error) {
 	start := g.next()
 	name := "varchar"
 	if start.str != "varchar" {
@@ -251,24 +251,24 @@ func (g *gram) characterType() (*pg_query.TypeName, error) {
 		if err != nil {
 			return nil, err
 		}
-		tn.Typmods = []*pg_query.Node{intConst(n.ival, loc(n))}
+		tn.Typmods = []*pgast.Node{intConst(n.ival, loc(n))}
 	} else if name == "bpchar" {
-		tn.Typmods = []*pg_query.Node{intConst(1, -1)}
+		tn.Typmods = []*pgast.Node{intConst(1, -1)}
 	}
 	return tn, nil
 }
 
 // datetimeType parses ConstDatetime: TIME or TIMESTAMP, an optional
 // (precision) and an optional WITH or WITHOUT TIME ZONE.
-func (g *gram) datetimeType() (*pg_query.TypeName, error) {
+func (g *gram) datetimeType() (*pgast.TypeName, error) {
 	start := g.next()
-	var mods []*pg_query.Node
+	var mods []*pgast.Node
 	if g.isSelf("(") {
 		p, err := g.parenIconst()
 		if err != nil {
 			return nil, err
 		}
-		mods = []*pg_query.Node{intConst(p.ival, loc(p))}
+		mods = []*pgast.Node{intConst(p.ival, loc(p))}
 	}
 	name := start.str
 	// WITH and WITHOUT start a time zone clause only before TIME, as the
@@ -290,14 +290,14 @@ func (g *gram) datetimeType() (*pg_query.TypeName, error) {
 
 // intervalType parses the rest of ConstInterval opt_interval, or
 // INTERVAL (precision).
-func (g *gram) intervalType(start token) (*pg_query.TypeName, error) {
+func (g *gram) intervalType(start token) (*pgast.TypeName, error) {
 	tn := systemTypeName("interval", start)
 	if g.isSelf("(") {
 		p, err := g.parenIconst()
 		if err != nil {
 			return nil, err
 		}
-		tn.Typmods = []*pg_query.Node{intConst(pg_query.IntervalFull, -1), intConst(p.ival, loc(p))}
+		tn.Typmods = []*pgast.Node{intConst(pgast.IntervalFull, -1), intConst(p.ival, loc(p))}
 		return tn, nil
 	}
 	mods, err := g.optInterval()
@@ -308,20 +308,20 @@ func (g *gram) intervalType(start token) (*pg_query.TypeName, error) {
 // optInterval parses opt_interval, the fields of an interval, into the
 // typmod list gram.y builds: the field mask and, for SECOND, an optional
 // precision.
-func (g *gram) optInterval() ([]*pg_query.Node, error) {
+func (g *gram) optInterval() ([]*pgast.Node, error) {
 	first := g.peek()
 	var mask int64
 	switch {
 	case g.is("year"):
-		mask = pg_query.IntervalYear
+		mask = pgast.IntervalYear
 	case g.is("month"):
-		mask = pg_query.IntervalMonth
+		mask = pgast.IntervalMonth
 	case g.is("day"):
-		mask = pg_query.IntervalDay
+		mask = pgast.IntervalDay
 	case g.is("hour"):
-		mask = pg_query.IntervalHour
+		mask = pgast.IntervalHour
 	case g.is("minute"):
-		mask = pg_query.IntervalMinute
+		mask = pgast.IntervalMinute
 	case g.is("second"):
 		return g.intervalSecond(0, first)
 	default:
@@ -329,32 +329,32 @@ func (g *gram) optInterval() ([]*pg_query.Node, error) {
 	}
 	g.next()
 	if !g.accept("to") {
-		return []*pg_query.Node{intConst(mask, loc(first))}, nil
+		return []*pgast.Node{intConst(mask, loc(first))}, nil
 	}
 	switch {
-	case mask == pg_query.IntervalYear && g.accept("month"):
-		return []*pg_query.Node{intConst(pg_query.IntervalYear|pg_query.IntervalMonth, loc(first))}, nil
-	case mask == pg_query.IntervalDay && g.accept("hour"):
-		return []*pg_query.Node{intConst(pg_query.IntervalDay|pg_query.IntervalHour, loc(first))}, nil
-	case mask == pg_query.IntervalDay && g.accept("minute"):
-		return []*pg_query.Node{intConst(pg_query.IntervalDay|pg_query.IntervalHour|pg_query.IntervalMinute, loc(first))}, nil
-	case mask == pg_query.IntervalDay && g.is("second"):
-		return g.intervalSecond(pg_query.IntervalDay|pg_query.IntervalHour|pg_query.IntervalMinute, first)
-	case mask == pg_query.IntervalHour && g.accept("minute"):
-		return []*pg_query.Node{intConst(pg_query.IntervalHour|pg_query.IntervalMinute, loc(first))}, nil
-	case mask == pg_query.IntervalHour && g.is("second"):
-		return g.intervalSecond(pg_query.IntervalHour|pg_query.IntervalMinute, first)
-	case mask == pg_query.IntervalMinute && g.is("second"):
-		return g.intervalSecond(pg_query.IntervalMinute, first)
+	case mask == pgast.IntervalYear && g.accept("month"):
+		return []*pgast.Node{intConst(pgast.IntervalYear|pgast.IntervalMonth, loc(first))}, nil
+	case mask == pgast.IntervalDay && g.accept("hour"):
+		return []*pgast.Node{intConst(pgast.IntervalDay|pgast.IntervalHour, loc(first))}, nil
+	case mask == pgast.IntervalDay && g.accept("minute"):
+		return []*pgast.Node{intConst(pgast.IntervalDay|pgast.IntervalHour|pgast.IntervalMinute, loc(first))}, nil
+	case mask == pgast.IntervalDay && g.is("second"):
+		return g.intervalSecond(pgast.IntervalDay|pgast.IntervalHour|pgast.IntervalMinute, first)
+	case mask == pgast.IntervalHour && g.accept("minute"):
+		return []*pgast.Node{intConst(pgast.IntervalHour|pgast.IntervalMinute, loc(first))}, nil
+	case mask == pgast.IntervalHour && g.is("second"):
+		return g.intervalSecond(pgast.IntervalHour|pgast.IntervalMinute, first)
+	case mask == pgast.IntervalMinute && g.is("second"):
+		return g.intervalSecond(pgast.IntervalMinute, first)
 	}
 	return nil, g.syntaxError()
 }
 
 // intervalSecond parses interval_second, SECOND [(precision)], ending a
 // field range whose other fields are in mask and which starts at first.
-func (g *gram) intervalSecond(mask int64, first token) ([]*pg_query.Node, error) {
+func (g *gram) intervalSecond(mask int64, first token) ([]*pgast.Node, error) {
 	g.next() // SECOND
-	mods := []*pg_query.Node{intConst(mask|pg_query.IntervalSecond, loc(first))}
+	mods := []*pgast.Node{intConst(mask|pgast.IntervalSecond, loc(first))}
 	if g.isSelf("(") {
 		p, err := g.parenIconst()
 		if err != nil {

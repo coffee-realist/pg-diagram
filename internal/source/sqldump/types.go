@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
@@ -50,7 +50,7 @@ var serialTypes = map[string]string{
 // formatType renders a type name as PostgreSQL's format_type prints it. The
 // second result reports a serial pseudo-type, which implies a sequence
 // default and NOT NULL.
-func (p *parser) formatType(tn *pg_query.TypeName) (string, bool) {
+func (p *parser) formatType(tn *pgast.TypeName) (string, bool) {
 	names := strList(tn.GetNames())
 	if len(names) == 0 {
 		return "", false
@@ -131,7 +131,7 @@ func withMods(mods []string) string {
 
 // typmods renders integer type modifiers; other modifier expressions, which
 // only user-defined types accept, are deparsed.
-func typmods(nodes []*pg_query.Node) []string {
+func typmods(nodes []*pgast.Node) []string {
 	out := make([]string, 0, len(nodes))
 	for _, n := range nodes {
 		if c := n.GetAConst(); c != nil && c.GetIval() != nil {
@@ -144,24 +144,24 @@ func typmods(nodes []*pg_query.Node) []string {
 }
 
 var intervalFields = map[int32]string{
-	pg_query.IntervalYear:                          " year",
-	pg_query.IntervalMonth:                         " month",
-	pg_query.IntervalDay:                           " day",
-	pg_query.IntervalHour:                          " hour",
-	pg_query.IntervalMinute:                        " minute",
-	pg_query.IntervalSecond:                        " second",
-	pg_query.IntervalYear | pg_query.IntervalMonth: " year to month",
-	pg_query.IntervalDay | pg_query.IntervalHour:   " day to hour",
-	pg_query.IntervalDay | pg_query.IntervalHour | pg_query.IntervalMinute:                           " day to minute",
-	pg_query.IntervalDay | pg_query.IntervalHour | pg_query.IntervalMinute | pg_query.IntervalSecond: " day to second",
-	pg_query.IntervalHour | pg_query.IntervalMinute:                                                  " hour to minute",
-	pg_query.IntervalHour | pg_query.IntervalMinute | pg_query.IntervalSecond:                        " hour to second",
-	pg_query.IntervalMinute | pg_query.IntervalSecond:                                                " minute to second",
+	pgast.IntervalYear:                       " year",
+	pgast.IntervalMonth:                      " month",
+	pgast.IntervalDay:                        " day",
+	pgast.IntervalHour:                       " hour",
+	pgast.IntervalMinute:                     " minute",
+	pgast.IntervalSecond:                     " second",
+	pgast.IntervalYear | pgast.IntervalMonth: " year to month",
+	pgast.IntervalDay | pgast.IntervalHour:   " day to hour",
+	pgast.IntervalDay | pgast.IntervalHour | pgast.IntervalMinute:                        " day to minute",
+	pgast.IntervalDay | pgast.IntervalHour | pgast.IntervalMinute | pgast.IntervalSecond: " day to second",
+	pgast.IntervalHour | pgast.IntervalMinute:                                            " hour to minute",
+	pgast.IntervalHour | pgast.IntervalMinute | pgast.IntervalSecond:                     " hour to second",
+	pgast.IntervalMinute | pgast.IntervalSecond:                                          " minute to second",
 }
 
 // intervalType renders "interval", "interval day to second(3)" or
 // "interval(3)" from the parser's field mask and precision modifiers.
-func intervalType(mods []*pg_query.Node) string {
+func intervalType(mods []*pgast.Node) string {
 	ints := make([]int32, 0, len(mods))
 	for _, n := range mods {
 		c := n.GetAConst()
@@ -174,7 +174,7 @@ func intervalType(mods []*pg_query.Node) string {
 		return "interval"
 	}
 	fields := ""
-	if ints[0] != pg_query.IntervalFull {
+	if ints[0] != pgast.IntervalFull {
 		fields = intervalFields[ints[0]]
 	}
 	if len(ints) > 1 {

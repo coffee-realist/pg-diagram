@@ -3,7 +3,7 @@ package pgparser
 import (
 	"strings"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // The parser is a recursive-descent rendering of the parts of PostgreSQL's
@@ -38,18 +38,18 @@ type gram struct {
 // parseSQL parses statements into a parse result as libpg_query would
 // return it. Statements the parser does not know are skipped rather than
 // refused: they do not describe a schema.
-func parseSQL(src string) (*pg_query.ParseResult, error) {
+func parseSQL(src string) (*pgast.ParseResult, error) {
 	toks, err := tokenize(src)
 	if err != nil {
 		return nil, err
 	}
 	g := &gram{src: src, toks: toks}
-	res := &pg_query.ParseResult{Version: parserVersion}
+	res := &pgast.ParseResult{Version: parserVersion}
 	// As gram.y's stmtmulti: a statement starts at 0 or after the previous
 	// semicolon, blanks included, and its length runs to the next semicolon
 	// (0 for the last one without it).
 	begin := 0
-	var last *pg_query.RawStmt
+	var last *pgast.RawStmt
 	for !g.atEOF() {
 		if t := g.peek(); g.acceptSelf(";") {
 			if last != nil && last.StmtLen == 0 {
@@ -66,7 +66,7 @@ func parseSQL(src string) (*pg_query.ParseResult, error) {
 			return nil, g.syntaxError()
 		}
 		if n != nil {
-			last = &pg_query.RawStmt{Stmt: n, StmtLocation: int32(begin)}
+			last = &pgast.RawStmt{Stmt: n, StmtLocation: int32(begin)}
 			res.Stmts = append(res.Stmts, last)
 		}
 	}
@@ -294,13 +294,13 @@ func (g *gram) anyName() ([]string, error) {
 
 // qualifiedName consumes qualified_name and returns it as a RangeVar, as
 // makeRangeVarFromQualifiedName does: one to three parts.
-func (g *gram) qualifiedName() (*pg_query.RangeVar, error) {
+func (g *gram) qualifiedName() (*pgast.RangeVar, error) {
 	start := g.peek()
 	names, err := g.anyName()
 	if err != nil {
 		return nil, err
 	}
-	rv := &pg_query.RangeVar{Inh: true, Relpersistence: "p", Location: int32(start.pos)} //nolint:gosec // bounded by MaxInputBytes
+	rv := &pgast.RangeVar{Inh: true, Relpersistence: "p", Location: int32(start.pos)} //nolint:gosec // bounded by MaxInputBytes
 	switch len(names) {
 	case 1:
 		rv.Relname = names[0]
@@ -315,10 +315,10 @@ func (g *gram) qualifiedName() (*pg_query.RangeVar, error) {
 }
 
 // strNodes turns names into the String nodes of a name list.
-func strNodes(names []string) []*pg_query.Node {
-	out := make([]*pg_query.Node, len(names))
+func strNodes(names []string) []*pgast.Node {
+	out := make([]*pgast.Node, len(names))
 	for i, s := range names {
-		out[i] = pg_query.MakeStrNode(s)
+		out[i] = pgast.MakeStrNode(s)
 	}
 	return out
 }

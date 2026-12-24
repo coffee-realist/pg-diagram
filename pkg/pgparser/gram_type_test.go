@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // typeCases are column types; each case is "CREATE TABLE t (c <type>)",
@@ -135,7 +135,7 @@ func TestGramTypeName(t *testing.T) {
 }
 
 // oracleTypeName digs the type out of a recorded CREATE TABLE or cast.
-func oracleTypeName(res *pg_query.ParseResult) *pg_query.TypeName {
+func oracleTypeName(res *pgast.ParseResult) *pgast.TypeName {
 	n := res.GetStmts()[0].GetStmt()
 	if cs := n.GetCreateStmt(); cs != nil {
 		return cs.GetTableElts()[0].GetColumnDef().GetTypeName()

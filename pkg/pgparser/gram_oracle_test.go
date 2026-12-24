@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // updateAST re-records the expected parse trees of testdata/ast from
@@ -94,16 +94,16 @@ func recordOracle(t *testing.T, path string, cases []astCase) {
 }
 
 // oracleTree decodes the recorded tree of a result.
-func oracleTree(t *testing.T, r oracleResult) *pg_query.ParseResult {
+func oracleTree(t *testing.T, r oracleResult) *pgast.ParseResult {
 	t.Helper()
 	return decodeTree(t, r.Tree)
 }
 
 // decodeTree decodes a parse tree in libpg_query's JSON, refusing keys
 // that the tree types have no field for.
-func decodeTree(t *testing.T, tree json.RawMessage) *pg_query.ParseResult {
+func decodeTree(t *testing.T, tree json.RawMessage) *pgast.ParseResult {
 	t.Helper()
-	var res pg_query.ParseResult
+	var res pgast.ParseResult
 	d := json.NewDecoder(bytes.NewReader(tree))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&res); err != nil {
@@ -114,7 +114,7 @@ func decodeTree(t *testing.T, tree json.RawMessage) *pg_query.ParseResult {
 
 // clearLocations zeroes every Location field, in place.
 func clearLocations(n any) {
-	pg_query.Inspect(n, func(m any) bool {
+	pgast.Inspect(n, func(m any) bool {
 		if m != nil {
 			if f := reflect.ValueOf(m).Elem().FieldByName("Location"); f.IsValid() {
 				f.SetInt(0)

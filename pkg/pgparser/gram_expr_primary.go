@@ -1,11 +1,11 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // cExpr parses c_expr: constants, column references, parameters,
 // parenthesised expressions, rows, subqueries, CASE, ARRAY and function
 // calls, with their subscripts and field selections.
-func (g *gram) cExpr() (*pg_query.Node, error) {
+func (g *gram) cExpr() (*pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -20,13 +20,13 @@ func (g *gram) cExpr() (*pg_query.Node, error) {
 		return makeFloatConst(t.str, loc(t)), nil
 	case tString:
 		g.next()
-		return pg_query.MakeAConstStrNode(t.str, loc(t)), nil
+		return pgast.MakeAConstStrNode(t.str, loc(t)), nil
 	case tBitStr:
 		g.next()
 		return makeBitStringConst(t.str, loc(t)), nil
 	case tParam:
 		g.next()
-		p := &pg_query.Node{Node: &pg_query.Node_ParamRef{ParamRef: &pg_query.ParamRef{Number: int32(t.ival), Location: loc(t)}}} //nolint:gosec // the lexer limits $n to int32
+		p := &pgast.Node{Node: &pgast.Node_ParamRef{ParamRef: &pgast.ParamRef{Number: int32(t.ival), Location: loc(t)}}} //nolint:gosec // the lexer limits $n to int32
 		return g.optIndirection(p)
 	case tSelf:
 		if t.str == "(" {
@@ -41,9 +41,9 @@ func (g *gram) cExpr() (*pg_query.Node, error) {
 // parenResult is what a parenthesis holds: a subquery, one expression or
 // the expressions of an implicit row.
 type parenResult struct {
-	sel  *pg_query.SelectStmt
-	expr *pg_query.Node
-	row  []*pg_query.Node
+	sel  *pgast.SelectStmt
+	expr *pgast.Node
+	row  []*pgast.Node
 	open token // the "("
 }
 
@@ -69,7 +69,7 @@ func (g *gram) parenOrSelect(rows bool) (parenResult, error) {
 	if err := g.expectSelf("("); err != nil {
 		return r, err
 	}
-	var first *pg_query.Node
+	var first *pgast.Node
 	switch {
 	case g.startsSelect():
 		sel, err := g.selectBody()
@@ -110,7 +110,7 @@ func (g *gram) parenOrSelect(rows bool) (parenResult, error) {
 		}
 	}
 	if rows && g.isSelf(",") {
-		r.row = []*pg_query.Node{first}
+		r.row = []*pgast.Node{first}
 		for g.acceptSelf(",") {
 			e, err := g.aExpr()
 			if err != nil {
@@ -126,18 +126,18 @@ func (g *gram) parenOrSelect(rows bool) (parenResult, error) {
 
 // parenAsCExpr turns a parsed parenthesis into the c_expr it is: a scalar
 // subquery or the expression with its indirection, or an implicit row.
-func (g *gram) parenAsCExpr(r parenResult) (*pg_query.Node, error) {
+func (g *gram) parenAsCExpr(r parenResult) (*pgast.Node, error) {
 	switch {
 	case r.sel != nil:
-		return g.optIndirection(makeSubLink(pg_query.SubLinkType_EXPR_SUBLINK, nil, nil, r.sel, loc(r.open)))
+		return g.optIndirection(makeSubLink(pgast.SubLinkType_EXPR_SUBLINK, nil, nil, r.sel, loc(r.open)))
 	case r.row != nil:
-		return g.optOverlaps(makeRowExpr(r.row, pg_query.CoercionForm_COERCE_IMPLICIT_CAST, loc(r.open)))
+		return g.optOverlaps(makeRowExpr(r.row, pgast.CoercionForm_COERCE_IMPLICIT_CAST, loc(r.open)))
 	}
 	return g.optIndirection(r.expr)
 }
 
 // parenCExpr parses a c_expr that starts with a parenthesis.
-func (g *gram) parenCExpr() (*pg_query.Node, error) {
+func (g *gram) parenCExpr() (*pgast.Node, error) {
 	r, err := g.parenOrSelect(true)
 	if err != nil {
 		return nil, err
@@ -147,7 +147,7 @@ func (g *gram) parenCExpr() (*pg_query.Node, error) {
 
 // optIndirection parses opt_indirection after arg and wraps arg in an
 // A_Indirection if there is any.
-func (g *gram) optIndirection(arg *pg_query.Node) (*pg_query.Node, error) {
+func (g *gram) optIndirection(arg *pgast.Node) (*pgast.Node, error) {
 	ind, err := g.indirection()
 	if err != nil || len(ind) == 0 {
 		return arg, err
@@ -159,21 +159,21 @@ func (g *gram) optIndirection(arg *pg_query.Node) (*pg_query.Node, error) {
 }
 
 // indirection parses indirection elements: .name, .*, [i] and [a:b].
-func (g *gram) indirection() ([]*pg_query.Node, error) {
-	var ind []*pg_query.Node
+func (g *gram) indirection() ([]*pgast.Node, error) {
+	var ind []*pgast.Node
 	for {
 		switch {
 		case g.isSelf("."):
 			g.next()
 			if g.acceptSelf("*") {
-				ind = append(ind, &pg_query.Node{Node: &pg_query.Node_AStar{AStar: &pg_query.A_Star{}}})
+				ind = append(ind, &pgast.Node{Node: &pgast.Node_AStar{AStar: &pgast.A_Star{}}})
 				continue
 			}
 			s, err := g.colLabel()
 			if err != nil {
 				return nil, err
 			}
-			ind = append(ind, pg_query.MakeStrNode(s))
+			ind = append(ind, pgast.MakeStrNode(s))
 		case g.isSelf("["):
 			n, err := g.subscript()
 			if err != nil {
@@ -187,9 +187,9 @@ func (g *gram) indirection() ([]*pg_query.Node, error) {
 }
 
 // subscript parses '[' a_expr ']' or '[' [a_expr] ':' [a_expr] ']'.
-func (g *gram) subscript() (*pg_query.Node, error) {
+func (g *gram) subscript() (*pgast.Node, error) {
 	g.next()
-	ai := &pg_query.A_Indices{}
+	ai := &pgast.A_Indices{}
 	var err error
 	if !g.isSelf(":") {
 		if ai.Uidx, err = g.aExpr(); err != nil {
@@ -207,11 +207,11 @@ func (g *gram) subscript() (*pg_query.Node, error) {
 	if err := g.expectSelf("]"); err != nil {
 		return nil, err
 	}
-	return &pg_query.Node{Node: &pg_query.Node_AIndices{AIndices: ai}}, nil
+	return &pgast.Node{Node: &pgast.Node_AIndices{AIndices: ai}}, nil
 }
 
 // checkIndirection is check_indirection: "*" only at the end.
-func (g *gram) checkIndirection(ind []*pg_query.Node) error {
+func (g *gram) checkIndirection(ind []*pgast.Node) error {
 	for i, n := range ind {
 		if n.GetAStar() != nil && i < len(ind)-1 {
 			return g.errorAt(g.peek(), `improper use of "*"`)
@@ -223,11 +223,11 @@ func (g *gram) checkIndirection(ind []*pg_query.Node) error {
 // columnRef is makeColumnRef: the leading names and "*" become the fields
 // of a ColumnRef; from the first subscript on, the rest wraps it in an
 // A_Indirection.
-func (g *gram) columnRef(first string, ind []*pg_query.Node, location int32) (*pg_query.Node, error) {
+func (g *gram) columnRef(first string, ind []*pgast.Node, location int32) (*pgast.Node, error) {
 	if err := g.checkIndirection(ind); err != nil {
 		return nil, err
 	}
-	fields := []*pg_query.Node{pg_query.MakeStrNode(first)}
+	fields := []*pgast.Node{pgast.MakeStrNode(first)}
 	for i, n := range ind {
 		if n.GetAIndices() != nil {
 			cr := makeColumnRefNode(append(fields, ind[:i]...), location)
@@ -238,13 +238,13 @@ func (g *gram) columnRef(first string, ind []*pg_query.Node, location int32) (*p
 }
 
 // optOverlaps parses "row OVERLAPS row" after a row constructor.
-func (g *gram) optOverlaps(left *pg_query.Node) (*pg_query.Node, error) {
+func (g *gram) optOverlaps(left *pgast.Node) (*pgast.Node, error) {
 	t := g.peek()
 	if t.kind != tKeyword || t.str != "overlaps" {
 		return left, nil
 	}
 	g.next()
-	var right *pg_query.Node
+	var right *pgast.Node
 	var err error
 	if g.is("row") {
 		right, err = g.explicitRow()
@@ -254,7 +254,7 @@ func (g *gram) optOverlaps(left *pg_query.Node) (*pg_query.Node, error) {
 		if err == nil && r.row == nil {
 			err = g.syntaxErrorAt(t)
 		}
-		right = makeRowExpr(r.row, pg_query.CoercionForm_COERCE_IMPLICIT_CAST, loc(r.open))
+		right = makeRowExpr(r.row, pgast.CoercionForm_COERCE_IMPLICIT_CAST, loc(r.open))
 	}
 	if err != nil {
 		return nil, err
@@ -266,16 +266,16 @@ func (g *gram) optOverlaps(left *pg_query.Node) (*pg_query.Node, error) {
 	if len(r) != 2 {
 		return nil, g.errorAt(t, "wrong number of parameters on right side of OVERLAPS expression")
 	}
-	return sqlFuncCall("overlaps", append(append([]*pg_query.Node{}, l...), r...), loc(t)), nil
+	return sqlFuncCall("overlaps", append(append([]*pgast.Node{}, l...), r...), loc(t)), nil
 }
 
 // explicitRow parses ROW '(' [expr_list] ')'.
-func (g *gram) explicitRow() (*pg_query.Node, error) {
+func (g *gram) explicitRow() (*pgast.Node, error) {
 	t := g.next()
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var args []*pg_query.Node
+	var args []*pgast.Node
 	if !g.isSelf(")") {
 		var err error
 		if args, err = g.exprList(); err != nil {
@@ -285,12 +285,12 @@ func (g *gram) explicitRow() (*pg_query.Node, error) {
 	if err := g.expectSelf(")"); err != nil {
 		return nil, err
 	}
-	return makeRowExpr(args, pg_query.CoercionForm_COERCE_EXPLICIT_CALL, loc(t)), nil
+	return makeRowExpr(args, pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(t)), nil
 }
 
 // exprList parses expr_list: a_expr {',' a_expr}.
-func (g *gram) exprList() ([]*pg_query.Node, error) {
-	var list []*pg_query.Node
+func (g *gram) exprList() ([]*pgast.Node, error) {
+	var list []*pgast.Node
 	for {
 		e, err := g.aExpr()
 		if err != nil {
@@ -305,7 +305,7 @@ func (g *gram) exprList() ([]*pg_query.Node, error) {
 
 // arrayExpr parses array_expr after ARRAY: '[' ']' , '[' expr_list ']' or
 // '[' array_expr_list ']'.
-func (g *gram) arrayExpr() (*pg_query.Node, error) {
+func (g *gram) arrayExpr() (*pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -314,7 +314,7 @@ func (g *gram) arrayExpr() (*pg_query.Node, error) {
 	if err := g.expectSelf("["); err != nil {
 		return nil, err
 	}
-	var elems []*pg_query.Node
+	var elems []*pgast.Node
 	switch {
 	case g.isSelf("]"):
 	case g.isSelf("["):
@@ -337,15 +337,15 @@ func (g *gram) arrayExpr() (*pg_query.Node, error) {
 	if err := g.expectSelf("]"); err != nil {
 		return nil, err
 	}
-	return &pg_query.Node{Node: &pg_query.Node_AArrayExpr{AArrayExpr: &pg_query.A_ArrayExpr{
+	return &pgast.Node{Node: &pgast.Node_AArrayExpr{AArrayExpr: &pgast.A_ArrayExpr{
 		Elements: elems, Location: loc(open),
 	}}}, nil
 }
 
 // caseExpr parses CASE [arg] WHEN ... THEN ... [ELSE ...] END.
-func (g *gram) caseExpr() (*pg_query.Node, error) {
+func (g *gram) caseExpr() (*pgast.Node, error) {
 	t := g.next()
-	ce := &pg_query.CaseExpr{Location: loc(t)}
+	ce := &pgast.CaseExpr{Location: loc(t)}
 	var err error
 	if !g.is("when") {
 		if ce.Arg, err = g.aExpr(); err != nil {
@@ -354,7 +354,7 @@ func (g *gram) caseExpr() (*pg_query.Node, error) {
 	}
 	for g.is("when") {
 		w := g.next()
-		cw := &pg_query.CaseWhen{Location: loc(w)}
+		cw := &pgast.CaseWhen{Location: loc(w)}
 		if cw.Expr, err = g.aExpr(); err != nil {
 			return nil, err
 		}
@@ -364,7 +364,7 @@ func (g *gram) caseExpr() (*pg_query.Node, error) {
 		if cw.Result, err = g.aExpr(); err != nil {
 			return nil, err
 		}
-		ce.Args = append(ce.Args, &pg_query.Node{Node: &pg_query.Node_CaseWhen{CaseWhen: cw}})
+		ce.Args = append(ce.Args, &pgast.Node{Node: &pgast.Node_CaseWhen{CaseWhen: cw}})
 	}
 	if len(ce.Args) == 0 {
 		return nil, g.syntaxError()
@@ -377,5 +377,5 @@ func (g *gram) caseExpr() (*pg_query.Node, error) {
 	if err := g.expect("end"); err != nil {
 		return nil, err
 	}
-	return &pg_query.Node{Node: &pg_query.Node_CaseExpr{CaseExpr: ce}}, nil
+	return &pgast.Node{Node: &pgast.Node_CaseExpr{CaseExpr: ce}}, nil
 }

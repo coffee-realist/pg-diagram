@@ -3,36 +3,36 @@ package pgparser
 import (
 	"strings"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // The small rules that several statements share: option lists, numbers,
 // role names, column lists.
 
 // defElem is makeDefElem: an option name with an optional argument.
-func defElem(name string, arg *pg_query.Node, at int32) *pg_query.Node {
-	return &pg_query.Node{Node: &pg_query.Node_DefElem{DefElem: &pg_query.DefElem{
-		Defname: name, Arg: arg, Defaction: pg_query.DefElemAction_DEFELEM_UNSPEC,
+func defElem(name string, arg *pgast.Node, at int32) *pgast.Node {
+	return &pgast.Node{Node: &pgast.Node_DefElem{DefElem: &pgast.DefElem{
+		Defname: name, Arg: arg, Defaction: pgast.DefElemAction_DEFELEM_UNSPEC,
 		Location: at, ArgLocation: -1,
 	}}}
 }
 
-func boolNode(v bool) *pg_query.Node {
-	return &pg_query.Node{Node: &pg_query.Node_Boolean{Boolean: &pg_query.Boolean{Boolval: v}}}
+func boolNode(v bool) *pgast.Node {
+	return &pgast.Node{Node: &pgast.Node_Boolean{Boolean: &pgast.Boolean{Boolval: v}}}
 }
 
-func floatNode(v string) *pg_query.Node {
-	return &pg_query.Node{Node: &pg_query.Node_Float{Float: &pg_query.Float{Fval: v}}}
+func floatNode(v string) *pgast.Node {
+	return &pgast.Node{Node: &pgast.Node_Float{Float: &pgast.Float{Fval: v}}}
 }
 
-func listNode(items []*pg_query.Node) *pg_query.Node { return pg_query.MakeListNode(items) }
+func listNode(items []*pgast.Node) *pgast.Node { return pgast.MakeListNode(items) }
 
-func rangeVarNode(rv *pg_query.RangeVar) *pg_query.Node {
-	return &pg_query.Node{Node: &pg_query.Node_RangeVar{RangeVar: rv}}
+func rangeVarNode(rv *pgast.RangeVar) *pgast.Node {
+	return &pgast.Node{Node: &pgast.Node_RangeVar{RangeVar: rv}}
 }
 
-func typeNameNode(tn *pg_query.TypeName) *pg_query.Node {
-	return &pg_query.Node{Node: &pg_query.Node_TypeName{TypeName: tn}}
+func typeNameNode(tn *pgast.TypeName) *pgast.Node {
+	return &pgast.Node{Node: &pgast.Node_TypeName{TypeName: tn}}
 }
 
 // isNumberAhead reports whether NumericOnly starts here: a number with an
@@ -46,7 +46,7 @@ func (g *gram) isNumberAhead() bool {
 }
 
 // numericOnly parses NumericOnly into an Integer or a Float value.
-func (g *gram) numericOnly() (*pg_query.Node, error) {
+func (g *gram) numericOnly() (*pgast.Node, error) {
 	neg := false
 	if g.isSelf("+") || g.isSelf("-") {
 		neg = g.next().str == "-"
@@ -56,9 +56,9 @@ func (g *gram) numericOnly() (*pg_query.Node, error) {
 	case tInt:
 		g.next()
 		if neg {
-			return pg_query.MakeIntNode(-t.ival), nil
+			return pgast.MakeIntNode(-t.ival), nil
 		}
-		return pg_query.MakeIntNode(t.ival), nil
+		return pgast.MakeIntNode(t.ival), nil
 	case tFloat:
 		g.next()
 		if neg {
@@ -78,13 +78,13 @@ func negateFloat(s string) string {
 }
 
 // numericConst is makeAConst on a NumericOnly value: an A_Const at at.
-func numericConst(v *pg_query.Node, at int32) *pg_query.Node {
+func numericConst(v *pgast.Node, at int32) *pgast.Node {
 	if f := v.GetFloat(); f != nil {
-		return &pg_query.Node{Node: &pg_query.Node_AConst{AConst: &pg_query.A_Const{
-			Val: &pg_query.A_Const_Fval{Fval: f}, Location: at,
+		return &pgast.Node{Node: &pgast.Node_AConst{AConst: &pgast.A_Const{
+			Val: &pgast.A_Const_Fval{Fval: f}, Location: at,
 		}}}
 	}
-	return pg_query.MakeAConstIntNode(int64(v.GetInteger().GetIval()), at)
+	return pgast.MakeAConstIntNode(int64(v.GetInteger().GetIval()), at)
 }
 
 // signedIconst parses SignedIconst.
@@ -118,10 +118,10 @@ func isMathOp(t token) bool {
 }
 
 // anyOperator parses any_operator: [ColId '.' ...] all_Op.
-func (g *gram) anyOperator() ([]*pg_query.Node, error) {
-	var names []*pg_query.Node
+func (g *gram) anyOperator() ([]*pgast.Node, error) {
+	var names []*pgast.Node
 	for isColID(g.peek()) {
-		names = append(names, pg_query.MakeStrNode(g.next().str))
+		names = append(names, pgast.MakeStrNode(g.next().str))
 		if err := g.expectSelf("."); err != nil {
 			return nil, err
 		}
@@ -131,28 +131,28 @@ func (g *gram) anyOperator() ([]*pg_query.Node, error) {
 		return nil, g.syntaxError()
 	}
 	g.next()
-	return append(names, pg_query.MakeStrNode(t.str)), nil
+	return append(names, pgast.MakeStrNode(t.str)), nil
 }
 
 // defArg parses def_arg: a type name, a reserved word, an operator, a
 // number, a string or NONE.
-func (g *gram) defArg() (*pg_query.Node, error) {
+func (g *gram) defArg() (*pgast.Node, error) {
 	t := g.peek()
 	switch {
 	case t.kind == tString:
 		g.next()
-		return pg_query.MakeStrNode(t.str), nil
+		return pgast.MakeStrNode(t.str), nil
 	case g.isNumberAhead():
 		return g.numericOnly()
 	case t.kind == tKeyword && t.kw == kwReserved:
 		g.next()
-		return pg_query.MakeStrNode(t.str), nil
+		return pgast.MakeStrNode(t.str), nil
 	case g.is("none"):
 		g.next()
-		return pg_query.MakeStrNode("none"), nil
+		return pgast.MakeStrNode("none"), nil
 	case t.kind == tOp || isMathOp(t):
 		g.next()
-		return listNode([]*pg_query.Node{pg_query.MakeStrNode(t.str)}), nil
+		return listNode([]*pgast.Node{pgast.MakeStrNode(t.str)}), nil
 	case g.is("operator") && g.isSelfNext("("):
 		g.i += 2
 		op, err := g.anyOperator()
@@ -170,11 +170,11 @@ func (g *gram) defArg() (*pg_query.Node, error) {
 
 // reloptions parses reloptions: '(' [ns '.'] name ['=' def_arg], ... ')'.
 // definition, the same without namespaces, shares it.
-func (g *gram) reloptions() ([]*pg_query.Node, error) {
+func (g *gram) reloptions() ([]*pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var opts []*pg_query.Node
+	var opts []*pgast.Node
 	for {
 		start := g.peek()
 		name, err := g.colLabel()
@@ -188,7 +188,7 @@ func (g *gram) reloptions() ([]*pg_query.Node, error) {
 				return nil, err
 			}
 		}
-		var arg *pg_query.Node
+		var arg *pgast.Node
 		if g.acceptSelf("=") {
 			if arg, err = g.defArg(); err != nil {
 				return nil, err
@@ -205,7 +205,7 @@ func (g *gram) reloptions() ([]*pg_query.Node, error) {
 }
 
 // optWithDefinition parses opt_definition: [WITH definition].
-func (g *gram) optWithDefinition() ([]*pg_query.Node, error) {
+func (g *gram) optWithDefinition() ([]*pgast.Node, error) {
 	if !g.accept("with") {
 		return nil, nil
 	}
@@ -214,14 +214,14 @@ func (g *gram) optWithDefinition() ([]*pg_query.Node, error) {
 
 // genericOptions parses create_generic_options: [OPTIONS '(' name Sconst,
 // ... ')'].
-func (g *gram) genericOptions() ([]*pg_query.Node, error) {
+func (g *gram) genericOptions() ([]*pgast.Node, error) {
 	if !g.accept("options") {
 		return nil, nil
 	}
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var opts []*pg_query.Node
+	var opts []*pgast.Node
 	for {
 		o, err := g.genericOption()
 		if err != nil {
@@ -236,7 +236,7 @@ func (g *gram) genericOptions() ([]*pg_query.Node, error) {
 }
 
 // genericOption parses generic_option_elem: ColLabel Sconst.
-func (g *gram) genericOption() (*pg_query.Node, error) {
+func (g *gram) genericOption() (*pgast.Node, error) {
 	start := g.peek()
 	name, err := g.colLabel()
 	if err != nil {
@@ -247,31 +247,31 @@ func (g *gram) genericOption() (*pg_query.Node, error) {
 		return nil, g.syntaxError()
 	}
 	g.next()
-	d := defElem(name, pg_query.MakeStrNode(v.str), loc(start))
+	d := defElem(name, pgast.MakeStrNode(v.str), loc(start))
 	d.GetDefElem().ArgLocation = loc(v)
 	return d, nil
 }
 
 // alterGenericOptions parses alter_generic_options: OPTIONS '(' [ADD | SET
 // | DROP] option, ... ')'.
-func (g *gram) alterGenericOptions() ([]*pg_query.Node, error) {
+func (g *gram) alterGenericOptions() ([]*pgast.Node, error) {
 	if err := g.expect("options"); err != nil {
 		return nil, err
 	}
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var opts []*pg_query.Node
+	var opts []*pgast.Node
 	for {
-		action := pg_query.DefElemAction_DEFELEM_UNSPEC
+		action := pgast.DefElemAction_DEFELEM_UNSPEC
 		// ADD, SET and DROP are also option names: they are actions only
 		// before another name.
 		if isColLabel(g.peekAt(1)) {
 			switch {
 			case g.accept("add"):
-				action = pg_query.DefElemAction_DEFELEM_ADD
+				action = pgast.DefElemAction_DEFELEM_ADD
 			case g.accept("set"):
-				action = pg_query.DefElemAction_DEFELEM_SET
+				action = pgast.DefElemAction_DEFELEM_SET
 			case g.accept("drop"):
 				start := g.peek()
 				name, err := g.colLabel()
@@ -279,7 +279,7 @@ func (g *gram) alterGenericOptions() ([]*pg_query.Node, error) {
 					return nil, err
 				}
 				d := defElem(name, nil, loc(start))
-				d.GetDefElem().Defaction = pg_query.DefElemAction_DEFELEM_DROP
+				d.GetDefElem().Defaction = pgast.DefElemAction_DEFELEM_DROP
 				opts = append(opts, d)
 				if !g.acceptSelf(",") {
 					return opts, g.expectSelf(")")
@@ -301,41 +301,41 @@ func (g *gram) alterGenericOptions() ([]*pg_query.Node, error) {
 }
 
 // roleSpec parses RoleSpec.
-func (g *gram) roleSpec() (*pg_query.RoleSpec, error) {
+func (g *gram) roleSpec() (*pgast.RoleSpec, error) {
 	t := g.peek()
-	rs := &pg_query.RoleSpec{Location: loc(t)}
+	rs := &pgast.RoleSpec{Location: loc(t)}
 	switch {
 	case g.is("current_role"):
-		rs.Roletype = pg_query.RoleSpecType_ROLESPEC_CURRENT_ROLE
+		rs.Roletype = pgast.RoleSpecType_ROLESPEC_CURRENT_ROLE
 	case g.is("current_user"):
-		rs.Roletype = pg_query.RoleSpecType_ROLESPEC_CURRENT_USER
+		rs.Roletype = pgast.RoleSpecType_ROLESPEC_CURRENT_USER
 	case g.is("session_user"):
-		rs.Roletype = pg_query.RoleSpecType_ROLESPEC_SESSION_USER
+		rs.Roletype = pgast.RoleSpecType_ROLESPEC_SESSION_USER
 	case !isNonReservedWord(t):
 		return nil, g.syntaxError()
 	case t.kind != tQIdent && t.str == "public":
-		rs.Roletype = pg_query.RoleSpecType_ROLESPEC_PUBLIC
+		rs.Roletype = pgast.RoleSpecType_ROLESPEC_PUBLIC
 	case t.kind != tQIdent && t.str == "none":
 		return nil, g.errorAt(t, `role name "none" is reserved`)
 	default:
-		rs.Roletype, rs.Rolename = pg_query.RoleSpecType_ROLESPEC_CSTRING, t.str
+		rs.Roletype, rs.Rolename = pgast.RoleSpecType_ROLESPEC_CSTRING, t.str
 	}
 	g.next()
 	return rs, nil
 }
 
 // columnList parses '(' ColId, ... ')' into String nodes.
-func (g *gram) columnList() ([]*pg_query.Node, error) {
+func (g *gram) columnList() ([]*pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var cols []*pg_query.Node
+	var cols []*pgast.Node
 	for {
 		c, err := g.colID()
 		if err != nil {
 			return nil, err
 		}
-		cols = append(cols, pg_query.MakeStrNode(c))
+		cols = append(cols, pgast.MakeStrNode(c))
 		if !g.acceptSelf(",") {
 			break
 		}
@@ -344,7 +344,7 @@ func (g *gram) columnList() ([]*pg_query.Node, error) {
 }
 
 // optColumnList parses opt_column_list: [columnList].
-func (g *gram) optColumnList() ([]*pg_query.Node, error) {
+func (g *gram) optColumnList() ([]*pgast.Node, error) {
 	if !g.isSelf("(") {
 		return nil, nil
 	}
@@ -352,8 +352,8 @@ func (g *gram) optColumnList() ([]*pg_query.Node, error) {
 }
 
 // qualifiedNameList parses qualified_name, ... into RangeVar nodes.
-func (g *gram) qualifiedNameList() ([]*pg_query.Node, error) {
-	var out []*pg_query.Node
+func (g *gram) qualifiedNameList() ([]*pgast.Node, error) {
+	var out []*pgast.Node
 	for {
 		rv, err := g.qualifiedName()
 		if err != nil {
@@ -367,12 +367,12 @@ func (g *gram) qualifiedNameList() ([]*pg_query.Node, error) {
 }
 
 // optDropBehavior parses opt_drop_behavior: [CASCADE | RESTRICT].
-func (g *gram) optDropBehavior() pg_query.DropBehavior {
+func (g *gram) optDropBehavior() pgast.DropBehavior {
 	if g.accept("cascade") {
-		return pg_query.DropBehavior_DROP_CASCADE
+		return pgast.DropBehavior_DROP_CASCADE
 	}
 	g.accept("restrict")
-	return pg_query.DropBehavior_DROP_RESTRICT
+	return pgast.DropBehavior_DROP_RESTRICT
 }
 
 // optTableSpace parses [TABLESPACE name].
@@ -385,11 +385,11 @@ func (g *gram) optTableSpace() (string, error) {
 
 // seqOptList parses OptParenthesizedSeqOptList: the sequence options of an
 // identity column, in parentheses, if any.
-func (g *gram) seqOptList() ([]*pg_query.Node, error) {
+func (g *gram) seqOptList() ([]*pgast.Node, error) {
 	if !g.acceptSelf("(") {
 		return nil, nil
 	}
-	var opts []*pg_query.Node
+	var opts []*pgast.Node
 	for {
 		o, err := g.seqOptElem()
 		if err != nil {
@@ -407,20 +407,20 @@ var seqOptPhrases = words("as", "cache", "cycle", "no cycle", "no maxvalue", "no
 	"maxvalue", "minvalue", "owned by", "sequence name", "start", "restart")
 
 // seqOptElem parses SeqOptElem.
-func (g *gram) seqOptElem() (*pg_query.Node, error) {
+func (g *gram) seqOptElem() (*pgast.Node, error) {
 	if _, err := g.phrase(seqOptPhrases...); err != nil {
 		return nil, err
 	}
 	start := g.peek()
 	at := loc(start)
-	numeric := func(name string) (*pg_query.Node, error) {
+	numeric := func(name string) (*pgast.Node, error) {
 		v, err := g.numericOnly()
 		if err != nil {
 			return nil, err
 		}
 		return defElem(name, v, at), nil
 	}
-	nameList := func(name string) (*pg_query.Node, error) {
+	nameList := func(name string) (*pgast.Node, error) {
 		names, err := g.anyName()
 		if err != nil {
 			return nil, err

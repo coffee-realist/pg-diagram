@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // Expressions are parsed by precedence climbing over the operator
 // precedence table of gram.y (PostgreSQL 17), lowest first. A binary
@@ -25,16 +25,16 @@ const (
 )
 
 // aExpr parses a_expr, the full expression syntax.
-func (g *gram) aExpr() (*pg_query.Node, error) { return g.exprPrec(precOr, false) }
+func (g *gram) aExpr() (*pgast.Node, error) { return g.exprPrec(precOr, false) }
 
 // bExpr parses b_expr, the restricted expression of column DEFAULT clauses
 // and BETWEEN bounds: no boolean operators, IS NULL, LIKE, IN, BETWEEN,
 // COLLATE or AT TIME ZONE, so that the clauses after it stay apart.
-func (g *gram) bExpr() (*pg_query.Node, error) { return g.exprPrec(precOr, true) }
+func (g *gram) bExpr() (*pgast.Node, error) { return g.exprPrec(precOr, true) }
 
 // exprPrec parses an expression whose operators bind at least as tightly as
 // minPrec; b restricts it to b_expr.
-func (g *gram) exprPrec(minPrec int, b bool) (*pg_query.Node, error) {
+func (g *gram) exprPrec(minPrec int, b bool) (*pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (g *gram) exprPrec(minPrec int, b bool) (*pg_query.Node, error) {
 }
 
 // prefixExpr parses a prefix operator with its operand, or a c_expr.
-func (g *gram) prefixExpr(b bool) (*pg_query.Node, error) {
+func (g *gram) prefixExpr(b bool) (*pgast.Node, error) {
 	t := g.peek()
 	switch {
 	case t.kind == tSelf && (t.str == "+" || t.str == "-"):
@@ -61,7 +61,7 @@ func (g *gram) prefixExpr(b bool) (*pg_query.Node, error) {
 		if t.str == "-" {
 			return doNegate(arg, loc(t)), nil
 		}
-		return makeSimpleAExpr(pg_query.A_Expr_Kind_AEXPR_OP, "+", nil, arg, loc(t)), nil
+		return makeSimpleAExpr(pgast.A_Expr_Kind_AEXPR_OP, "+", nil, arg, loc(t)), nil
 	case g.isQualOp():
 		name, err := g.qualOp()
 		if err != nil {
@@ -71,7 +71,7 @@ func (g *gram) prefixExpr(b bool) (*pg_query.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		return makeAExpr(pg_query.A_Expr_Kind_AEXPR_OP, name, nil, arg, loc(t)), nil
+		return makeAExpr(pgast.A_Expr_Kind_AEXPR_OP, name, nil, arg, loc(t)), nil
 	case !b && t.kind == tKeyword && t.str == "unique":
 		// UNIQUE [NULLS [NOT] DISTINCT] select_with_parens: gram.y parses
 		// the predicate and then rejects it.
@@ -90,7 +90,7 @@ func (g *gram) prefixExpr(b bool) (*pg_query.Node, error) {
 		// a_expr: DEFAULT, which parse analysis rejects outside VALUES and
 		// the like.
 		g.next()
-		return &pg_query.Node{Node: &pg_query.Node_SetToDefault{SetToDefault: &pg_query.SetToDefault{Location: loc(t)}}}, nil
+		return &pgast.Node{Node: &pgast.Node_SetToDefault{SetToDefault: &pgast.SetToDefault{Location: loc(t)}}}, nil
 	case !b && t.kind == tKeyword && t.str == "not":
 		g.next()
 		arg, err := g.exprPrec(precNot+1, b)
@@ -265,7 +265,7 @@ func (g *gram) isBExprIs() bool {
 // exprRest applies the binary and postfix operators that follow left, as
 // long as they bind at least as tightly as minPrec. start is the first
 // token of left, the location of IS JSON.
-func (g *gram) exprRest(left *pg_query.Node, start token, minPrec int, b bool) (*pg_query.Node, error) {
+func (g *gram) exprRest(left *pgast.Node, start token, minPrec int, b bool) (*pgast.Node, error) {
 	for {
 		prec := g.binaryPrec(b, minPrec == precOr)
 		if prec == 0 || prec < minPrec {
@@ -281,7 +281,7 @@ func (g *gram) exprRest(left *pg_query.Node, start token, minPrec int, b bool) (
 
 // binaryOp parses the operator at the current token, of precedence prec,
 // with its right operand.
-func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg_query.Node, error) {
+func (g *gram) binaryOp(left *pgast.Node, start token, prec int, b bool) (*pgast.Node, error) {
 	t := g.peek()
 	switch prec {
 	case precOr, precAnd:
@@ -291,9 +291,9 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 			return nil, err
 		}
 		if prec == precOr {
-			return makeAndOrExpr(pg_query.BoolExprType_OR_EXPR, left, right, loc(t)), nil
+			return makeAndOrExpr(pgast.BoolExprType_OR_EXPR, left, right, loc(t)), nil
 		}
-		return makeAndOrExpr(pg_query.BoolExprType_AND_EXPR, left, right, loc(t)), nil
+		return makeAndOrExpr(pgast.BoolExprType_AND_EXPR, left, right, loc(t)), nil
 	case precIs:
 		return g.isExpr(left, start, b)
 	case precLike:
@@ -302,7 +302,7 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 		g.next()
 		if g.accept("local") {
 			// gram.y gives AT LOCAL no location.
-			return sqlFuncCall("timezone", []*pg_query.Node{left}, -1), nil
+			return sqlFuncCall("timezone", []*pgast.Node{left}, -1), nil
 		}
 		if err := g.expect("time", "zone"); err != nil {
 			return nil, err
@@ -311,14 +311,14 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 		if err != nil {
 			return nil, err
 		}
-		return sqlFuncCall("timezone", []*pg_query.Node{zone, left}, loc(t)), nil
+		return sqlFuncCall("timezone", []*pgast.Node{zone, left}, loc(t)), nil
 	case precCollate:
 		g.next()
 		name, err := g.anyName()
 		if err != nil {
 			return nil, err
 		}
-		return &pg_query.Node{Node: &pg_query.Node_CollateClause{CollateClause: &pg_query.CollateClause{
+		return &pgast.Node{Node: &pgast.Node_CollateClause{CollateClause: &pgast.CollateClause{
 			Arg: left, Collname: strNodes(name), Location: loc(t),
 		}}}, nil
 	case precTypecast:
@@ -330,10 +330,10 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 		return makeTypeCast(left, tn, loc(t)), nil
 	}
 	// The operators proper: MathOp, generic operators and OPERATOR().
-	var name []*pg_query.Node
+	var name []*pgast.Node
 	if t.kind == tSelf {
 		g.next()
-		name = []*pg_query.Node{pg_query.MakeStrNode(t.str)}
+		name = []*pgast.Node{pgast.MakeStrNode(t.str)}
 	} else {
 		var err error
 		if name, err = g.qualOp(); err != nil {
@@ -352,7 +352,7 @@ func (g *gram) binaryOp(left *pg_query.Node, start token, prec int, b bool) (*pg
 			return nil, err
 		}
 	}
-	return makeAExpr(pg_query.A_Expr_Kind_AEXPR_OP, name, left, right, loc(t)), nil
+	return makeAExpr(pgast.A_Expr_Kind_AEXPR_OP, name, left, right, loc(t)), nil
 }
 
 // nonAssoc fails if an operator of the %nonassoc level prec follows an
@@ -373,33 +373,33 @@ func (g *gram) isSubType() bool {
 
 // subqueryOp parses "ANY|SOME|ALL (subquery | a_expr)" after left and the
 // operator name, which was at token op.
-func (g *gram) subqueryOp(left *pg_query.Node, name []*pg_query.Node, op token) (*pg_query.Node, error) {
+func (g *gram) subqueryOp(left *pgast.Node, name []*pgast.Node, op token) (*pgast.Node, error) {
 	all := g.next().str == "all"
 	r, err := g.parenOrSelect(false)
 	if err != nil {
 		return nil, err
 	}
 	if r.sel != nil {
-		kind := pg_query.SubLinkType_ANY_SUBLINK
+		kind := pgast.SubLinkType_ANY_SUBLINK
 		if all {
-			kind = pg_query.SubLinkType_ALL_SUBLINK
+			kind = pgast.SubLinkType_ALL_SUBLINK
 		}
 		return makeSubLink(kind, left, name, r.sel, loc(op)), nil
 	}
-	kind := pg_query.A_Expr_Kind_AEXPR_OP_ANY
+	kind := pgast.A_Expr_Kind_AEXPR_OP_ANY
 	if all {
-		kind = pg_query.A_Expr_Kind_AEXPR_OP_ALL
+		kind = pgast.A_Expr_Kind_AEXPR_OP_ALL
 	}
 	return makeAExpr(kind, name, left, r.expr, loc(op)), nil
 }
 
 // qualOp parses qual_Op: a generic operator or OPERATOR(schema.op); MathOp
 // is accepted too, as qual_all_Op and subquery_Op do.
-func (g *gram) qualOp() ([]*pg_query.Node, error) {
+func (g *gram) qualOp() ([]*pgast.Node, error) {
 	t := g.peek()
 	if t.kind == tOp || t.kind == tSelf && mathOps[t.str] != 0 {
 		g.next()
-		return []*pg_query.Node{pg_query.MakeStrNode(t.str)}, nil
+		return []*pgast.Node{pgast.MakeStrNode(t.str)}, nil
 	}
 	if !g.is("operator") {
 		return nil, g.syntaxError()
@@ -428,13 +428,13 @@ func (g *gram) qualOp() ([]*pg_query.Node, error) {
 }
 
 // isExpr parses the IS forms and ISNULL/NOTNULL after left.
-func (g *gram) isExpr(left *pg_query.Node, start token, b bool) (*pg_query.Node, error) {
+func (g *gram) isExpr(left *pgast.Node, start token, b bool) (*pgast.Node, error) {
 	t := g.next()
 	switch t.str {
 	case "isnull":
-		return makeNullTest(left, pg_query.NullTestType_IS_NULL, loc(t)), nil
+		return makeNullTest(left, pgast.NullTestType_IS_NULL, loc(t)), nil
 	case "notnull":
-		return makeNullTest(left, pg_query.NullTestType_IS_NOT_NULL, loc(t)), nil
+		return makeNullTest(left, pgast.NullTestType_IS_NOT_NULL, loc(t)), nil
 	}
 	not := g.accept("not")
 	if b && !g.is("distinct") && !g.is("document") {
@@ -442,22 +442,22 @@ func (g *gram) isExpr(left *pg_query.Node, start token, b bool) (*pg_query.Node,
 	}
 	switch {
 	case g.accept("null"):
-		kind := pg_query.NullTestType_IS_NULL
+		kind := pgast.NullTestType_IS_NULL
 		if not {
-			kind = pg_query.NullTestType_IS_NOT_NULL
+			kind = pgast.NullTestType_IS_NOT_NULL
 		}
 		return makeNullTest(left, kind, loc(t)), nil
 	case g.is("true") || g.is("false") || g.is("unknown"):
-		kinds := map[string][2]pg_query.BoolTestType{
-			"true":    {pg_query.BoolTestType_IS_TRUE, pg_query.BoolTestType_IS_NOT_TRUE},
-			"false":   {pg_query.BoolTestType_IS_FALSE, pg_query.BoolTestType_IS_NOT_FALSE},
-			"unknown": {pg_query.BoolTestType_IS_UNKNOWN, pg_query.BoolTestType_IS_NOT_UNKNOWN},
+		kinds := map[string][2]pgast.BoolTestType{
+			"true":    {pgast.BoolTestType_IS_TRUE, pgast.BoolTestType_IS_NOT_TRUE},
+			"false":   {pgast.BoolTestType_IS_FALSE, pgast.BoolTestType_IS_NOT_FALSE},
+			"unknown": {pgast.BoolTestType_IS_UNKNOWN, pgast.BoolTestType_IS_NOT_UNKNOWN},
 		}[g.next().str]
 		kind := kinds[0]
 		if not {
 			kind = kinds[1]
 		}
-		return &pg_query.Node{Node: &pg_query.Node_BooleanTest{BooleanTest: &pg_query.BooleanTest{
+		return &pgast.Node{Node: &pgast.Node_BooleanTest{BooleanTest: &pgast.BooleanTest{
 			Arg: left, Booltesttype: kind, Location: loc(t),
 		}}}, nil
 	case g.accept("distinct"):
@@ -471,15 +471,15 @@ func (g *gram) isExpr(left *pg_query.Node, start token, b bool) (*pg_query.Node,
 		if err := g.nonAssoc(precIs, b); err != nil {
 			return nil, err
 		}
-		kind := pg_query.A_Expr_Kind_AEXPR_DISTINCT
+		kind := pgast.A_Expr_Kind_AEXPR_DISTINCT
 		if not {
-			kind = pg_query.A_Expr_Kind_AEXPR_NOT_DISTINCT
+			kind = pgast.A_Expr_Kind_AEXPR_NOT_DISTINCT
 		}
 		return makeSimpleAExpr(kind, "=", left, right, loc(t)), nil
 	case g.accept("document"):
-		n := &pg_query.Node{Node: &pg_query.Node_XmlExpr{XmlExpr: &pg_query.XmlExpr{
-			Op: pg_query.XmlExprOp_IS_DOCUMENT, Args: []*pg_query.Node{left},
-			Xmloption: pg_query.XmlOptionType_XMLOPTION_DOCUMENT, Location: loc(t),
+		n := &pgast.Node{Node: &pgast.Node_XmlExpr{XmlExpr: &pgast.XmlExpr{
+			Op: pgast.XmlExprOp_IS_DOCUMENT, Args: []*pgast.Node{left},
+			Xmloption: pgast.XmlOptionType_XMLOPTION_DOCUMENT, Location: loc(t),
 		}}}
 		if not {
 			return makeNotExpr(n, loc(t)), nil
@@ -489,10 +489,10 @@ func (g *gram) isExpr(left *pg_query.Node, start token, b bool) (*pg_query.Node,
 		return g.isJSON(left, start, not)
 	}
 	// IS [NOT] [form] NORMALIZED
-	args := []*pg_query.Node{left}
+	args := []*pgast.Node{left}
 	if f := g.peek(); isWord(f, "nfc") || isWord(f, "nfd") || isWord(f, "nfkc") || isWord(f, "nfkd") {
 		g.next()
-		args = append(args, pg_query.MakeAConstStrNode(upperASCII(f.str), loc(f)))
+		args = append(args, pgast.MakeAConstStrNode(upperASCII(f.str), loc(f)))
 	}
 	if err := g.expect("normalized"); err != nil {
 		return nil, err
@@ -506,22 +506,22 @@ func (g *gram) isExpr(left *pg_query.Node, start token, b bool) (*pg_query.Node,
 
 // isJSON parses the rest of IS [NOT] JSON [VALUE | ARRAY | OBJECT |
 // SCALAR] [WITH | WITHOUT UNIQUE [KEYS]]; gram.y locates it at its operand.
-func (g *gram) isJSON(left *pg_query.Node, start token, not bool) (*pg_query.Node, error) {
+func (g *gram) isJSON(left *pgast.Node, start token, not bool) (*pgast.Node, error) {
 	g.next()
-	p := &pg_query.JsonIsPredicate{
-		Expr: left, ItemType: pg_query.JsonValueType_JS_TYPE_ANY, Location: loc(start),
-		Format: &pg_query.JsonFormat{
-			FormatType: pg_query.JsonFormatType_JS_FORMAT_DEFAULT, Encoding: pg_query.JsonEncoding_JS_ENC_DEFAULT, Location: -1,
+	p := &pgast.JsonIsPredicate{
+		Expr: left, ItemType: pgast.JsonValueType_JS_TYPE_ANY, Location: loc(start),
+		Format: &pgast.JsonFormat{
+			FormatType: pgast.JsonFormatType_JS_FORMAT_DEFAULT, Encoding: pgast.JsonEncoding_JS_ENC_DEFAULT, Location: -1,
 		},
 	}
 	switch {
 	case g.accept("value"):
 	case g.accept("array"):
-		p.ItemType = pg_query.JsonValueType_JS_TYPE_ARRAY
+		p.ItemType = pgast.JsonValueType_JS_TYPE_ARRAY
 	case g.accept("object"):
-		p.ItemType = pg_query.JsonValueType_JS_TYPE_OBJECT
+		p.ItemType = pgast.JsonValueType_JS_TYPE_OBJECT
 	case g.accept("scalar"):
-		p.ItemType = pg_query.JsonValueType_JS_TYPE_SCALAR
+		p.ItemType = pgast.JsonValueType_JS_TYPE_SCALAR
 	}
 	// Bison shifts WITH and WITHOUT after IS JSON as the start of the
 	// uniqueness clause, even before CHECK OPTION in a view.
@@ -531,21 +531,21 @@ func (g *gram) isJSON(left *pg_query.Node, start token, not bool) (*pg_query.Nod
 			return nil, err
 		}
 	}
-	n := &pg_query.Node{Node: &pg_query.Node_JsonIsPredicate{JsonIsPredicate: p}}
+	n := &pgast.Node{Node: &pgast.Node_JsonIsPredicate{JsonIsPredicate: p}}
 	if not {
 		return makeNotExpr(n, loc(start)), nil
 	}
 	return n, nil
 }
 
-func makeNullTest(arg *pg_query.Node, kind pg_query.NullTestType, location int32) *pg_query.Node {
-	return &pg_query.Node{Node: &pg_query.Node_NullTest{NullTest: &pg_query.NullTest{
+func makeNullTest(arg *pgast.Node, kind pgast.NullTestType, location int32) *pgast.Node {
+	return &pgast.Node{Node: &pgast.Node_NullTest{NullTest: &pgast.NullTest{
 		Arg: arg, Nulltesttype: kind, Location: location,
 	}}}
 }
 
 // likeExpr parses [NOT] BETWEEN, IN, LIKE, ILIKE and SIMILAR TO after left.
-func (g *gram) likeExpr(left *pg_query.Node) (*pg_query.Node, error) {
+func (g *gram) likeExpr(left *pgast.Node) (*pgast.Node, error) {
 	t := g.peek() // the location is that of NOT when there is one
 	not := g.accept("not")
 	switch op := g.next(); op.str {
@@ -557,7 +557,7 @@ func (g *gram) likeExpr(left *pg_query.Node) (*pg_query.Node, error) {
 			return nil, err
 		}
 		if r.sel != nil {
-			n := makeSubLink(pg_query.SubLinkType_ANY_SUBLINK, left, nil, r.sel, loc(t))
+			n := makeSubLink(pgast.SubLinkType_ANY_SUBLINK, left, nil, r.sel, loc(t))
 			if not {
 				return makeNotExpr(n, loc(t)), nil
 			}
@@ -565,23 +565,23 @@ func (g *gram) likeExpr(left *pg_query.Node) (*pg_query.Node, error) {
 		}
 		list := r.row
 		if list == nil {
-			list = []*pg_query.Node{r.expr}
+			list = []*pgast.Node{r.expr}
 		}
 		name := "="
 		if not {
 			name = "<>"
 		}
-		return makeSimpleAExpr(pg_query.A_Expr_Kind_AEXPR_IN, name, left, pg_query.MakeListNode(list), loc(t)), nil
+		return makeSimpleAExpr(pgast.A_Expr_Kind_AEXPR_IN, name, left, pgast.MakeListNode(list), loc(t)), nil
 	case "like", "ilike":
-		name, kind := "~~", pg_query.A_Expr_Kind_AEXPR_LIKE
+		name, kind := "~~", pgast.A_Expr_Kind_AEXPR_LIKE
 		if op.str == "ilike" {
-			name, kind = "~~*", pg_query.A_Expr_Kind_AEXPR_ILIKE
+			name, kind = "~~*", pgast.A_Expr_Kind_AEXPR_ILIKE
 		}
 		if not {
 			name = "!" + name
 		}
 		if g.isSubType() {
-			return g.subqueryOp(left, []*pg_query.Node{pg_query.MakeStrNode(name)}, t)
+			return g.subqueryOp(left, []*pgast.Node{pgast.MakeStrNode(name)}, t)
 		}
 		pat, err := g.exprPrec(precEscape, false)
 		if err != nil {
@@ -592,8 +592,8 @@ func (g *gram) likeExpr(left *pg_query.Node) (*pg_query.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			pat = funcCallNode(makeFuncCall(systemFuncName("like_escape"), []*pg_query.Node{pat, esc},
-				pg_query.CoercionForm_COERCE_EXPLICIT_CALL, loc(t)))
+			pat = funcCallNode(makeFuncCall(systemFuncName("like_escape"), []*pgast.Node{pat, esc},
+				pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(t)))
 		}
 		if err := g.nonAssoc(precLike, false); err != nil {
 			return nil, err
@@ -608,7 +608,7 @@ func (g *gram) likeExpr(left *pg_query.Node) (*pg_query.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	args := []*pg_query.Node{pat}
+	args := []*pgast.Node{pat}
 	if g.accept("escape") {
 		esc, err := g.exprPrec(precEscape, false)
 		if err != nil {
@@ -623,12 +623,12 @@ func (g *gram) likeExpr(left *pg_query.Node) (*pg_query.Node, error) {
 	if not {
 		name = "!~"
 	}
-	fc := funcCallNode(makeFuncCall(systemFuncName("similar_to_escape"), args, pg_query.CoercionForm_COERCE_EXPLICIT_CALL, loc(t)))
-	return makeSimpleAExpr(pg_query.A_Expr_Kind_AEXPR_SIMILAR, name, left, fc, loc(t)), nil
+	fc := funcCallNode(makeFuncCall(systemFuncName("similar_to_escape"), args, pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(t)))
+	return makeSimpleAExpr(pgast.A_Expr_Kind_AEXPR_SIMILAR, name, left, fc, loc(t)), nil
 }
 
 // betweenExpr parses the rest of [NOT] BETWEEN [SYMMETRIC] b_expr AND a_expr.
-func (g *gram) betweenExpr(left *pg_query.Node, not bool, t token) (*pg_query.Node, error) {
+func (g *gram) betweenExpr(left *pgast.Node, not bool, t token) (*pgast.Node, error) {
 	sym := false
 	if g.accept("symmetric") {
 		sym = true
@@ -649,16 +649,16 @@ func (g *gram) betweenExpr(left *pg_query.Node, not bool, t token) (*pg_query.No
 	if err := g.nonAssoc(precLike, false); err != nil {
 		return nil, err
 	}
-	kind, name := pg_query.A_Expr_Kind_AEXPR_BETWEEN, "BETWEEN"
+	kind, name := pgast.A_Expr_Kind_AEXPR_BETWEEN, "BETWEEN"
 	switch {
 	case not && sym:
-		kind, name = pg_query.A_Expr_Kind_AEXPR_NOT_BETWEEN_SYM, "NOT BETWEEN SYMMETRIC"
+		kind, name = pgast.A_Expr_Kind_AEXPR_NOT_BETWEEN_SYM, "NOT BETWEEN SYMMETRIC"
 	case not:
-		kind, name = pg_query.A_Expr_Kind_AEXPR_NOT_BETWEEN, "NOT BETWEEN"
+		kind, name = pgast.A_Expr_Kind_AEXPR_NOT_BETWEEN, "NOT BETWEEN"
 	case sym:
-		kind, name = pg_query.A_Expr_Kind_AEXPR_BETWEEN_SYM, "BETWEEN SYMMETRIC"
+		kind, name = pgast.A_Expr_Kind_AEXPR_BETWEEN_SYM, "BETWEEN SYMMETRIC"
 	}
-	return makeSimpleAExpr(kind, name, left, pg_query.MakeListNode([]*pg_query.Node{lo, hi}), loc(t)), nil
+	return makeSimpleAExpr(kind, name, left, pgast.MakeListNode([]*pgast.Node{lo, hi}), loc(t)), nil
 }
 
 // upperASCII upper-cases a keyword such as nfc.

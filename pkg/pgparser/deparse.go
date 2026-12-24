@@ -3,7 +3,7 @@ package pgparser
 import (
 	"errors"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // The deparser ports the expression part of libpg_query's deparser
@@ -45,7 +45,7 @@ type deparser struct {
 
 // deparseNode prints an expression as libpg_query's deparser prints it in a
 // select list: the deparse of "SELECT <expr>" without "SELECT ".
-func deparseNode(n *pg_query.Node) (string, error) {
+func deparseNode(n *pgast.Node) (string, error) {
 	if n == nil {
 		return "", errNoDeparse
 	}

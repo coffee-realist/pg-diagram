@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // Table constraints and partitioning clauses.
 
@@ -16,7 +16,7 @@ const (
 
 // tableConstraint parses TableConstraint: [CONSTRAINT name]
 // ConstraintElem.
-func (g *gram) tableConstraint() (*pg_query.Node, error) {
+func (g *gram) tableConstraint() (*pgast.Node, error) {
 	start := g.peek()
 	name := ""
 	if g.accept("constraint") {
@@ -38,32 +38,32 @@ func (g *gram) tableConstraint() (*pg_query.Node, error) {
 
 // constraintElem parses ConstraintElem: CHECK, UNIQUE, PRIMARY KEY,
 // EXCLUDE or FOREIGN KEY with their attributes.
-func (g *gram) constraintElem() (*pg_query.Constraint, error) {
+func (g *gram) constraintElem() (*pgast.Constraint, error) {
 	if _, err := g.phrase(words("check", "unique", "primary key", "exclude", "foreign key")...); err != nil {
 		return nil, err
 	}
 	start := g.peek()
-	c := &pg_query.Constraint{Location: loc(start)}
+	c := &pgast.Constraint{Location: loc(start)}
 	var err error
 	switch {
 	case g.accept("check"):
-		c.Contype = pg_query.ConstrType_CONSTR_CHECK
+		c.Contype = pgast.ConstrType_CONSTR_CHECK
 		if c.RawExpr, err = g.parenExpr(); err != nil {
 			return nil, err
 		}
 		err = g.constraintAttributes(c, "CHECK", &c.SkipValidation, &c.IsNoInherit)
 		c.InitiallyValid = !c.SkipValidation
 	case g.accept("unique"):
-		c.Contype = pg_query.ConstrType_CONSTR_UNIQUE
+		c.Contype = pgast.ConstrType_CONSTR_UNIQUE
 		err = g.keyConstraint(c, "UNIQUE")
 	case g.acceptSeq("primary", "key"):
-		c.Contype = pg_query.ConstrType_CONSTR_PRIMARY
+		c.Contype = pgast.ConstrType_CONSTR_PRIMARY
 		err = g.keyConstraint(c, "PRIMARY KEY")
 	case g.accept("exclude"):
-		c.Contype = pg_query.ConstrType_CONSTR_EXCLUSION
+		c.Contype = pgast.ConstrType_CONSTR_EXCLUSION
 		err = g.exclusionConstraint(c)
 	case g.acceptSeq("foreign", "key"):
-		c.Contype = pg_query.ConstrType_CONSTR_FOREIGN
+		c.Contype = pgast.ConstrType_CONSTR_FOREIGN
 		if c.FkAttrs, err = g.columnList(); err != nil {
 			return nil, err
 		}
@@ -87,7 +87,7 @@ func (g *gram) constraintElem() (*pg_query.Constraint, error) {
 // keyConstraint parses the rest of a table UNIQUE or PRIMARY KEY: USING
 // INDEX name, or the columns with INCLUDE, WITH and USING INDEX
 // TABLESPACE; then the attributes.
-func (g *gram) keyConstraint(c *pg_query.Constraint, what string) error {
+func (g *gram) keyConstraint(c *pgast.Constraint, what string) error {
 	ok, err := g.optPhrase("using index")
 	if err != nil {
 		return err
@@ -98,7 +98,7 @@ func (g *gram) keyConstraint(c *pg_query.Constraint, what string) error {
 		}
 		return g.constraintAttributes(c, what, nil, nil)
 	}
-	if c.Contype == pg_query.ConstrType_CONSTR_UNIQUE {
+	if c.Contype == pgast.ConstrType_CONSTR_UNIQUE {
 		if c.NullsNotDistinct, err = g.optNullsNotDistinct(); err != nil {
 			return err
 		}
@@ -116,7 +116,7 @@ func (g *gram) keyConstraint(c *pg_query.Constraint, what string) error {
 }
 
 // optInclude parses opt_c_include: [INCLUDE (columns)].
-func (g *gram) optInclude(c *pg_query.Constraint) error {
+func (g *gram) optInclude(c *pgast.Constraint) error {
 	if !g.accept("include") {
 		return nil
 	}
@@ -128,7 +128,7 @@ func (g *gram) optInclude(c *pg_query.Constraint) error {
 // exclusionConstraint parses the rest of EXCLUDE [USING method] ( elem
 // WITH operator, ... ) [INCLUDE] [WITH] [USING INDEX TABLESPACE]
 // [WHERE (pred)] attributes.
-func (g *gram) exclusionConstraint(c *pg_query.Constraint) error {
+func (g *gram) exclusionConstraint(c *pgast.Constraint) error {
 	c.AccessMethod = defaultIndexType
 	var err error
 	if g.accept("using") {
@@ -147,7 +147,7 @@ func (g *gram) exclusionConstraint(c *pg_query.Constraint) error {
 		if err := g.expect("with"); err != nil {
 			return err
 		}
-		var op []*pg_query.Node
+		var op []*pgast.Node
 		// OPERATOR is also a name: operator.= is an operator in schema
 		// "operator".
 		if g.is("operator") && !g.isSelfNext(".") {
@@ -164,7 +164,7 @@ func (g *gram) exclusionConstraint(c *pg_query.Constraint) error {
 		} else if op, err = g.anyOperator(); err != nil {
 			return err
 		}
-		c.Exclusions = append(c.Exclusions, listNode([]*pg_query.Node{el, listNode(op)}))
+		c.Exclusions = append(c.Exclusions, listNode([]*pgast.Node{el, listNode(op)}))
 		if !g.acceptSelf(",") {
 			break
 		}
@@ -193,7 +193,7 @@ var casPhrases = words("not deferrable", "deferrable", "initially immediate", "i
 // processCASbits does: notValid and noInherit are nil where the
 // constraint type does not allow those attributes; deferral is allowed
 // for all but CHECK.
-func (g *gram) constraintAttributes(c *pg_query.Constraint, what string, notValid, noInherit *bool) error {
+func (g *gram) constraintAttributes(c *pgast.Constraint, what string, notValid, noInherit *bool) error {
 	start := g.peek()
 	bits := 0
 	for {
@@ -231,7 +231,7 @@ func (g *gram) constraintAttributes(c *pg_query.Constraint, what string, notVali
 			return g.errorAt(t, "conflicting constraint properties")
 		}
 	}
-	deferrable := c.Contype != pg_query.ConstrType_CONSTR_CHECK
+	deferrable := c.Contype != pgast.ConstrType_CONSTR_CHECK
 	if bits&(casDeferrable|casInitiallyDeferred) != 0 {
 		if !deferrable {
 			return g.errorAt(start, what+" constraints cannot be marked DEFERRABLE")
@@ -257,14 +257,14 @@ func (g *gram) constraintAttributes(c *pg_query.Constraint, what string, notVali
 }
 
 // partitionStrategies maps the strategy names of PARTITION BY.
-var partitionStrategies = map[string]pg_query.PartitionStrategy{
-	"list":  pg_query.PartitionStrategy_PARTITION_STRATEGY_LIST,
-	"range": pg_query.PartitionStrategy_PARTITION_STRATEGY_RANGE,
-	"hash":  pg_query.PartitionStrategy_PARTITION_STRATEGY_HASH,
+var partitionStrategies = map[string]pgast.PartitionStrategy{
+	"list":  pgast.PartitionStrategy_PARTITION_STRATEGY_LIST,
+	"range": pgast.PartitionStrategy_PARTITION_STRATEGY_RANGE,
+	"hash":  pgast.PartitionStrategy_PARTITION_STRATEGY_HASH,
 }
 
 // partitionSpec parses PARTITION BY strategy ( part_elem, ... ).
-func (g *gram) partitionSpec() (*pg_query.PartitionSpec, error) {
+func (g *gram) partitionSpec() (*pgast.PartitionSpec, error) {
 	start := g.peek()
 	g.next() // PARTITION
 	if err := g.expect("by"); err != nil {
@@ -278,7 +278,7 @@ func (g *gram) partitionSpec() (*pg_query.PartitionSpec, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	ps := &pg_query.PartitionSpec{Location: loc(start)}
+	ps := &pgast.PartitionSpec{Location: loc(start)}
 	for {
 		pe, err := g.partElem()
 		if err != nil {
@@ -302,9 +302,9 @@ func (g *gram) partitionSpec() (*pg_query.PartitionSpec, error) {
 
 // partElem parses part_elem: a column, a function call or a parenthesized
 // expression, with an optional collation and operator class.
-func (g *gram) partElem() (*pg_query.Node, error) {
+func (g *gram) partElem() (*pgast.Node, error) {
 	start := g.peek()
-	pe := &pg_query.PartitionElem{Location: loc(start)}
+	pe := &pgast.PartitionElem{Location: loc(start)}
 	expr, name, err := g.elemKey()
 	if err != nil {
 		return nil, err
@@ -322,12 +322,12 @@ func (g *gram) partElem() (*pg_query.Node, error) {
 		}
 		pe.Opclass = strNodes(names)
 	}
-	return &pg_query.Node{Node: &pg_query.Node_PartitionElem{PartitionElem: pe}}, nil
+	return &pgast.Node{Node: &pgast.Node_PartitionElem{PartitionElem: pe}}, nil
 }
 
 // elemKey parses the key of an index or partition element: a column name,
 // a parenthesized expression or a function call.
-func (g *gram) elemKey() (*pg_query.Node, string, error) {
+func (g *gram) elemKey() (*pgast.Node, string, error) {
 	if g.isSelf("(") {
 		e, err := g.parenExpr()
 		return e, "", err
@@ -342,7 +342,7 @@ func (g *gram) elemKey() (*pg_query.Node, string, error) {
 // unwrapCollate undoes what the expression parser makes of a function call
 // followed by COLLATE: in an element the collation belongs to the element.
 // It returns the collation names, or nil.
-func unwrapCollate(expr **pg_query.Node, start token) []*pg_query.Node {
+func unwrapCollate(expr **pgast.Node, start token) []*pgast.Node {
 	if *expr == nil || (start.kind == tSelf && start.str == "(") {
 		return nil
 	}
@@ -355,7 +355,7 @@ func unwrapCollate(expr **pg_query.Node, start token) []*pg_query.Node {
 }
 
 // optCollate parses opt_collate: [COLLATE any_name].
-func (g *gram) optCollate() ([]*pg_query.Node, error) {
+func (g *gram) optCollate() ([]*pgast.Node, error) {
 	if !g.accept("collate") {
 		return nil, nil
 	}
@@ -368,16 +368,16 @@ func (g *gram) optCollate() ([]*pg_query.Node, error) {
 
 // partitionBoundSpec parses PartitionBoundSpec: FOR VALUES WITH, IN or
 // FROM ... TO, or DEFAULT.
-func (g *gram) partitionBoundSpec() (*pg_query.PartitionBoundSpec, error) {
+func (g *gram) partitionBoundSpec() (*pgast.PartitionBoundSpec, error) {
 	start := g.peek()
 	if g.accept("default") {
-		return &pg_query.PartitionBoundSpec{IsDefault: true, Location: loc(start)}, nil
+		return &pgast.PartitionBoundSpec{IsDefault: true, Location: loc(start)}, nil
 	}
 	if err := g.expect("for", "values"); err != nil {
 		return nil, err
 	}
 	at := g.peek()
-	pb := &pg_query.PartitionBoundSpec{Location: loc(at)}
+	pb := &pgast.PartitionBoundSpec{Location: loc(at)}
 	var err error
 	switch {
 	case g.accept("with"):
@@ -406,7 +406,7 @@ func (g *gram) partitionBoundSpec() (*pg_query.PartitionBoundSpec, error) {
 
 // hashBound parses '(' name Iconst, ... ')' of FOR VALUES WITH and checks
 // it has one modulus and one remainder.
-func (g *gram) hashBound(pb *pg_query.PartitionBoundSpec) error {
+func (g *gram) hashBound(pb *pgast.PartitionBoundSpec) error {
 	if err := g.expectSelf("("); err != nil {
 		return err
 	}
@@ -459,11 +459,11 @@ func (g *gram) hashBound(pb *pg_query.PartitionBoundSpec) error {
 }
 
 // parenExprList parses '(' a_expr, ... ')'.
-func (g *gram) parenExprList() ([]*pg_query.Node, error) {
+func (g *gram) parenExprList() ([]*pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var out []*pg_query.Node
+	var out []*pgast.Node
 	for {
 		e, err := g.aExpr()
 		if err != nil {

@@ -9,12 +9,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // The tables in testdata/parser/ast record what libpg_query makes of each
 // expression ("SELECT <expr>") and each SELECT statement: the parse tree as
-// pg_query.ParseToJSON prints it, or the error, and for expressions the
+// pgast.ParseToJSON prints it, or the error, and for expressions the
 // deparse of tools/pgoracle (pgoracle expr). Locations are compared only
 // with SQLDUMP_LOCATIONS=1 in the environment.
 
@@ -56,7 +56,7 @@ func readOracle(t *testing.T, name string) []oracleRecord {
 
 // parseSelect parses src, which must be one SELECT statement, with the
 // expression grammar alone (statement() belongs to gram_stmt.go).
-func parseSelect(src string) (*pg_query.Node, error) {
+func parseSelect(src string) (*pgast.Node, error) {
 	toks, serr := tokenize(src)
 	if serr != nil {
 		return nil, serr
@@ -74,7 +74,7 @@ func parseSelect(src string) (*pg_query.Node, error) {
 }
 
 // oracleStmt decodes the first statement of a recorded parse tree.
-func oracleStmt(t *testing.T, tree json.RawMessage) *pg_query.Node {
+func oracleStmt(t *testing.T, tree json.RawMessage) *pgast.Node {
 	t.Helper()
 	res := decodeTree(t, tree)
 	if len(res.GetStmts()) != 1 {
@@ -84,7 +84,7 @@ func oracleStmt(t *testing.T, tree json.RawMessage) *pg_query.Node {
 }
 
 // checkTree compares the parse of src with the recorded tree or error.
-func checkTree(t *testing.T, src string, r oracleRecord) *pg_query.Node {
+func checkTree(t *testing.T, src string, r oracleRecord) *pgast.Node {
 	t.Helper()
 	got, err := parseSelect(src)
 	if r.Error != "" {

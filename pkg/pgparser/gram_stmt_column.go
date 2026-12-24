@@ -1,18 +1,18 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // Column definitions and column constraints.
 
 // columnDef parses columnDef: ColId Typename [STORAGE s] [COMPRESSION c]
 // [OPTIONS (...)] ColQualList.
-func (g *gram) columnDef() (*pg_query.Node, error) {
+func (g *gram) columnDef() (*pgast.Node, error) {
 	start := g.peek()
 	name, err := g.colID()
 	if err != nil {
 		return nil, err
 	}
-	cd := &pg_query.ColumnDef{Colname: name, IsLocal: true, Location: loc(start)}
+	cd := &pgast.ColumnDef{Colname: name, IsLocal: true, Location: loc(start)}
 	if cd.TypeName, err = g.typeName(); err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (g *gram) columnDef() (*pg_query.Node, error) {
 	if err := g.colQualList(cd); err != nil {
 		return nil, err
 	}
-	return &pg_query.Node{Node: &pg_query.Node_ColumnDef{ColumnDef: cd}}, nil
+	return &pgast.Node{Node: &pgast.Node_ColumnDef{ColumnDef: cd}}, nil
 }
 
 // colIDOrDefault parses ColId | DEFAULT, as STORAGE and COMPRESSION take.
@@ -45,13 +45,13 @@ func (g *gram) colIDOrDefault() (string, error) {
 
 // columnOptions parses columnOptions: ColId [WITH OPTIONS] ColQualList, a
 // column of OF or PARTITION OF without a type.
-func (g *gram) columnOptions() (*pg_query.Node, error) {
+func (g *gram) columnOptions() (*pgast.Node, error) {
 	start := g.peek()
 	name, err := g.colID()
 	if err != nil {
 		return nil, err
 	}
-	cd := &pg_query.ColumnDef{Colname: name, IsLocal: true, Location: loc(start)}
+	cd := &pgast.ColumnDef{Colname: name, IsLocal: true, Location: loc(start)}
 	if g.accept("with") {
 		if err := g.expect("options"); err != nil {
 			return nil, err
@@ -60,12 +60,12 @@ func (g *gram) columnOptions() (*pg_query.Node, error) {
 	if err := g.colQualList(cd); err != nil {
 		return nil, err
 	}
-	return &pg_query.Node{Node: &pg_query.Node_ColumnDef{ColumnDef: cd}}, nil
+	return &pgast.Node{Node: &pgast.Node_ColumnDef{ColumnDef: cd}}, nil
 }
 
 // colQualList parses ColQualList into the constraints and the collation of
 // a column, as SplitColQualList separates them.
-func (g *gram) colQualList(cd *pg_query.ColumnDef) error {
+func (g *gram) colQualList(cd *pgast.ColumnDef) error {
 	for !g.atEOF() && !g.isSelf(",") && !g.isSelf(")") {
 		start := g.peek()
 		if g.accept("collate") {
@@ -76,7 +76,7 @@ func (g *gram) colQualList(cd *pg_query.ColumnDef) error {
 			if cd.CollClause != nil {
 				return g.errorAt(start, "multiple COLLATE clauses not allowed")
 			}
-			cd.CollClause = &pg_query.CollateClause{Collname: strNodes(names), Location: loc(start)}
+			cd.CollClause = &pgast.CollateClause{Collname: strNodes(names), Location: loc(start)}
 			continue
 		}
 		c, err := g.colConstraint()
@@ -88,31 +88,31 @@ func (g *gram) colQualList(cd *pg_query.ColumnDef) error {
 	return nil
 }
 
-func constraintNode(c *pg_query.Constraint) *pg_query.Node {
-	return &pg_query.Node{Node: &pg_query.Node_Constraint{Constraint: c}}
+func constraintNode(c *pgast.Constraint) *pgast.Node {
+	return &pgast.Node{Node: &pgast.Node_Constraint{Constraint: c}}
 }
 
 // colConstraint parses ColConstraint: [CONSTRAINT name] ColConstraintElem,
 // or a constraint attribute such as DEFERRABLE, which stays in the list
 // as its own node.
-func (g *gram) colConstraint() (*pg_query.Node, error) {
+func (g *gram) colConstraint() (*pgast.Node, error) {
 	if _, err := g.phrase(colConstraintPhrases...); err != nil {
 		return nil, err
 	}
 	start := g.peek()
 	at := loc(start)
-	attr := func(t pg_query.ConstrType) (*pg_query.Node, error) {
-		return constraintNode(&pg_query.Constraint{Contype: t, Location: at}), nil
+	attr := func(t pgast.ConstrType) (*pgast.Node, error) {
+		return constraintNode(&pgast.Constraint{Contype: t, Location: at}), nil
 	}
 	switch {
 	case g.accept("deferrable"):
-		return attr(pg_query.ConstrType_CONSTR_ATTR_DEFERRABLE)
+		return attr(pgast.ConstrType_CONSTR_ATTR_DEFERRABLE)
 	case g.acceptSeq("not", "deferrable"):
-		return attr(pg_query.ConstrType_CONSTR_ATTR_NOT_DEFERRABLE)
+		return attr(pgast.ConstrType_CONSTR_ATTR_NOT_DEFERRABLE)
 	case g.acceptSeq("initially", "deferred"):
-		return attr(pg_query.ConstrType_CONSTR_ATTR_DEFERRED)
+		return attr(pgast.ConstrType_CONSTR_ATTR_DEFERRED)
 	case g.acceptSeq("initially", "immediate"):
-		return attr(pg_query.ConstrType_CONSTR_ATTR_IMMEDIATE)
+		return attr(pgast.ConstrType_CONSTR_ATTR_IMMEDIATE)
 	}
 	name := ""
 	if g.accept("constraint") {
@@ -137,42 +137,42 @@ var colConstraintPhrases = words("deferrable", "not deferrable", "initially defe
 	"constraint", "not null", "null", "unique", "primary key", "check", "default", "generated", "references")
 
 // colConstraintElem parses ColConstraintElem.
-func (g *gram) colConstraintElem() (*pg_query.Constraint, error) {
+func (g *gram) colConstraintElem() (*pgast.Constraint, error) {
 	if _, err := g.phrase(colConstraintPhrases[5:]...); err != nil {
 		return nil, err
 	}
 	start := g.peek()
-	c := &pg_query.Constraint{Location: loc(start)}
+	c := &pgast.Constraint{Location: loc(start)}
 	var err error
 	switch {
 	case g.acceptSeq("not", "null"):
-		c.Contype = pg_query.ConstrType_CONSTR_NOTNULL
+		c.Contype = pgast.ConstrType_CONSTR_NOTNULL
 		c.IsNoInherit, err = g.optPhrase("no inherit")
 	case g.accept("null"):
-		c.Contype = pg_query.ConstrType_CONSTR_NULL
+		c.Contype = pgast.ConstrType_CONSTR_NULL
 	case g.accept("unique"):
-		c.Contype = pg_query.ConstrType_CONSTR_UNIQUE
+		c.Contype = pgast.ConstrType_CONSTR_UNIQUE
 		if c.NullsNotDistinct, err = g.optNullsNotDistinct(); err != nil {
 			return nil, err
 		}
 		err = g.indexParameters(c)
 	case g.acceptSeq("primary", "key"):
-		c.Contype = pg_query.ConstrType_CONSTR_PRIMARY
+		c.Contype = pgast.ConstrType_CONSTR_PRIMARY
 		err = g.indexParameters(c)
 	case g.accept("check"):
-		c.Contype = pg_query.ConstrType_CONSTR_CHECK
+		c.Contype = pgast.ConstrType_CONSTR_CHECK
 		if c.RawExpr, err = g.parenExpr(); err != nil {
 			return nil, err
 		}
 		c.IsNoInherit, err = g.optPhrase("no inherit")
 		c.InitiallyValid = true
 	case g.accept("default"):
-		c.Contype = pg_query.ConstrType_CONSTR_DEFAULT
+		c.Contype = pgast.ConstrType_CONSTR_DEFAULT
 		c.RawExpr, err = g.bExpr()
 	case g.accept("generated"):
 		err = g.generatedColumn(c)
 	case g.accept("references"):
-		c.Contype = pg_query.ConstrType_CONSTR_FOREIGN
+		c.Contype = pgast.ConstrType_CONSTR_FOREIGN
 		err = g.references(c)
 		c.InitiallyValid = true
 	default:
@@ -185,7 +185,7 @@ func (g *gram) colConstraintElem() (*pg_query.Constraint, error) {
 }
 
 // parenExpr parses '(' a_expr ')'.
-func (g *gram) parenExpr() (*pg_query.Node, error) {
+func (g *gram) parenExpr() (*pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func (g *gram) optNullsNotDistinct() (bool, error) {
 
 // indexParameters parses opt_definition OptConsTableSpace of a column
 // PRIMARY KEY or UNIQUE.
-func (g *gram) indexParameters(c *pg_query.Constraint) error {
+func (g *gram) indexParameters(c *pgast.Constraint) error {
 	var err error
 	if c.Options, err = g.optWithDefinition(); err != nil {
 		return err
@@ -222,7 +222,7 @@ func (g *gram) indexParameters(c *pg_query.Constraint) error {
 
 // generatedColumn parses the rest of GENERATED {ALWAYS | BY DEFAULT} AS
 // IDENTITY [(options)] or GENERATED ALWAYS AS (expr) STORED.
-func (g *gram) generatedColumn(c *pg_query.Constraint) error {
+func (g *gram) generatedColumn(c *pgast.Constraint) error {
 	when := g.peek()
 	var err error
 	if c.GeneratedWhen, err = g.generatedWhen(); err != nil {
@@ -232,11 +232,11 @@ func (g *gram) generatedColumn(c *pg_query.Constraint) error {
 		return err
 	}
 	if g.accept("identity") {
-		c.Contype = pg_query.ConstrType_CONSTR_IDENTITY
+		c.Contype = pgast.ConstrType_CONSTR_IDENTITY
 		c.Options, err = g.seqOptList()
 		return err
 	}
-	c.Contype = pg_query.ConstrType_CONSTR_GENERATED
+	c.Contype = pgast.ConstrType_CONSTR_GENERATED
 	if c.RawExpr, err = g.parenExpr(); err != nil {
 		return err
 	}
@@ -265,7 +265,7 @@ func (g *gram) generatedWhen() (string, error) {
 
 // references parses the rest of REFERENCES qualified_name
 // [(columns)] key_match key_actions.
-func (g *gram) references(c *pg_query.Constraint) error {
+func (g *gram) references(c *pgast.Constraint) error {
 	var err error
 	if c.Pktable, err = g.qualifiedName(); err != nil {
 		return err
@@ -312,7 +312,7 @@ func (g *gram) references(c *pg_query.Constraint) error {
 // keyAction parses key_action: NO ACTION, RESTRICT, CASCADE, SET NULL
 // [(columns)] or SET DEFAULT [(columns)], as the one-letter code of the
 // parse tree.
-func (g *gram) keyAction() (string, []*pg_query.Node, error) {
+func (g *gram) keyAction() (string, []*pgast.Node, error) {
 	if _, err := g.phrase(words("no action", "restrict", "cascade", "set null", "set default")...); err != nil {
 		return "", nil, err
 	}

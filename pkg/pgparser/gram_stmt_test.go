@@ -3,7 +3,7 @@ package pgparser
 import (
 	"testing"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // stmtCases are statements whose trees are compared with libpg_query's.
@@ -266,7 +266,7 @@ func runStmtCases(t *testing.T, file string, cases []astCase) {
 			}
 			wantStmts := oracleTree(t, r).GetStmts()
 			// Statements the parser ignores have no tree.
-			var kept []*pg_query.RawStmt
+			var kept []*pgast.RawStmt
 			for _, s := range wantStmts {
 				if keptStatement(s.GetStmt()) {
 					kept = append(kept, s)
@@ -284,7 +284,7 @@ func runStmtCases(t *testing.T, file string, cases []astCase) {
 
 // keptStatement reports whether the parser builds a tree for a statement
 // libpg_query parsed, rather than ignoring it.
-func keptStatement(n *pg_query.Node) bool {
+func keptStatement(n *pgast.Node) bool {
 	switch {
 	case n.GetCreateStmt() != nil, n.GetCreateForeignTableStmt() != nil, n.GetIndexStmt() != nil,
 		n.GetViewStmt() != nil, n.GetCreateTableAsStmt() != nil, n.GetCreateEnumStmt() != nil,
@@ -292,17 +292,17 @@ func keptStatement(n *pg_query.Node) bool {
 		return true
 	case n.GetAlterTableStmt() != nil:
 		switch n.GetAlterTableStmt().GetObjtype() {
-		case pg_query.ObjectType_OBJECT_INDEX, pg_query.ObjectType_OBJECT_SEQUENCE:
+		case pgast.ObjectType_OBJECT_INDEX, pgast.ObjectType_OBJECT_SEQUENCE:
 			return false
 		}
 		return true
 	case n.GetCommentStmt() != nil:
 		switch n.GetCommentStmt().GetObjtype() {
-		case pg_query.ObjectType_OBJECT_FUNCTION, pg_query.ObjectType_OBJECT_PROCEDURE,
-			pg_query.ObjectType_OBJECT_ROUTINE, pg_query.ObjectType_OBJECT_AGGREGATE,
-			pg_query.ObjectType_OBJECT_OPERATOR, pg_query.ObjectType_OBJECT_OPCLASS,
-			pg_query.ObjectType_OBJECT_OPFAMILY, pg_query.ObjectType_OBJECT_LARGEOBJECT,
-			pg_query.ObjectType_OBJECT_CAST, pg_query.ObjectType_OBJECT_TRANSFORM:
+		case pgast.ObjectType_OBJECT_FUNCTION, pgast.ObjectType_OBJECT_PROCEDURE,
+			pgast.ObjectType_OBJECT_ROUTINE, pgast.ObjectType_OBJECT_AGGREGATE,
+			pgast.ObjectType_OBJECT_OPERATOR, pgast.ObjectType_OBJECT_OPCLASS,
+			pgast.ObjectType_OBJECT_OPFAMILY, pgast.ObjectType_OBJECT_LARGEOBJECT,
+			pgast.ObjectType_OBJECT_CAST, pgast.ObjectType_OBJECT_TRANSFORM:
 			return false
 		}
 		return true

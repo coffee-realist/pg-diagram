@@ -1,21 +1,21 @@
 package pgparser
 
-import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // sqlValueFunctions are the keywords that parse to an SQLValueFunction;
 // the second op is the one with a precision, as in current_time(3).
-var sqlValueFunctions = map[string][2]pg_query.SQLValueFunctionOp{
-	"current_date":      {pg_query.SQLValueFunctionOp_SVFOP_CURRENT_DATE},
-	"current_time":      {pg_query.SQLValueFunctionOp_SVFOP_CURRENT_TIME, pg_query.SQLValueFunctionOp_SVFOP_CURRENT_TIME_N},
-	"current_timestamp": {pg_query.SQLValueFunctionOp_SVFOP_CURRENT_TIMESTAMP, pg_query.SQLValueFunctionOp_SVFOP_CURRENT_TIMESTAMP_N},
-	"localtime":         {pg_query.SQLValueFunctionOp_SVFOP_LOCALTIME, pg_query.SQLValueFunctionOp_SVFOP_LOCALTIME_N},
-	"localtimestamp":    {pg_query.SQLValueFunctionOp_SVFOP_LOCALTIMESTAMP, pg_query.SQLValueFunctionOp_SVFOP_LOCALTIMESTAMP_N},
-	"current_role":      {pg_query.SQLValueFunctionOp_SVFOP_CURRENT_ROLE},
-	"current_user":      {pg_query.SQLValueFunctionOp_SVFOP_CURRENT_USER},
-	"user":              {pg_query.SQLValueFunctionOp_SVFOP_USER},
-	"session_user":      {pg_query.SQLValueFunctionOp_SVFOP_SESSION_USER},
-	"current_catalog":   {pg_query.SQLValueFunctionOp_SVFOP_CURRENT_CATALOG},
-	"current_schema":    {pg_query.SQLValueFunctionOp_SVFOP_CURRENT_SCHEMA},
+var sqlValueFunctions = map[string][2]pgast.SQLValueFunctionOp{
+	"current_date":      {pgast.SQLValueFunctionOp_SVFOP_CURRENT_DATE},
+	"current_time":      {pgast.SQLValueFunctionOp_SVFOP_CURRENT_TIME, pgast.SQLValueFunctionOp_SVFOP_CURRENT_TIME_N},
+	"current_timestamp": {pgast.SQLValueFunctionOp_SVFOP_CURRENT_TIMESTAMP, pgast.SQLValueFunctionOp_SVFOP_CURRENT_TIMESTAMP_N},
+	"localtime":         {pgast.SQLValueFunctionOp_SVFOP_LOCALTIME, pgast.SQLValueFunctionOp_SVFOP_LOCALTIME_N},
+	"localtimestamp":    {pgast.SQLValueFunctionOp_SVFOP_LOCALTIMESTAMP, pgast.SQLValueFunctionOp_SVFOP_LOCALTIMESTAMP_N},
+	"current_role":      {pgast.SQLValueFunctionOp_SVFOP_CURRENT_ROLE},
+	"current_user":      {pgast.SQLValueFunctionOp_SVFOP_CURRENT_USER},
+	"user":              {pgast.SQLValueFunctionOp_SVFOP_USER},
+	"session_user":      {pgast.SQLValueFunctionOp_SVFOP_SESSION_USER},
+	"current_catalog":   {pgast.SQLValueFunctionOp_SVFOP_CURRENT_CATALOG},
+	"current_schema":    {pgast.SQLValueFunctionOp_SVFOP_CURRENT_SCHEMA},
 }
 
 // constTypeWords start the type names of typed literals that are keywords
@@ -28,7 +28,7 @@ var constTypeWords = map[string]bool{
 }
 
 // wordExpr parses a c_expr that starts with a keyword or an identifier.
-func (g *gram) wordExpr() (*pg_query.Node, error) {
+func (g *gram) wordExpr() (*pgast.Node, error) {
 	t := g.peek()
 	paren := g.peekAt(1).kind == tSelf && g.peekAt(1).str == "("
 	if t.kind == tKeyword {
@@ -57,7 +57,7 @@ func (g *gram) wordExpr() (*pg_query.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			return makeSubLink(pg_query.SubLinkType_ARRAY_SUBLINK, nil, nil, sel, loc(t)), nil
+			return makeSubLink(pgast.SubLinkType_ARRAY_SUBLINK, nil, nil, sel, loc(t)), nil
 		case "exists":
 			if paren {
 				g.next()
@@ -65,7 +65,7 @@ func (g *gram) wordExpr() (*pg_query.Node, error) {
 				if err != nil {
 					return nil, err
 				}
-				return makeSubLink(pg_query.SubLinkType_EXISTS_SUBLINK, nil, nil, sel, loc(t)), nil
+				return makeSubLink(pgast.SubLinkType_EXISTS_SUBLINK, nil, nil, sel, loc(t)), nil
 			}
 		case "row":
 			if paren {
@@ -82,7 +82,7 @@ func (g *gram) wordExpr() (*pg_query.Node, error) {
 				if err != nil {
 					return nil, err
 				}
-				return &pg_query.Node{Node: &pg_query.Node_GroupingFunc{GroupingFunc: &pg_query.GroupingFunc{
+				return &pgast.Node{Node: &pgast.Node_GroupingFunc{GroupingFunc: &pgast.GroupingFunc{
 					Args: args, Location: loc(t),
 				}}}, nil
 			}
@@ -96,7 +96,7 @@ func (g *gram) wordExpr() (*pg_query.Node, error) {
 				if err != nil {
 					return nil, err
 				}
-				return sqlFuncCall("pg_collation_for", []*pg_query.Node{arg}, loc(t)), nil
+				return sqlFuncCall("pg_collation_for", []*pgast.Node{arg}, loc(t)), nil
 			}
 		}
 		// current_schema() is an ordinary function call.
@@ -119,7 +119,7 @@ func (g *gram) wordExpr() (*pg_query.Node, error) {
 
 // sqlValueFunction parses CURRENT_DATE and its kin, with the optional
 // precision of the time ones.
-func (g *gram) sqlValueFunction(ops [2]pg_query.SQLValueFunctionOp) (*pg_query.Node, error) {
+func (g *gram) sqlValueFunction(ops [2]pgast.SQLValueFunctionOp) (*pgast.Node, error) {
 	t := g.next()
 	if ops[1] != 0 && g.acceptSelf("(") {
 		p := g.peek()
@@ -136,7 +136,7 @@ func (g *gram) sqlValueFunction(ops [2]pg_query.SQLValueFunctionOp) (*pg_query.N
 }
 
 // castExpr parses CAST '(' a_expr AS Typename ')'.
-func (g *gram) castExpr() (*pg_query.Node, error) {
+func (g *gram) castExpr() (*pgast.Node, error) {
 	t := g.next()
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
@@ -166,10 +166,10 @@ func (g *gram) castExpr() (*pg_query.Node, error) {
 // time(2) or the VARYING of bit varying, no column reference can continue
 // and bison has committed to the literal: errors are reported from inside
 // it.
-func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
+func (g *gram) constTypeLiteral() (*pgast.Node, error) {
 	save, depth := g.i, g.depth
 	start := g.peek()
-	var tn *pg_query.TypeName
+	var tn *pgast.TypeName
 	var err error
 	if isWord(start, "interval") {
 		// ConstInterval takes no opt_interval before its string.
@@ -178,7 +178,7 @@ func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
 		if g.isSelf("(") {
 			var p token
 			if p, err = g.parenIconst(); err == nil {
-				tn.Typmods = []*pg_query.Node{intConst(pg_query.IntervalFull, -1), intConst(p.ival, loc(p))}
+				tn.Typmods = []*pgast.Node{intConst(pgast.IntervalFull, -1), intConst(p.ival, loc(p))}
 			}
 		}
 	} else {
@@ -219,7 +219,7 @@ func (g *gram) constTypeLiteral() (*pg_query.Node, error) {
 
 // nameExpr parses what starts with a name: a column reference, a function
 // call or a typed literal of a named type (func_name Sconst).
-func (g *gram) nameExpr() (*pg_query.Node, error) {
+func (g *gram) nameExpr() (*pgast.Node, error) {
 	first := g.peek()
 	if !isColLabel(first) || g.isLookahead() {
 		return nil, g.syntaxError()
@@ -245,7 +245,7 @@ func (g *gram) nameExpr() (*pg_query.Node, error) {
 		return g.funcExpr(names, first)
 	case funcName && isLiteralTok(g.peek()):
 		s := g.next()
-		tn := &pg_query.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(first)}
+		tn := &pgast.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(first)}
 		return typedLiteral(s, tn), nil
 	case isTypeFuncName(first) && first.kind == tKeyword:
 		// Bison shifted the keyword as the start of a func_name, so

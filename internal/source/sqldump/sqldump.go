@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 	"github.com/coffee-realist/pg-diagram/pkg/pgparser"
 
 	"github.com/coffee-realist/pg-diagram/internal/schema"
@@ -298,7 +298,7 @@ func (p *parser) creationSchema() string {
 // newName qualifies the name of an object being created. Temporary tables
 // and views go to pg_temp, the alias of the session's temporary schema, so
 // they stay apart from permanent relations of the same name.
-func (p *parser) newName(rv *pg_query.RangeVar) schema.Name {
+func (p *parser) newName(rv *pgast.RangeVar) schema.Name {
 	if rv.GetRelpersistence() == "t" {
 		return schema.Name{Schema: tempSchema, Name: rv.GetRelname()}
 	}
@@ -310,7 +310,7 @@ func (p *parser) newName(rv *pg_query.RangeVar) schema.Name {
 
 // refName qualifies a reference to an existing relation: the first schema of
 // the search path that has it, else the creation schema.
-func (p *parser) refName(rv *pg_query.RangeVar) schema.Name {
+func (p *parser) refName(rv *pgast.RangeVar) schema.Name {
 	return p.lookup(rv.GetSchemaname(), rv.GetRelname())
 }
 
