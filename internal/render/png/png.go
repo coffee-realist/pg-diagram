@@ -11,9 +11,6 @@ import (
 	"io"
 	"math"
 
-	"golang.org/x/image/font"
-	"golang.org/x/image/math/fixed"
-
 	"github.com/coffee-realist/pg-diagram/internal/diagram"
 	"github.com/coffee-realist/pg-diagram/internal/fonts"
 	"github.com/coffee-realist/pg-diagram/internal/layout"
@@ -75,7 +72,7 @@ func Render(w io.Writer, sc *diagram.Scene, opts Options) error {
 		c:     newCanvas(img),
 		sc:    sc,
 		k:     k,
-		faces: map[faceKey]font.Face{},
+		faces: map[faceKey]*fonts.Drawer{},
 		opts:  opts,
 	}
 	if err := r.draw(); err != nil {
@@ -96,7 +93,7 @@ type renderer struct {
 	c     *canvas
 	sc    *diagram.Scene
 	k     float64
-	faces map[faceKey]font.Face
+	faces map[faceKey]*fonts.Drawer
 	opts  Options
 }
 
@@ -270,12 +267,12 @@ func (r *renderer) box(b *diagram.Box) error {
 	return nil
 }
 
-func (r *renderer) face(f fonts.Face, size float64) (font.Face, error) {
+func (r *renderer) face(f fonts.Face, size float64) (*fonts.Drawer, error) {
 	key := faceKey{f, size}
 	if face, ok := r.faces[key]; ok {
 		return face, nil
 	}
-	face, err := fonts.NewFace(f, size)
+	face, err := fonts.NewDrawer(f, size)
 	if err != nil {
 		return nil, fmt.Errorf("png: %w", err)
 	}
@@ -295,17 +292,11 @@ func (r *renderer) text(t diagram.Text) error {
 	x := t.X * r.k
 	switch t.Anchor {
 	case diagram.AnchorMiddle:
-		x -= float64(font.MeasureString(face, t.S)) / 64 / 2
+		x -= face.Measure(t.S) / 2
 	case diagram.AnchorEnd:
-		x -= float64(font.MeasureString(face, t.S)) / 64
+		x -= face.Measure(t.S)
 	}
-	d := font.Drawer{
-		Dst:  r.c.img,
-		Src:  image.NewUniform(st.Color),
-		Face: face,
-		// Truncated to 26.6 as gg did.
-		Dot: fixed.Point26_6{X: fixed.Int26_6(x * 64), Y: fixed.Int26_6(t.Y * r.k * 64)},
-	}
-	d.DrawString(t.S)
+	// Draw truncates the origin to 26.6 as gg did.
+	face.Draw(r.c.img, st.Color, x, t.Y*r.k, t.S)
 	return nil
 }

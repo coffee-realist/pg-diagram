@@ -3,40 +3,46 @@ package fonts
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	"math"
 
-	"golang.org/x/image/font"
-	"golang.org/x/image/math/fixed"
-	"golang.org/x/image/vector"
+	"github.com/coffee-realist/pg-diagram/internal/vector"
 )
 
 // maxSize bounds the size of a face, so that 26.6 values stay in range.
 const maxSize = 1 << 16
 
-// NewFace returns a rasterising face of f at size px for drawing (PNG).
-// Faces are not safe for concurrent use: create them per renderer.
-func NewFace(f Face, size float64) (font.Face, error) {
+// fixed is a 26.6 fixed-point number of pixels, as in freetype and
+// golang.org/x/image/math/fixed: text is placed on this grid.
+type fixed int32
+
+// point is a position in 26.6 pixels, y down.
+type point struct{ x, y fixed }
+
+// NewDrawer returns a drawer of f at size px (PNG). Drawers are not safe for
+// concurrent use: create them per renderer.
+func NewDrawer(f Face, size float64) (*Drawer, error) {
 	if !(size > 0 && size <= maxSize) {
 		return nil, fmt.Errorf("fonts: invalid size %v", size)
 	}
 	p := get(f)
-	return &face{
+	return &Drawer{
 		f: p.font,
 		// The size in 26.6 and the rounding of the values below are those of
 		// freetype's face, so text is placed where it was placed before.
-		scale: fixed.Int26_6(0.5 + size*64),
+		scale: fixed(0.5 + size*64),
 		px:    size / p.upem,
 		masks: map[maskKey]glyphMask{},
 	}, nil
 }
 
-// face draws glyphs of a font at one size without hinting, positioned on a
+// Drawer draws glyphs of a font at one size without hinting, positioned on a
 // grid of a quarter pixel across and a whole pixel down, like freetype's.
-type face struct {
+type Drawer struct {
 	f     *ttf
-	scale fixed.Int26_6 // pixels per em
-	px    float64       // pixels per font unit
+	scale fixed   // pixels per em
+	px    float64 // pixels per font unit
 	rast  vector.Rasterizer
 	pts   []glyphPoint
 	masks map[maskKey]glyphMask
@@ -45,7 +51,7 @@ type face struct {
 // maskKey is a glyph at one of the four sub-pixel x offsets.
 type maskKey struct {
 	g  uint16
-	fx fixed.Int26_6
+	fx fixed
 }
 
 // glyphMask is the coverage of a glyph; min is its top left corner relative
@@ -55,59 +61,63 @@ type glyphMask struct {
 	min  image.Point
 }
 
-// Close implements font.Face.
-func (a *face) Close() error { return nil }
+// Measure returns the advance of s in pixels: the sum of glyph advances and
+// kerning, each rounded to 26.6.
+func (a *Drawer) Measure(s string) float64 {
+	var adv fixed
+	prev := rune(-1)
+	for _, r := range s {
+		if prev >= 0 {
+			adv += a.kern(prev, r)
+		}
+		adv += a.advance(r)
+		prev = r
+	}
+	return float64(adv) / 64
+}
+
+// Draw draws s in colour c over dst with its baseline origin at (x, y)
+// pixels, truncated to 26.6.
+func (a *Drawer) Draw(dst draw.Image, c color.Color, x, y float64, s string) {
+	src := image.NewUniform(c)
+	dot := point{fixed(x * 64), fixed(y * 64)}
+	prev := rune(-1)
+	for _, r := range s {
+		if prev >= 0 {
+			dot.x += a.kern(prev, r)
+		}
+		dr, mask, adv, _ := a.glyph(dot, r)
+		if !dr.Empty() {
+			draw.DrawMask(dst, dr, src, image.Point{}, mask, image.Point{}, draw.Over)
+		}
+		dot.x += adv
+		prev = r
+	}
+}
 
 // scaled converts font units to 26.6 pixels, rounding half away from zero.
-func (a *face) scaled(v int) fixed.Int26_6 {
+func (a *Drawer) scaled(v int) fixed {
 	x, upem := int64(v)*int64(a.scale), int64(a.f.upem)
 	if x >= 0 {
 		x += upem / 2
 	} else {
 		x -= upem / 2
 	}
-	return fixed.Int26_6(x / upem) //nolint:gosec // maxSize keeps it in range
+	return fixed(x / upem) //nolint:gosec // maxSize keeps it in range
 }
 
-// Metrics implements font.Face. Only Height, Ascent and Descent are set.
-func (a *face) Metrics() font.Metrics {
-	k := float64(a.scale) / float64(a.f.upem)
-	return font.Metrics{
-		Height:  a.scale,
-		Ascent:  fixed.Int26_6(math.Ceil(k * float64(a.f.ascent))),
-		Descent: fixed.Int26_6(math.Ceil(k * float64(-a.f.descent))),
-	}
-}
-
-// Kern implements font.Face.
-func (a *face) Kern(r0, r1 rune) fixed.Int26_6 {
+// kern returns the kerning between r0 and r1.
+func (a *Drawer) kern(r0, r1 rune) fixed {
 	return a.scaled(a.f.kerning(a.f.index(r0), a.f.index(r1)))
 }
 
-// GlyphAdvance implements font.Face.
-func (a *face) GlyphAdvance(r rune) (fixed.Int26_6, bool) {
-	return a.scaled(a.f.advance(a.f.index(r))), true
-}
-
-// GlyphBounds implements font.Face: the control box of the glyph, y down.
-func (a *face) GlyphBounds(r rune) (fixed.Rectangle26_6, fixed.Int26_6, bool) {
-	g := a.f.index(r)
-	adv := a.scaled(a.f.advance(g))
-	pts, err := a.f.outline(a.pts[:0], g)
-	a.pts = pts
-	if err != nil {
-		return fixed.Rectangle26_6{}, 0, false
-	}
-	minX, minY, maxX, maxY := a.box(pts)
-	fix := func(v float64) fixed.Int26_6 { return fixed.Int26_6(math.Round(v * 64)) }
-	return fixed.Rectangle26_6{
-		Min: fixed.Point26_6{X: fix(minX), Y: fix(minY)},
-		Max: fixed.Point26_6{X: fix(maxX), Y: fix(maxY)},
-	}, adv, true
+// advance returns the advance width of r.
+func (a *Drawer) advance(r rune) fixed {
+	return a.scaled(a.f.advance(a.f.index(r)))
 }
 
 // box returns the control box of pts in pixels, y down.
-func (a *face) box(pts []glyphPoint) (minX, minY, maxX, maxY float64) {
+func (a *Drawer) box(pts []glyphPoint) (minX, minY, maxX, maxY float64) {
 	if len(pts) == 0 {
 		return 0, 0, 0, 0
 	}
@@ -120,29 +130,30 @@ func (a *face) box(pts []glyphPoint) (minX, minY, maxX, maxY float64) {
 	return minX * a.px, -maxY * a.px, maxX * a.px, -minY * a.px
 }
 
-// Glyph implements font.Face.
-func (a *face) Glyph(dot fixed.Point26_6, r rune) (dr image.Rectangle, mask image.Image, maskp image.Point, advance fixed.Int26_6, ok bool) {
+// glyph returns the mask of r drawn at dot, the rectangle of the image it
+// covers (the mask's origin is at its top left corner) and the advance.
+func (a *Drawer) glyph(dot point, r rune) (dr image.Rectangle, mask *image.Alpha, advance fixed, ok bool) {
 	// Quantise x to a quarter and y to a whole pixel.
-	dotX := (dot.X + 8) &^ 15
-	dotY := (dot.Y + 32) &^ 63
+	dotX := (dot.x + 8) &^ 15
+	dotY := (dot.y + 32) &^ 63
 	g := a.f.index(r)
 	key := maskKey{g, dotX & 0x3f}
 	m, cached := a.masks[key]
 	if !cached {
 		var err error
 		if m, err = a.rasterize(key); err != nil {
-			return image.Rectangle{}, nil, image.Point{}, 0, false
+			return image.Rectangle{}, nil, 0, false
 		}
 		a.masks[key] = m
 	}
 	origin := image.Point{X: int(dotX >> 6), Y: int(dotY >> 6)}
 	dr = m.mask.Rect.Add(origin.Add(m.min))
-	return dr, m.mask, image.Point{}, a.scaled(a.f.advance(g)), true
+	return dr, m.mask, a.scaled(a.f.advance(g)), true
 }
 
 // rasterize draws the glyph of key with its origin at (fx/64, 0) of a mask
 // that starts at whole pixels.
-func (a *face) rasterize(key maskKey) (glyphMask, error) {
+func (a *Drawer) rasterize(key maskKey) (glyphMask, error) {
 	pts, err := a.f.outline(a.pts[:0], key.g)
 	a.pts = pts
 	if err != nil {
@@ -169,14 +180,13 @@ func (a *face) rasterize(key maskKey) (glyphMask, error) {
 		a.contour(pts[start:end+1], pt)
 		start = end + 1
 	}
-	a.rast.DrawOp = draw.Src
-	a.rast.Draw(m.mask, m.mask.Rect, image.Opaque, image.Point{})
+	a.rast.DrawAlpha(m.mask)
 	return m, nil
 }
 
 // contour adds one closed TrueType contour: quadratic splines whose
 // consecutive off-curve points imply an on-curve point midway.
-func (a *face) contour(c []glyphPoint, pt func(glyphPoint) (float32, float32)) {
+func (a *Drawer) contour(c []glyphPoint, pt func(glyphPoint) (float32, float32)) {
 	if len(c) == 0 {
 		return
 	}

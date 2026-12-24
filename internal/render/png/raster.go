@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"golang.org/x/image/vector"
+	"github.com/coffee-realist/pg-diagram/internal/vector"
 )
 
 // pt is a point in image pixels.
@@ -351,9 +351,8 @@ func (c *canvas) fillSegs(col color.Color) {
 			c.bands[b] = append(c.bands[b], int32(i))
 		}
 	}
-	src := image.NewUniform(col)
 	for _, b := range touched {
-		c.fillBand(b, src)
+		c.fillBand(b, col)
 		c.bands[b] = c.bands[b][:0]
 	}
 }
@@ -362,7 +361,7 @@ func (c *canvas) fillSegs(col color.Color) {
 // groups of columns with no coverage between them (the left and right
 // sides of a box border, say): there every row's crossings so far add up
 // to zero, so each group can be drawn on its own.
-func (c *canvas) fillBand(b int, src image.Image) {
+func (c *canvas) fillBand(b int, col color.Color) {
 	idx := c.bands[b]
 	segs := c.segs
 	slices.SortFunc(idx, func(i, j int32) int {
@@ -385,7 +384,7 @@ func (c *canvas) fillBand(b int, src image.Image) {
 				continue
 			}
 		}
-		c.fillGroup(idx[start:k+1], y0, y1, src)
+		c.fillGroup(idx[start:k+1], y0, y1, col)
 		start, maxX = k+1, math.Inf(-1)
 	}
 }
@@ -415,7 +414,7 @@ func zero(cover []float64) bool {
 
 // fillGroup rasterises the segments idx over the rows y0 to y1 and the
 // columns they span.
-func (c *canvas) fillGroup(idx []int32, y0, y1 int, src image.Image) {
+func (c *canvas) fillGroup(idx []int32, y0, y1 int, col color.Color) {
 	minX, maxX := math.Inf(1), math.Inf(-1)
 	minY, maxY := math.Inf(1), math.Inf(-1)
 	for _, i := range idx {
@@ -436,5 +435,5 @@ func (c *canvas) fillGroup(idx []int32, y0, y1 int, src image.Image) {
 		c.rast.MoveTo(float32(s.a.x-ox), float32(s.a.y-oy))
 		c.rast.LineTo(float32(s.b.x-ox), float32(s.b.y-oy))
 	}
-	c.rast.Draw(c.img, r, src, image.Point{})
+	c.rast.DrawOver(c.img, r, col)
 }

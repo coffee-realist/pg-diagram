@@ -1,15 +1,30 @@
 package fonts
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"math"
 	"runtime"
 	"testing"
-
-	"golang.org/x/image/font"
-	"golang.org/x/image/font/gofont/goregular"
-	"golang.org/x/image/math/fixed"
 )
+
+// TestTTF pins the embedded files to the TTF data of x/image v0.49.0's
+// gofont/goregular, gobold and gomono packages: SVG and HTML embed them, and
+// all metrics come from them.
+func TestTTF(t *testing.T) {
+	t.Parallel()
+	for f, want := range map[Face]string{
+		Regular: "197d9f3703b4c00af609178876a8d73e396f64fe438b2c871778566632374be3",
+		Bold:    "c18494baa7ea35b8dbfac3861787d360b9c0ab91232562371a09e6fbf09aaa40",
+		Mono:    "8bc66a0154bbf69cd24e5bde41a12ec9495c8a242c5def2255e4a164900f1ed7",
+	} {
+		sum := sha256.Sum256(TTF(f))
+		if got := hex.EncodeToString(sum[:]); got != want {
+			t.Errorf("%s: sha256 %s, want %s", f, got, want)
+		}
+	}
+}
 
 func TestMeasure(t *testing.T) {
 	t.Parallel()
@@ -37,11 +52,11 @@ func TestMeasureMatchesFace(t *testing.T) {
 	t.Parallel()
 	const text = "order_items.product_id → products.id…"
 	for _, f := range Faces() {
-		face, err := NewFace(f, 13)
+		face, err := NewDrawer(f, 13)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := float64(font.MeasureString(face, text)) / 64
+		want := face.Measure(text)
 		got := Measure(f, 13, text)
 		if math.Abs(got-want) > 0.5 {
 			t.Errorf("%s: Measure = %.2f, face measures %.2f", f, got, want)
@@ -84,11 +99,11 @@ func TestTruncate(t *testing.T) {
 	}
 }
 
-func TestNewFaceInvalid(t *testing.T) {
+func TestNewDrawerInvalid(t *testing.T) {
 	t.Parallel()
 	for _, size := range []float64{0, -1, math.NaN(), math.Inf(1), 1e9} {
-		if _, err := NewFace(Regular, size); err == nil {
-			t.Errorf("NewFace(size %v) returned no error", size)
+		if _, err := NewDrawer(Regular, size); err == nil {
+			t.Errorf("NewDrawer(size %v) returned no error", size)
 		}
 	}
 }
@@ -96,17 +111,17 @@ func TestNewFaceInvalid(t *testing.T) {
 func TestFaceGlyph(t *testing.T) {
 	t.Parallel()
 	for _, f := range Faces() {
-		face, err := NewFace(f, 20)
+		face, err := NewDrawer(f, 20)
 		if err != nil {
 			t.Fatal(err)
 		}
-		dot := fixed.P(10, 40)
-		dr, mask, mp, adv, ok := face.Glyph(dot, 'H')
+		dot := point{10 << 6, 40 << 6}
+		dr, mask, adv, ok := face.glyph(dot, 'H')
 		if !ok || mask == nil {
 			t.Fatalf("%s: no glyph for H", f)
 		}
-		if want, _ := face.GlyphAdvance('H'); adv != want || adv <= 0 {
-			t.Errorf("%s: advance %v, GlyphAdvance %v", f, adv, want)
+		if want := face.advance('H'); adv != want || adv <= 0 {
+			t.Errorf("%s: advance %v, want %v", f, adv, want)
 		}
 		// H stands on the baseline and is as tall as the cap height.
 		if cap := MetricsOf(f, 20).CapHeight; dr.Max.Y != 40 || math.Abs(float64(40-dr.Min.Y)-cap) > 1 {
@@ -115,14 +130,14 @@ func TestFaceGlyph(t *testing.T) {
 		var ink uint32
 		for y := dr.Min.Y; y < dr.Max.Y; y++ {
 			for x := dr.Min.X; x < dr.Max.X; x++ {
-				_, _, _, a := mask.At(mp.X+x-dr.Min.X, mp.Y+y-dr.Min.Y).RGBA()
+				_, _, _, a := mask.At(x-dr.Min.X, y-dr.Min.Y).RGBA()
 				ink = max(ink, a)
 			}
 		}
 		if ink != 0xffff {
 			t.Errorf("%s: H has no fully covered pixel", f)
 		}
-		if dr, _, _, _, ok := face.Glyph(dot, ' '); !ok || !dr.Empty() {
+		if dr, _, _, ok := face.glyph(dot, ' '); !ok || !dr.Empty() {
 			t.Errorf("%s: space = %v, %v; want an empty glyph", f, dr, ok)
 		}
 	}
@@ -157,7 +172,7 @@ func TestParseTTFErrors(t *testing.T) {
 	}{
 		{"empty", nil},
 		{"no tables", make([]byte, 12)},
-		{"truncated", goregular.TTF[:4096]},
+		{"truncated", goRegular[:4096]},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

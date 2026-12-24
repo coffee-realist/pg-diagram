@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"golang.org/x/image/vector"
+	"github.com/coffee-realist/pg-diagram/internal/vector"
 )
 
 func TestDashed(t *testing.T) {
@@ -150,12 +150,13 @@ func TestFillBands(t *testing.T) {
 			c.fillSegs(color.Black)
 
 			whole := image.NewRGBA(banded.Rect)
-			z := vector.NewRasterizer(w, h)
+			var z vector.Rasterizer
+			z.Reset(w, h)
 			for _, s := range segs {
 				z.MoveTo(float32(s.a.x), float32(s.a.y))
 				z.LineTo(float32(s.b.x), float32(s.b.y))
 			}
-			z.Draw(whole, whole.Rect, image.Black, image.Point{})
+			z.DrawOver(whole, whole.Rect, color.Black)
 
 			worst := 0
 			for i := range banded.Pix {
