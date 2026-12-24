@@ -1,11 +1,14 @@
 package fonts
 
 import (
+	"errors"
 	"math"
 	"runtime"
 	"testing"
 
 	"golang.org/x/image/font"
+	"golang.org/x/image/font/gofont/goregular"
+	"golang.org/x/image/math/fixed"
 )
 
 func TestMeasure(t *testing.T) {
@@ -83,8 +86,86 @@ func TestTruncate(t *testing.T) {
 
 func TestNewFaceInvalid(t *testing.T) {
 	t.Parallel()
-	if _, err := NewFace(Regular, 0); err == nil {
-		t.Error("NewFace(size 0) returned no error")
+	for _, size := range []float64{0, -1, math.NaN(), math.Inf(1), 1e9} {
+		if _, err := NewFace(Regular, size); err == nil {
+			t.Errorf("NewFace(size %v) returned no error", size)
+		}
+	}
+}
+
+func TestFaceGlyph(t *testing.T) {
+	t.Parallel()
+	for _, f := range Faces() {
+		face, err := NewFace(f, 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dot := fixed.P(10, 40)
+		dr, mask, mp, adv, ok := face.Glyph(dot, 'H')
+		if !ok || mask == nil {
+			t.Fatalf("%s: no glyph for H", f)
+		}
+		if want, _ := face.GlyphAdvance('H'); adv != want || adv <= 0 {
+			t.Errorf("%s: advance %v, GlyphAdvance %v", f, adv, want)
+		}
+		// H stands on the baseline and is as tall as the cap height.
+		if cap := MetricsOf(f, 20).CapHeight; dr.Max.Y != 40 || math.Abs(float64(40-dr.Min.Y)-cap) > 1 {
+			t.Errorf("%s: H covers rows %d..%d, want up to 40 and %.1f high", f, dr.Min.Y, dr.Max.Y, cap)
+		}
+		var ink uint32
+		for y := dr.Min.Y; y < dr.Max.Y; y++ {
+			for x := dr.Min.X; x < dr.Max.X; x++ {
+				_, _, _, a := mask.At(mp.X+x-dr.Min.X, mp.Y+y-dr.Min.Y).RGBA()
+				ink = max(ink, a)
+			}
+		}
+		if ink != 0xffff {
+			t.Errorf("%s: H has no fully covered pixel", f)
+		}
+		if dr, _, _, _, ok := face.Glyph(dot, ' '); !ok || !dr.Empty() {
+			t.Errorf("%s: space = %v, %v; want an empty glyph", f, dr, ok)
+		}
+	}
+}
+
+func TestCompoundGlyph(t *testing.T) {
+	t.Parallel()
+	p := get(Regular)
+	a, err := p.font.outline(nil, p.font.index('A'))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Ä is a compound glyph: A and a dieresis above the cap height.
+	ad, err := p.font.outline(nil, p.font.index('Ä'))
+	if err != nil {
+		t.Fatal(err)
+	}
+	top := 0.0
+	for _, q := range ad {
+		top = max(top, q.y)
+	}
+	if len(ad) <= len(a) || top <= p.metrics.CapHeight*p.upem {
+		t.Errorf("Ä has %d points up to %v, A has %d; cap height %v", len(ad), top, len(a), p.metrics.CapHeight*p.upem)
+	}
+}
+
+func TestParseTTFErrors(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		data []byte
+	}{
+		{"empty", nil},
+		{"no tables", make([]byte, 12)},
+		{"truncated", goregular.TTF[:4096]},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if _, err := parseTTF(tt.data); !errors.Is(err, errFormat) {
+				t.Errorf("parseTTF error = %v, want errFormat", err)
+			}
+		})
 	}
 }
 
