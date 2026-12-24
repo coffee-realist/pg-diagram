@@ -6,10 +6,10 @@ import (
 	"math"
 	"testing"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/diagram/diagramtest"
-	"pgdiagram/internal/layout"
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/diagram/diagramtest"
+	"github.com/coffee-realist/pg-diagram/internal/layout"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 func build(t *testing.T, opts diagram.Options) *diagram.Scene {

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // expr is deparseExpr, the a_expr rule.

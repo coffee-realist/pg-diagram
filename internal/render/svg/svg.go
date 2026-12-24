@@ -15,9 +15,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/fonts"
-	"pgdiagram/internal/layout"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/fonts"
+	"github.com/coffee-realist/pg-diagram/internal/layout"
 )
 
 // Options control the SVG output. The zero value writes a fragment without

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // updateAST re-records the expected parse trees of testdata/ast from

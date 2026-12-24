@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"pgdiagram/pkg/pgast"
-	"pgdiagram/pkg/pgparser"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgparser"
 )
 
 // TestParseStatementBounds checks RawStmt locations and lengths as gram.y's

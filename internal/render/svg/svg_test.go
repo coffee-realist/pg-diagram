@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/diagram/diagramtest"
-	"pgdiagram/internal/render/svg"
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/diagram/diagramtest"
+	"github.com/coffee-realist/pg-diagram/internal/render/svg"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

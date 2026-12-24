@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // typeCases are column types; each case is "CREATE TABLE t (c <type>)",

@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // selectStmt parses SelectStmt: a SELECT, VALUES, TABLE or set operation,
 // with WITH, ORDER BY, LIMIT and the rest, possibly in parentheses.

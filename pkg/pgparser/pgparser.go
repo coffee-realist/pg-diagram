@@ -23,7 +23,7 @@ package pgparser
 import (
 	"fmt"
 
-	"pgdiagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // PostgresVersion is PG_VERSION_NUM of the grammar the parser follows, as

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 const (

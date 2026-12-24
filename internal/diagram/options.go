@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"pgdiagram/internal/layout"
-	"pgdiagram/internal/theme"
+	"github.com/coffee-realist/pg-diagram/internal/layout"
+	"github.com/coffee-realist/pg-diagram/internal/theme"
 )
 
 // ColumnMode selects which columns a box lists.

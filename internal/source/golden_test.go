@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"pgdiagram/internal/source"
+	"github.com/coffee-realist/pg-diagram/internal/source"
 )
 
 // skipped matches the warning of a statement that did not parse.

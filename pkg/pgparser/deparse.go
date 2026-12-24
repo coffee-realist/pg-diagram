@@ -3,7 +3,7 @@ package pgparser
 import (
 	"errors"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // The deparser ports the expression part of libpg_query's deparser

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/diagram/diagramtest"
-	"pgdiagram/internal/render/png"
-	"pgdiagram/internal/theme"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/diagram/diagramtest"
+	"github.com/coffee-realist/pg-diagram/internal/render/png"
+	"github.com/coffee-realist/pg-diagram/internal/theme"
 )
 
 func scene(t *testing.T, th theme.Theme) *diagram.Scene {

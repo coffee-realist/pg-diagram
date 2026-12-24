@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // The tables in testdata/parser/ast record what libpg_query makes of each

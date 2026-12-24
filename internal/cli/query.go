@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 
-	"pgdiagram/internal/source/catalog"
+	"github.com/coffee-realist/pg-diagram/internal/source/catalog"
 )
 
 func newQueryCmd(streams IO) *command {

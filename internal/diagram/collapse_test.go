@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/diagram/diagramtest"
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/diagram/diagramtest"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 func buildHubs(t *testing.T, opts diagram.Options) *diagram.Scene {

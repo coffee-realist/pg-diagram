@@ -3,7 +3,7 @@ package pgparser
 import (
 	"strconv"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // xmlExpr is deparseXmlExpr for the forms the parser makes.

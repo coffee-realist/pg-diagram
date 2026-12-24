@@ -1,10 +1,10 @@
 package diagram
 
 import (
-	"pgdiagram/internal/fonts"
-	"pgdiagram/internal/layout"
-	"pgdiagram/internal/schema"
-	"pgdiagram/internal/theme"
+	"github.com/coffee-realist/pg-diagram/internal/fonts"
+	"github.com/coffee-realist/pg-diagram/internal/layout"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/theme"
 )
 
 // Scene is a finished drawing: every box, text and route has its final

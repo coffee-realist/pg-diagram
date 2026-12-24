@@ -3,7 +3,7 @@ package pgparser
 import (
 	"strings"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // Constructors of expression nodes, named after the C helpers of gram.y

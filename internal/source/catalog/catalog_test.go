@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 func TestParseShop(t *testing.T) {

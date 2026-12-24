@@ -3,7 +3,7 @@ package pgparser
 import (
 	"strings"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // ALTER TABLE, ALTER FOREIGN TABLE, ALTER VIEW and ALTER MATERIALIZED VIEW

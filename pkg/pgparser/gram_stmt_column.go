@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // Column definitions and column constraints.
 

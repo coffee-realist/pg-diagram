@@ -24,7 +24,7 @@ self-contained interactive HTML page.
 Needs Go 1.27+, nothing else: the binary is pure Go and static.
 
 ```bash
-CGO_ENABLED=0 go install pgdiagram/cmd/pgdiagram@latest   # once the module has its final import path
+CGO_ENABLED=0 go install github.com/coffee-realist/pg-diagram/cmd/pgdiagram@latest
 make build                                                # or build from a checkout into bin/
 ```
 

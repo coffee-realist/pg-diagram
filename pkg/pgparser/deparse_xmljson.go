@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // The deparse of the XML and SQL/JSON nodes, after postgres_deparse.c of
 // libpg_query, spaces and all.

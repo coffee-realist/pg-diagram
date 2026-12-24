@@ -43,7 +43,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - pgdiagram
+        - github.com/coffee-realist/pg-diagram
   exclusions:
     paths:
       - pkg/pgast/makefuncs\.go

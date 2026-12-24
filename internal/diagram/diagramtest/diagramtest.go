@@ -2,7 +2,7 @@
 // diagram and render packages.
 package diagramtest
 
-import "pgdiagram/internal/schema"
+import "github.com/coffee-realist/pg-diagram/internal/schema"
 
 // Hostile is a name that breaks markup when it is not escaped.
 const Hostile = `<script>alert("x")</script>&'`

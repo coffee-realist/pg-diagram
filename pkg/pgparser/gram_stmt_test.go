@@ -3,7 +3,7 @@ package pgparser
 import (
 	"testing"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // stmtCases are statements whose trees are compared with libpg_query's.

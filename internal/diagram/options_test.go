@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"pgdiagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
 )
 
 // checkEnum checks that every listed value parses and prints back.

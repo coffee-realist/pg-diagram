@@ -3,8 +3,8 @@ package diagram_test
 import (
 	"testing"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/layout"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/layout"
 )
 
 func TestPath(t *testing.T) {

@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 // statement applies one parsed statement to the state.

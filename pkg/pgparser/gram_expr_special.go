@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // specialFunc parses the functions with SQL-standard syntax whose names are
 // column-name keywords (func_expr_common_subexpr in gram.y). ok is false

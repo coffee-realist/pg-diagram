@@ -13,7 +13,7 @@ import (
 	"io"
 	"slices"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 // Query is the SQL that prints the JSON document for all user schemas of the

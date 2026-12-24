@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"runtime/debug"
 
-	"pgdiagram/internal/source/sqldump"
+	"github.com/coffee-realist/pg-diagram/internal/source/sqldump"
 )
 
 // Version is set at build time with
-// -ldflags "-X pgdiagram/internal/cli.Version=v1.2.3"; otherwise it is
+// -ldflags "-X github.com/coffee-realist/pg-diagram/internal/cli.Version=v1.2.3"; otherwise it is
 // taken from the module build info.
 var Version = ""
 

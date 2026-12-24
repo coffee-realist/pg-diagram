@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
-	pg_query "pgdiagram/pkg/pgast"
-	"pgdiagram/pkg/pgparser"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
+	"github.com/coffee-realist/pg-diagram/pkg/pgparser"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 // Parser names the SQL parser of this build, for `pgdiagram version`.

@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/render/html"
-	"pgdiagram/internal/render/png"
-	"pgdiagram/internal/render/svg"
-	"pgdiagram/internal/schema"
-	"pgdiagram/internal/source"
-	"pgdiagram/internal/theme"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/render/html"
+	"github.com/coffee-realist/pg-diagram/internal/render/png"
+	"github.com/coffee-realist/pg-diagram/internal/render/svg"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/source"
+	"github.com/coffee-realist/pg-diagram/internal/theme"
 )
 
 var samplesOut = flag.String("samples-out", "", "render the testdata schemas into this directory (for eyeballing)")

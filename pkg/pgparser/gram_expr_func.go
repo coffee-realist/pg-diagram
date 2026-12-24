@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // funcExpr parses func_expr after the function name: the arguments, then
 // WITHIN GROUP, FILTER and OVER; or, when a string follows the arguments,

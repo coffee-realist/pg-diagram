@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"pgdiagram/internal/schema"
-	"pgdiagram/internal/source"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/source"
 )
 
 var metrics = flag.Bool("metrics", false, "print layout quality metrics of the real and synthetic cases")

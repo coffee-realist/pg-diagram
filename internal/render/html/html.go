@@ -16,10 +16,10 @@ import (
 	"strconv"
 	"strings"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/layout"
-	"pgdiagram/internal/render/svg"
-	"pgdiagram/internal/theme"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/layout"
+	"github.com/coffee-realist/pg-diagram/internal/render/svg"
+	"github.com/coffee-realist/pg-diagram/internal/theme"
 )
 
 var (

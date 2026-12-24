@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/diagram/diagramtest"
-	"pgdiagram/internal/render/html"
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/diagram/diagramtest"
+	"github.com/coffee-realist/pg-diagram/internal/render/html"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 func render(t *testing.T, s *schema.Schema, opts html.Options) string {

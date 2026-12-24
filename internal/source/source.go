@@ -10,9 +10,9 @@ import (
 	"io"
 	"os"
 
-	"pgdiagram/internal/schema"
-	"pgdiagram/internal/source/catalog"
-	"pgdiagram/internal/source/sqldump"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/source/catalog"
+	"github.com/coffee-realist/pg-diagram/internal/source/sqldump"
 )
 
 // MaxInputBytes caps the input size; schema files are far smaller, and

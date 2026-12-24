@@ -14,10 +14,10 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
 
-	"pgdiagram/internal/diagram"
-	"pgdiagram/internal/fonts"
-	"pgdiagram/internal/layout"
-	"pgdiagram/internal/theme"
+	"github.com/coffee-realist/pg-diagram/internal/diagram"
+	"github.com/coffee-realist/pg-diagram/internal/fonts"
+	"github.com/coffee-realist/pg-diagram/internal/layout"
+	"github.com/coffee-realist/pg-diagram/internal/theme"
 )
 
 // Defaults for zero Options fields.

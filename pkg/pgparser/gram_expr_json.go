@@ -3,7 +3,7 @@ package pgparser
 import (
 	"strings"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // The SQL/JSON functions of PostgreSQL 16 and 17 (func_expr_common_subexpr

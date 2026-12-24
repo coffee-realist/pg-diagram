@@ -1,4 +1,4 @@
-module pgdiagram/tools/pgoracle
+module github.com/coffee-realist/pg-diagram/tools/pgoracle
 
 go 1.27.1
 

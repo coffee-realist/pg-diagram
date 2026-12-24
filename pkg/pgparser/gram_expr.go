@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // Expressions are parsed by precedence climbing over the operator
 // precedence table of gram.y (PostgreSQL 17), lowest first. A binary

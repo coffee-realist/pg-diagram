@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // deparseSelect prints a SELECT statement as libpg_query's deparser does.
 func deparseSelect(sel *pg_query.SelectStmt) (string, error) {

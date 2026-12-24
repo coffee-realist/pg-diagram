@@ -7,7 +7,7 @@ import (
 	"io"
 	"text/tabwriter"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 func newInspectCmd(streams IO) *command {

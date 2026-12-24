@@ -3,7 +3,7 @@ package pgparser
 import (
 	"strings"
 
-	pg_query "pgdiagram/pkg/pgast"
+	pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
 // statement parses one statement. It builds the trees of the statements

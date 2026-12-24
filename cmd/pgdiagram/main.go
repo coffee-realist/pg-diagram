@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"pgdiagram/internal/cli"
+	"github.com/coffee-realist/pg-diagram/internal/cli"
 )
 
 func main() {

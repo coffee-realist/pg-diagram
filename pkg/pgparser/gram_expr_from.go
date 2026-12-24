@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // fromList parses from_list: table_ref {, table_ref}.
 func (g *gram) fromList() ([]*pg_query.Node, error) {

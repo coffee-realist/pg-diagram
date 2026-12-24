@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // sqlValueFunctions are the keywords that parse to an SQLValueFunction;
 // the second op is the one with a precision, as in current_time(3).

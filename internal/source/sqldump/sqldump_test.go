@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 func parse(t *testing.T, sql string) (*schema.Schema, []string) {

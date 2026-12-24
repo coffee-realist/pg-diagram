@@ -1,6 +1,6 @@
 package pgparser
 
-import pg_query "pgdiagram/pkg/pgast"
+import pg_query "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // The XML functions of func_expr_common_subexpr and XMLTABLE in FROM, built
 // as gram.y builds them: XmlExpr nodes (makeXmlExpr), XmlSerialize, a

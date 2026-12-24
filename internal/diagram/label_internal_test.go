@@ -3,7 +3,7 @@ package diagram
 import (
 	"testing"
 
-	"pgdiagram/internal/schema"
+	"github.com/coffee-realist/pg-diagram/internal/schema"
 )
 
 func TestIsGeneratedFKName(t *testing.T) {

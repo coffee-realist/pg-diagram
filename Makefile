@@ -6,7 +6,7 @@ SHELL := /bin/sh
 GO      ?= go
 BIN     ?= bin/pgdiagram
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS ?= -s -w -X pgdiagram/internal/cli.Version=$(VERSION)
+LDFLAGS ?= -s -w -X github.com/coffee-realist/pg-diagram/internal/cli.Version=$(VERSION)
 OUT     ?= out
 
 .PHONY: help build install test test-race lint fuzz bench examples goldens oracle-test pgast clean
