@@ -131,7 +131,7 @@ dependencies outside the standard library:
 
 - `pkg/pgast`: PostgreSQL parse trees as plain Go structs, `Walk` and
   `Inspect` in the manner of `go/ast`, and `encoding/json` support for
-  libpg_query's JSON. Node names, fields and enum values follow PostgreSQL's
+  libpg_query's JSON. Node names, fields and enum names follow PostgreSQL's
   parse nodes, so a tree can be compared with the one libpg_query gives for
   the same SQL. It holds the nodes `pgparser` builds: 104 node types and 38
   enums.
@@ -164,7 +164,7 @@ pgdiagram itself has no dependencies outside the Go standard library either.
 The part of `golang.org/x/image/vector` it uses is copied into
 `internal/vector` under its BSD licence. The embedded Go fonts (Go Regular,
 Bold and Mono, by Bigelow & Holmes) are in `internal/fonts/gofont` with their
-BSD-style licence, which also covers their copies inside SVG, HTML and PNG
+BSD-style licence, which also covers their copies embedded in SVG and HTML
 output.
 
 ## Development

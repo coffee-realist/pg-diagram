@@ -231,6 +231,26 @@ func TestAccumulate(t *testing.T) {
 	}
 }
 
+// TestAccumulateOrder pins the order of the floating-point sums to that of
+// x/image's SSE4.1 code: for this input a plain left-to-right sum gives
+// another last bit at index 5 (0x3f8ccccd), and the PNG output would drift.
+func TestAccumulateOrder(t *testing.T) {
+	t.Parallel()
+	src := []float32{0.1, 0.2, 0.3, 0.4, 0.7, -0.6, 0.15, -0.25, 0.33}
+	want := []uint32{
+		0x3dcccccd, 0x3e99999a, 0x3f19999a, 0x3f800000,
+		0x3fd9999a, 0x3f8ccccc, 0x3fa00000, 0x3f800000,
+		0x3faa3d71,
+	}
+	got := make([]uint32, len(src))
+	accumulate(src, func(i int, sum float32) { got[i] = math.Float32bits(sum) })
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("sum[%d] = %#08x, want %#08x", i, got[i], want[i])
+		}
+	}
+}
+
 // square adds the square (x0, y0)-(x1, y1), made of a line, a straight
 // quadratic segment and ClosePath.
 func square(z *Rasterizer, x0, y0, x1, y1 float32) {

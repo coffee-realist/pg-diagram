@@ -78,6 +78,7 @@ type enum struct {
 type field struct {
 	name string // Go name
 	typ  string // Go type as written in the schema
+	json string // JSON key, "-" for a oneof
 	// oneof is the interface type of a oneof field, empty for other fields.
 	oneof string
 }
@@ -190,6 +191,7 @@ func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
 	enums := map[string]int{} // name -> index in s.enums
 	var structs []decl
 	var consts []*ast.ValueSpec
+	used := map[*ast.Comment]bool{} // directive comments read from a type's doc
 	for _, f := range files {
 		for _, d := range f.Decls {
 			g, ok := d.(*ast.GenDecl)
@@ -205,7 +207,7 @@ func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
 					}
 					dc := decl{pos: fset.Position(sp.Pos()), name: sp.Name.Name}
 					var err error
-					if dc.directives, err = directives(doc); err != nil {
+					if dc.directives, err = directives(doc, used); err != nil {
 						return nil, fmt.Errorf("%s: %w", dc.pos, err)
 					}
 					switch t := sp.Type.(type) {
@@ -223,6 +225,16 @@ func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
 					}
 				case *ast.ValueSpec:
 					consts = append(consts, sp)
+				}
+			}
+		}
+		// A directive anywhere else would be ignored, and the node it should
+		// make would silently go missing.
+		for _, cg := range f.Comments {
+			for _, c := range cg.List {
+				text := strings.TrimLeft(strings.TrimPrefix(strings.TrimPrefix(c.Text, "//"), "/*"), " \t")
+				if strings.HasPrefix(text, "pgast:") && !used[c] {
+					return nil, fmt.Errorf("%s: a directive belongs, as //pgast:..., in the doc comment of a type alone in its declaration", fset.Position(c.Pos()))
 				}
 			}
 		}
@@ -283,8 +295,23 @@ func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
 	}
 	for _, m := range s.messages {
 		for _, f := range m.fields {
-			if f.oneof != "" && len(s.oneofs[f.oneof]) == 0 {
+			if f.oneof == "" {
+				continue
+			}
+			if len(s.oneofs[f.oneof]) == 0 {
 				return nil, fmt.Errorf("%s.%s: oneof %s has no variants", m.name, f.name, f.oneof)
+			}
+			// The variants' keys sit next to the plain fields' in one JSON
+			// object, where encoding/json would drop clashing keys silently.
+			keys := map[string]bool{}
+			for _, o := range m.fields {
+				keys[o.json] = true
+			}
+			for _, v := range s.oneofs[f.oneof] {
+				if keys[v.json] {
+					return nil, fmt.Errorf("%s.%s: variant %s has the JSON key %q of another field or variant", m.name, f.name, v.wrapper, v.json)
+				}
+				keys[v.json] = true
 			}
 		}
 	}
@@ -297,8 +324,9 @@ func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
 	return s, nil
 }
 
-// directives returns the //pgast: directives of a doc comment.
-func directives(doc *ast.CommentGroup) (map[string]string, error) {
+// directives returns the //pgast: directives of a doc comment and marks
+// their comments in used.
+func directives(doc *ast.CommentGroup, used map[*ast.Comment]bool) (map[string]string, error) {
 	ds := map[string]string{}
 	if doc == nil {
 		return ds, nil
@@ -308,6 +336,7 @@ func directives(doc *ast.CommentGroup) (map[string]string, error) {
 		if !ok {
 			continue
 		}
+		used[c] = true
 		name, arg, _ := strings.Cut(text, " ")
 		arg = strings.TrimSpace(arg)
 		switch name {
@@ -363,7 +392,7 @@ func jsonKey(fset *token.FileSet, owner string, f *ast.Field) (string, error) {
 	}
 	tag, err := strconv.Unquote(f.Tag.Value)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%s: %s.%s: %w", fset.Position(f.Pos()), owner, name, err)
 	}
 	key, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
 	if key == "" {
@@ -383,7 +412,7 @@ func readMessage(fset *token.FileSet, dc decl) (message, error) {
 		if err != nil {
 			return m, err
 		}
-		fl := field{name: f.Names[0].Name, typ: exprString(fset, f.Type)}
+		fl := field{name: f.Names[0].Name, typ: exprString(fset, f.Type), json: key}
 		if want := "is" + dc.name + "_" + fl.name; fl.typ == want {
 			fl.oneof = want
 		}

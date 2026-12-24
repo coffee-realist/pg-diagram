@@ -10,8 +10,8 @@ type ParseResult struct {
 }
 
 // Node holds one parse node of any kind, so that a list or a field can take
-// nodes of different kinds. The kinds it can hold are the types with a
-// pgast:node directive.
+// nodes of different kinds. It can hold the types marked with a
+// //pgast:node directive.
 type Node struct {
 	Node isNode_Node `json:"-"`
 }
@@ -47,7 +47,8 @@ type String struct {
 	Sval string `json:"sval"`
 }
 
-// BitString is a bit-string value: B'101' or X'1F', kept as written.
+// BitString is a bit-string value: B'101' or X'1F', kept as the lower-case
+// prefix letter and the digits ("b101", "x1F").
 //
 //pgast:node
 type BitString struct {

@@ -92,6 +92,12 @@ func TestLoadRefusesBadSchema(t *testing.T) {
 		{"custom marshal without oneof", "//pgast:custom-marshal\ntype A struct{}", "has no oneof"},
 		{"dash on plain field", "type A struct{ B int32 " + tag("-") + " }", "only a oneof"},
 		{"function", "func f() {}", "only types and constants"},
+		{"directive apart from its type", "//pgast:node\n\ntype A struct{}", "a directive belongs"},
+		{"directive on a group", "//pgast:node\ntype (\n\tA struct{}\n\tB struct{}\n)", "a directive belongs"},
+		{"directive with a space", "// pgast:node\ntype A struct{}", "a directive belongs"},
+		{"directive twice", "//pgast:node\n//pgast:node\ntype A struct{}", "given twice"},
+		{"variant without argument", "//pgast:variant\ntype A struct{}", "wrong argument"},
+		{"variant key clash", "type Node struct {\n\tNode isNode_Node " + tag("-") + "\n\tX int32 " + tag("B") + "\n}\n//pgast:node\ntype B struct{}", "JSON key"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := loadSource(tc.src)

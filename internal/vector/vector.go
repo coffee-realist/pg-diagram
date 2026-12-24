@@ -72,9 +72,13 @@ type Rasterizer struct {
 }
 
 // Reset clears the rasterizer and sets the size of its area to w×h pixels.
+// It panics if w or h is negative or does not fit in an int32.
 func (z *Rasterizer) Reset(w, h int) {
+	if w < 0 || h < 0 || w > math.MaxInt32 || h > math.MaxInt32 {
+		panic("vector: area size out of range")
+	}
 	z.size = image.Point{w, h}
-	z.w32, z.h32 = int32(w), int32(h) //nolint:gosec // an area of w×h samples is allocated below
+	z.w32, z.h32 = int32(w), int32(h)
 	z.firstX = 0
 	z.firstY = 0
 	z.penX = 0

@@ -86,7 +86,10 @@ func (a *Drawer) Draw(dst draw.Image, c color.Color, x, y float64, s string) {
 		if prev >= 0 {
 			dot.x += a.kern(prev, r)
 		}
-		dr, mask, adv, _ := a.glyph(dot, r)
+		dr, mask, adv, ok := a.glyph(dot, r)
+		if !ok {
+			continue // a broken outline is skipped, as font.Drawer did
+		}
 		if !dr.Empty() {
 			draw.DrawMask(dst, dr, src, image.Point{}, mask, image.Point{}, draw.Over)
 		}

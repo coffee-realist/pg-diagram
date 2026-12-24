@@ -23,7 +23,7 @@ file ──source──▶ schema.Schema ──filter──▶ schema.Schema ─
 | `internal/source/catalog` | JSON produced by our introspection query run with `psql` | `schema` |
 | `internal/layout` | generic layered layout and orthogonal routing of boxes with ports | nothing |
 | `internal/diagram` | schema → boxes with measured text and ports → `layout.Graph`; layout result → `Scene` | `schema`, `layout`, `fonts`, `theme` |
-| `internal/render/{svg,png,html}` | draw a `Scene` | `diagram`, `theme` |
+| `internal/render/{svg,png,html}` | draw a `Scene` | `diagram`, `theme`, `fonts`, `vector` |
 | `internal/theme` | colours, fonts, sizes of a style | nothing |
 | `internal/fonts` | embedded fonts and text measurement | `vector` |
 | `internal/vector` | the rasterizer of `golang.org/x/image/vector`, copied in part | nothing |
