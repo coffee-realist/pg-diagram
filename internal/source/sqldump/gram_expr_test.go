@@ -9,10 +9,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
-
 	pg_query "pgdiagram/internal/pgast"
 )
 
@@ -80,37 +76,11 @@ func parseSelect(src string) (*pg_query.Node, error) {
 // oracleStmt decodes the first statement of a recorded parse tree.
 func oracleStmt(t *testing.T, tree json.RawMessage) *pg_query.Node {
 	t.Helper()
-	var res pg_query.ParseResult
-	if err := protojson.Unmarshal(tree, &res); err != nil {
-		t.Fatalf("oracle tree: %v", err)
-	}
+	res := decodeTree(t, tree)
 	if len(res.GetStmts()) != 1 {
 		t.Fatalf("oracle tree has %d statements", len(res.GetStmts()))
 	}
 	return res.GetStmts()[0].GetStmt()
-}
-
-// clearLocations zeroes every location field, in place.
-func clearLocations(m protoreflect.Message) {
-	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
-		switch {
-		case fd.Name() == "location":
-			m.Clear(fd)
-		case fd.Message() == nil || fd.IsMap():
-		case fd.IsList():
-			for i := range v.List().Len() {
-				clearLocations(v.List().Get(i).Message())
-			}
-		default:
-			clearLocations(v.Message())
-		}
-		return true
-	})
-}
-
-func compactJSON(n proto.Message) string {
-	b, _ := protojson.MarshalOptions{}.Marshal(n)
-	return string(b)
 }
 
 // checkTree compares the parse of src with the recorded tree or error.
@@ -129,10 +99,10 @@ func checkTree(t *testing.T, src string, r oracleRecord) *pg_query.Node {
 	}
 	want := oracleStmt(t, r.Tree)
 	if os.Getenv("SQLDUMP_LOCATIONS") == "" {
-		clearLocations(got.ProtoReflect())
-		clearLocations(want.ProtoReflect())
+		clearLocations(got)
+		clearLocations(want)
 	}
-	if !proto.Equal(got, want) {
+	if compactJSON(got) != compactJSON(want) {
 		t.Errorf("%s: tree differs\n got %s\nwant %s", src, compactJSON(got), compactJSON(want))
 	}
 	return want

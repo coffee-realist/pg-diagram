@@ -9,11 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
-
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
 	pg_query "pgdiagram/internal/pgast"
 )
@@ -98,28 +96,57 @@ func recordOracle(t *testing.T, path string, cases []astCase) {
 // oracleTree decodes the recorded tree of a result.
 func oracleTree(t *testing.T, r oracleResult) *pg_query.ParseResult {
 	t.Helper()
+	return decodeTree(t, r.Tree)
+}
+
+// decodeTree decodes a parse tree in libpg_query's JSON, refusing keys
+// that the tree types have no field for.
+func decodeTree(t *testing.T, tree json.RawMessage) *pg_query.ParseResult {
+	t.Helper()
 	var res pg_query.ParseResult
-	if err := protojson.Unmarshal(r.Tree, &res); err != nil {
+	d := json.NewDecoder(bytes.NewReader(tree))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&res); err != nil {
 		t.Fatalf("recorded tree: %v", err)
 	}
 	return &res
 }
 
+// clearLocations zeroes every Location field, in place.
+func clearLocations(n any) {
+	pg_query.Inspect(n, func(m any) bool {
+		if m != nil {
+			if f := reflect.ValueOf(m).Elem().FieldByName("Location"); f.IsValid() {
+				f.SetInt(0)
+			}
+		}
+		return true
+	})
+}
+
+// compactJSON writes a tree in libpg_query's JSON on one line.
+func compactJSON(n any) string {
+	b, err := json.Marshal(n)
+	if err != nil {
+		return err.Error()
+	}
+	return string(b)
+}
+
 // compareTrees fails the test when got and want differ, showing the first
 // differing lines of their JSON.
-func compareTrees(t *testing.T, want, got proto.Message) {
+func compareTrees(t *testing.T, want, got any) {
 	t.Helper()
-	if proto.Equal(want, got) {
+	w, err := json.MarshalIndent(want, "", " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := json.MarshalIndent(got, "", " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(w, g) {
 		return
-	}
-	opts := protojson.MarshalOptions{Multiline: true, Indent: " ", UseProtoNames: true}
-	w, err := opts.Marshal(want)
-	if err != nil {
-		t.Fatal(err)
-	}
-	g, err := opts.Marshal(got)
-	if err != nil {
-		t.Fatal(err)
 	}
 	t.Errorf("tree differs from libpg_query's:\n%s", treeDiff(string(w), string(g)))
 }

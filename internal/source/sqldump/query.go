@@ -5,16 +5,10 @@ import (
 	"strconv"
 	"strings"
 
-	"google.golang.org/protobuf/reflect/protoreflect"
-
 	pg_query "pgdiagram/internal/pgast"
 
 	"pgdiagram/internal/schema"
 )
-
-// maxTreeDepth bounds the recursion over parse trees. The parser itself
-// refuses much deeper nesting; this is a second fence for odd input.
-const maxTreeDepth = 10000
 
 // deparseExpr prints an expression in PostgreSQL syntax as libpg_query's
 // deparser prints it in a select list ("SELECT <expr>"). It returns "" for
@@ -23,7 +17,7 @@ func deparseExpr(n *pg_query.Node) string {
 	if n == nil {
 		return ""
 	}
-	unqualifyPublicTypes(n.ProtoReflect(), 0)
+	unqualifyPublicTypes(n)
 	out, err := deparseNode(n)
 	if err != nil {
 		return ""
@@ -34,28 +28,16 @@ func deparseExpr(n *pg_query.Node) string {
 
 // unqualifyPublicTypes drops the "public." qualifier of type names inside an
 // expression, so casts print as format_type would: 'a'::order_status.
-func unqualifyPublicTypes(m protoreflect.Message, depth int) {
-	if depth > maxTreeDepth || !m.IsValid() {
-		return
-	}
-	if tn, ok := m.Interface().(*pg_query.TypeName); ok {
+func unqualifyPublicTypes(n *pg_query.Node) {
+	pg_query.Inspect(n, func(m any) bool {
+		tn, ok := m.(*pg_query.TypeName)
+		if !ok {
+			return true
+		}
 		if names := tn.GetNames(); len(names) == 2 && names[0].GetString_().GetSval() == "public" {
 			tn.Names = names[1:]
 		}
-		return
-	}
-	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
-		switch {
-		case fd.Message() == nil || fd.IsMap():
-		case fd.IsList():
-			list := v.List()
-			for i := range list.Len() {
-				unqualifyPublicTypes(list.Get(i).Message(), depth+1)
-			}
-		default:
-			unqualifyPublicTypes(v.Message(), depth+1)
-		}
-		return true
+		return false
 	})
 }
 
@@ -65,7 +47,7 @@ func unqualifyPublicTypes(m protoreflect.Message, depth int) {
 // and free of duplicates.
 func (p *parser) dependencies(query *pg_query.Node) []schema.Name {
 	set := map[schema.Name]struct{}{}
-	p.walkDeps(query.ProtoReflect(), nil, set, 0)
+	pg_query.Walk(depsVisitor{p: p, set: set}, query)
 	if len(set) == 0 {
 		return nil
 	}
@@ -81,21 +63,28 @@ type withClauser interface {
 	GetWithClause() *pg_query.WithClause
 }
 
-func (p *parser) walkDeps(m protoreflect.Message, ctes map[string]bool, set map[schema.Name]struct{}, depth int) {
-	if depth > maxTreeDepth || !m.IsValid() {
-		return
-	}
-	switch msg := m.Interface().(type) {
+// depsVisitor collects the relations of RangeVar nodes into set, except
+// unqualified names of the CTEs in scope.
+type depsVisitor struct {
+	p    *parser
+	ctes map[string]bool
+	set  map[schema.Name]struct{}
+}
+
+func (v depsVisitor) Visit(node any) pg_query.Visitor {
+	switch msg := node.(type) {
 	case *pg_query.RangeVar:
-		if msg.GetSchemaname() == "" && ctes[msg.GetRelname()] {
-			return
+		if msg.GetSchemaname() == "" && v.ctes[msg.GetRelname()] {
+			return nil
 		}
-		set[p.refName(msg)] = struct{}{}
-		return
+		v.set[v.p.refName(msg)] = struct{}{}
+		return nil
 	case withClauser:
+		// The CTE names are in scope in the whole statement, the CTE
+		// bodies included.
 		if wc := msg.GetWithClause(); wc != nil && len(wc.GetCtes()) > 0 {
-			inner := make(map[string]bool, len(ctes)+len(wc.GetCtes()))
-			for k := range ctes {
+			inner := make(map[string]bool, len(v.ctes)+len(wc.GetCtes()))
+			for k := range v.ctes {
 				inner[k] = true
 			}
 			for _, c := range wc.GetCtes() {
@@ -103,23 +92,10 @@ func (p *parser) walkDeps(m protoreflect.Message, ctes map[string]bool, set map[
 					inner[name] = true
 				}
 			}
-			ctes = inner
+			v.ctes = inner
 		}
 	}
-	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
-		if fd.Message() == nil || fd.IsMap() {
-			return true
-		}
-		if fd.IsList() {
-			list := v.List()
-			for i := range list.Len() {
-				p.walkDeps(list.Get(i).Message(), ctes, set, depth+1)
-			}
-			return true
-		}
-		p.walkDeps(v.Message(), ctes, set, depth+1)
-		return true
-	})
+	return v
 }
 
 // scopeEntry is one relation visible in a FROM clause, with its columns
