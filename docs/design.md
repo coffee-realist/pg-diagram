@@ -69,7 +69,7 @@ Every layer is tested against libpg_query itself:
 
 | Check | Against |
 | --- | --- |
-| `TestParserGoldens` (internal/source) | `inspect --json` and the warnings of the cgo build of `main`, for every file in `testdata` and `testdata/parser` |
+| `TestParserGoldens` (internal/source) | `inspect --json` and the warnings of the build of branch `cgo`, for every file in `testdata` and `testdata/parser` |
 | `TestExprOracle`, `TestSelectOracle`, `TestGram*` | libpg_query's trees and deparse for about 1200 expressions, SELECTs and statements (`testdata/parser/ast`, `internal/source/sqldump/testdata/ast`), recorded by `tools/pgoracle` |
 | `TestSplitStatements` | the output of `pg_query_split_with_scanner` |
 | `TestMutationsMatchOracle` (`make oracle-test`) | libpg_query live: every statement mutated, the same verdict and error required |

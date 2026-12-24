@@ -55,8 +55,8 @@ oracle-test: ## compare syntax errors with libpg_query on mutated statements (PG
 	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
 	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run TestMutationsMatchOracle -timeout 20m ./internal/source/sqldump
 
-goldens: ## regenerate testdata/parser/golden with ORACLE=<a cgo build of pgdiagram from branch main>
-	@test -n "$(ORACLE)" || { echo 'set ORACLE to a cgo build of pgdiagram (branch main)' >&2; exit 2; }
+goldens: ## regenerate testdata/parser/golden with ORACLE=<a cgo build of pgdiagram from branch cgo>
+	@test -n "$(ORACLE)" || { echo 'set ORACLE to a cgo build of pgdiagram (branch cgo)' >&2; exit 2; }
 	for f in testdata/*.sql testdata/parser/*.sql; do \
 		b=$$(basename $$f .sql); \
 		$(ORACLE) inspect --json $$f > testdata/parser/golden/$$b.json 2> testdata/parser/golden/$$b.warn || true; \

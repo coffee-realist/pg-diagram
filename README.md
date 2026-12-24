@@ -139,7 +139,7 @@ The SQL parser is checked against libpg_query, the C parser PostgreSQL's
 grammar is built into:
 
 - `testdata/parser/golden` holds what a cgo build of pgdiagram on libpg_query
-  (branch `main`) makes of every test schema: `inspect --json` and the
+  (branch `cgo`) makes of every test schema: `inspect --json` and the
   warnings. `make goldens ORACLE=<that binary>` records them again, and the
   tests compare the parser with them byte for byte.
 - `tools/pgoracle` is a separate module with cgo. It prints libpg_query's
