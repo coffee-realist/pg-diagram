@@ -14,7 +14,7 @@ file ──source──▶ schema.Schema ──filter──▶ schema.Schema ─
 | Package | Job | Knows about |
 | --- | --- | --- |
 | `cmd/pgdiagram` | `main`: signal-aware context, exit code | `internal/cli` |
-| `internal/cli` | cobra commands and flags, wiring | everything below |
+| `internal/cli` | commands, flags (standard `flag`), help, wiring | everything below |
 | `internal/schema` | the model; filters (include/exclude, focus, partitions) | nothing |
 | `internal/source` | `Load`: detects the format and parses | `schema` |
 | `internal/source/sqldump` | `pg_dump --schema-only` and plain DDL, via a pure-Go parser after PostgreSQL's grammar | `schema`, `pgast` |

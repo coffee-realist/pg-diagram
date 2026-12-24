@@ -11,8 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/spf13/cobra"
-
 	"pgdiagram/internal/diagram"
 	"pgdiagram/internal/layout"
 	"pgdiagram/internal/render/html"
@@ -94,12 +92,10 @@ type renderFlags struct {
 	edgeSpacing       float64
 }
 
-func newRenderCmd(streams IO) *cobra.Command {
+func newRenderCmd(streams IO) *command {
 	f := renderFlags{}
-	cmd := &cobra.Command{
-		Use:   "render <schema-file | ->",
-		Short: "Draw a schema as SVG, PNG or interactive HTML",
-		Long: `Render reads a schema file (pg_dump --schema-only output, plain DDL, or
+	cmd := newCommand("render <schema-file | ->", "Draw a schema as SVG, PNG or interactive HTML", 1)
+	cmd.long = `Render reads a schema file (pg_dump --schema-only output, plain DDL, or
 catalog JSON from 'pgdiagram query'; '-' reads stdin) and writes a diagram.
 
 The format of each -o file follows its extension (.svg, .png, .html);
@@ -108,78 +104,61 @@ the diagram goes to stdout in --format (svg by default).
 
 A name ending in .embed.html (or --format embed) gets the interactive
 diagram as a fragment for an HTML block of a wiki page, such as the
-Confluence HTML macro: paste the file's content into the block.`,
-		Example: `  pgdiagram render schema.sql -o er.svg
+Confluence HTML macro: paste the file's content into the block.`
+	cmd.example = `  pgdiagram render schema.sql -o er.svg
   pgdiagram render schema.sql -o er.html --indexes section
   pgdiagram render schema.sql -o er.png --scale 3 --theme dark
   pgdiagram render schema.sql -o er.embed.html --embed-height 800
   pgdiagram render schema.sql --schema billing --exclude '*_audit' > billing.svg
-  pgdiagram render schema.sql -o users.svg --focus auth.users --depth 1 --columns keys`,
-		Args: usageArgs(cobra.ExactArgs(1)),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runRender(cmd.Context(), streams, args[0], &f)
-		},
+  pgdiagram render schema.sql -o users.svg --focus auth.users --depth 1 --columns keys`
+	cmd.run = func(ctx context.Context, args []string) error {
+		return runRender(ctx, streams, args[0], &f)
 	}
 
-	fs := cmd.Flags()
-	fs.SortFlags = false
-	fs.StringArrayVarP(&f.outputs, "output", "o", nil, "output file; format by extension (.svg, .png, .html, .embed.html); repeatable; '-' is stdout")
-	fs.StringVarP(&f.format, "format", "f", "", "output format for stdout or files without a known extension: "+strings.Join(formats, ", "))
-	fs.BoolVarP(&f.quiet, "quiet", "q", false, "do not print warnings")
-	fs.BoolVar(&f.stats, "stats", false, "print layout statistics to stderr")
+	fs := cmd.flags
+	fs.StringsVar(&f.outputs, "output", "o", "output file; format by extension (.svg, .png, .html, .embed.html); repeatable; '-' is stdout")
+	fs.StringVar(&f.format, "format", "f", "", "output format for stdout or files without a known extension: "+strings.Join(formats, ", "))
+	fs.BoolVar(&f.quiet, "quiet", "q", false, "do not print warnings")
+	fs.BoolVar(&f.stats, "stats", "", false, "print layout statistics to stderr")
 
-	fs.StringArrayVar(&f.schemas, "schema", nil, "draw only these schemas (glob, repeatable)")
-	fs.StringArrayVar(&f.include, "include", nil, "draw only relations matching this glob, e.g. 'auth.*' or 'order*' (repeatable)")
-	fs.StringArrayVar(&f.exclude, "exclude", nil, "do not draw relations matching this glob (repeatable)")
-	fs.StringArrayVar(&f.focus, "focus", nil, "draw only the neighbourhood of relations matching this glob (repeatable)")
+	fs.StringsVar(&f.schemas, "schema", "", "draw only these schemas (glob, repeatable)")
+	fs.StringsVar(&f.include, "include", "", "draw only relations matching this glob, e.g. 'auth.*' or 'order*' (repeatable)")
+	fs.StringsVar(&f.exclude, "exclude", "", "do not draw relations matching this glob (repeatable)")
+	fs.StringsVar(&f.focus, "focus", "", "draw only the neighbourhood of relations matching this glob (repeatable)")
 	fs.IntVar(&f.depth, "depth", 1, "neighbourhood size for --focus, in references")
-	fs.BoolVar(&f.views, "views", true, "draw views and materialized views")
-	fs.BoolVar(&f.viewEdges, "view-edges", true, "draw dashed edges from views to the relations they read")
-	fs.BoolVar(&f.showPartitions, "partitions", false, "draw partitions as separate tables instead of folding them into their parent")
+	fs.BoolVar(&f.views, "views", "", true, "draw views and materialized views")
+	fs.BoolVar(&f.viewEdges, "view-edges", "", true, "draw dashed edges from views to the relations they read")
+	fs.BoolVar(&f.showPartitions, "partitions", "", false, "draw partitions as separate tables instead of folding them into their parent")
 
-	fs.StringVar(&f.columns, "columns", "all", "columns to show: "+strings.Join(diagram.ColumnModeValues(), ", "))
-	fs.BoolVar(&f.types, "types", true, "show column types")
-	fs.StringVar(&f.indexes, "indexes", "none", "indexes: "+strings.Join(diagram.IndexModeValues(), ", "))
-	fs.StringVar(&f.labels, "labels", "full", "foreign key labels: "+strings.Join(diagram.LabelModeValues(), ", "))
+	fs.StringVar(&f.columns, "columns", "", "all", "columns to show: "+strings.Join(diagram.ColumnModeValues(), ", "))
+	fs.BoolVar(&f.types, "types", "", true, "show column types")
+	fs.StringVar(&f.indexes, "indexes", "", "none", "indexes: "+strings.Join(diagram.IndexModeValues(), ", "))
+	fs.StringVar(&f.labels, "labels", "", "full", "foreign key labels: "+strings.Join(diagram.LabelModeValues(), ", "))
 	fs.Float64Var(&f.labelMaxWidth, "label-max-width", diagram.DefaultLabelMaxWidth, "truncate longer labels, in px (full text stays in tooltips)")
-	fs.StringVar(&f.notation, "notation", "crowsfoot", "edge ends: "+strings.Join(diagram.NotationValues(), ", "))
-	fs.StringVar(&f.title, "title", "", "title drawn above the diagram")
-	fs.StringArrayVar(&f.collapseRefs, "collapse-ref", nil,
+	fs.StringVar(&f.notation, "notation", "", "crowsfoot", "edge ends: "+strings.Join(diagram.NotationValues(), ", "))
+	fs.StringVar(&f.title, "title", "", "", "title drawn above the diagram")
+	fs.StringsVar(&f.collapseRefs, "collapse-ref", "",
 		"draw foreign keys into relations matching this glob as column notes instead of edges (repeatable)")
 	fs.IntVar(&f.collapseThreshold, "collapse-threshold", 0,
 		"draw foreign keys into relations referenced by more than N other relations as column notes; 0 is off")
 
-	fs.StringVar(&f.themeName, "theme", "minimal", "style: "+strings.Join(theme.Names(), ", "))
-	fs.StringVar(&f.edgeStyle, "edge-style", "square", "edge bends: square, rounded")
-	fs.BoolVar(&f.embedFonts, "embed-fonts", true, "embed fonts into SVG/HTML so text renders exactly as measured")
+	fs.StringVar(&f.themeName, "theme", "", "minimal", "style: "+strings.Join(theme.Names(), ", "))
+	fs.StringVar(&f.edgeStyle, "edge-style", "", "square", "edge bends: square, rounded")
+	fs.BoolVar(&f.embedFonts, "embed-fonts", "", true, "embed fonts into SVG/HTML so text renders exactly as measured")
 	fs.Float64Var(&f.scale, "scale", 2, "PNG pixels per diagram pixel")
-	fs.StringVar(&f.embedMode, "embed-mode", "inline",
+	fs.StringVar(&f.embedMode, "embed-mode", "", "inline",
 		"embed format: inline (styles and script scoped to the fragment, CSS hover without scripts) or iframe (the page in a sandboxed <iframe srcdoc>)")
 	fs.IntVar(&f.embedHeight, "embed-height", html.DefaultHeight, "height of the embed fragment in px")
 
 	def := layout.DefaultOptions()
 	fs.Float64Var(&f.aspect, "aspect", def.AspectRatio, "desired width/height ratio of the drawing")
 	fs.IntVar(&f.effort, "effort", def.Effort, "layout effort, 1 (fast) to 3 (fewest crossings)")
-	fs.BoolVar(&f.mergeEdges, "merge-edges", def.MergeTargets, "merge edges into the same key into one bus")
+	fs.BoolVar(&f.mergeEdges, "merge-edges", "", def.MergeTargets, "merge edges into the same key into one bus")
 	fs.Float64Var(&f.nodeGap, "node-gap", def.NodeGap, "vertical gap between tables, px")
 	fs.Float64Var(&f.layerGap, "layer-gap", def.LayerGap, "minimum horizontal gap between table columns, px")
 	fs.Float64Var(&f.edgeSpacing, "edge-spacing", def.EdgeSpacing, "minimum distance between parallel edges, px")
 
-	completeValues(cmd, "format", formats)
-	completeValues(cmd, "columns", diagram.ColumnModeValues())
-	completeValues(cmd, "indexes", diagram.IndexModeValues())
-	completeValues(cmd, "labels", diagram.LabelModeValues())
-	completeValues(cmd, "notation", diagram.NotationValues())
-	completeValues(cmd, "theme", theme.Names())
-	completeValues(cmd, "edge-style", []string{"square", "rounded"})
-	completeValues(cmd, "embed-mode", embedModes)
 	return cmd
-}
-
-func completeValues(cmd *cobra.Command, flag string, values []string) {
-	// The error only reports an unknown flag name, a programming error
-	// caught by the tests.
-	_ = cmd.RegisterFlagCompletionFunc(flag, cobra.FixedCompletions(values, cobra.ShellCompDirectiveNoFileComp))
 }
 
 // output is one destination of the render command.

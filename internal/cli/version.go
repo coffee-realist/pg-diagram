@@ -1,10 +1,9 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"runtime/debug"
-
-	"github.com/spf13/cobra"
 
 	"pgdiagram/internal/source/sqldump"
 )
@@ -34,14 +33,11 @@ func version() string {
 	return v
 }
 
-func newVersionCmd(streams IO) *cobra.Command {
-	return &cobra.Command{
-		Use:   "version",
-		Short: "Print the version and the SQL parser of this build",
-		Args:  usageArgs(cobra.NoArgs),
-		RunE: func(*cobra.Command, []string) error {
-			_, err := fmt.Fprintf(streams.Out, "pgdiagram %s\nparser: %s\n", version(), sqldump.Parser)
-			return err
-		},
+func newVersionCmd(streams IO) *command {
+	c := newCommand("version", "Print the version and the SQL parser of this build", 0)
+	c.run = func(context.Context, []string) error {
+		_, err := fmt.Fprintf(streams.Out, "pgdiagram %s\nparser: %s\n", version(), sqldump.Parser)
+		return err
 	}
+	return c
 }

@@ -288,3 +288,145 @@ func TestRenderEmbed(t *testing.T) {
 		t.Errorf("stdout is not an iframe of the default height: %.100q", out)
 	}
 }
+
+// TestFlagSyntax covers the GNU flag syntax that the hand-written parser
+// keeps from pflag: flags after the input, short groups, values glued to a
+// flag, flags before the command name and "--".
+func TestFlagSyntax(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		args []string // after "render" and the input
+		want string   // the output file written into DIR, or "" for stdout
+	}{
+		{"flags after input", []string{"-q", "--embed-fonts=false", "-o", "DIR/er.svg"}, "er.svg"},
+		{"short group", []string{"-qo", "DIR/er.svg", "--embed-fonts=0"}, "er.svg"},
+		{"glued short value", []string{"-oDIR/er.png", "-q", "--scale", "1"}, "er.png"},
+		{"short with equals", []string{"-o=DIR/er.html", "-q=true"}, "er.html"},
+		{"long with equals", []string{"--output=DIR/er.svg", "--quiet", "--theme=dark"}, "er.svg"},
+		{"stdout", []string{"-q", "-f", "html", "--views=false"}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			args := []string{"render", shop}
+			for _, a := range tt.args {
+				args = append(args, strings.Replace(a, "DIR", dir, 1))
+			}
+			code, out, stderr := run(t, "", args...)
+			if code != ExitOK {
+				t.Fatalf("%q: exit %d: %s", args, code, stderr)
+			}
+			if tt.want == "" {
+				if !strings.HasPrefix(out, "<!DOCTYPE html>") {
+					t.Errorf("stdout is not an HTML page: %.60q", out)
+				}
+				return
+			}
+			if _, err := os.Stat(filepath.Join(dir, tt.want)); err != nil {
+				t.Errorf("%q: %v", args, err)
+			}
+		})
+	}
+}
+
+func TestCommandAfterFlags(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{
+		{"-q", "inspect", shop},
+		{"--json", "inspect", shop},
+		{"--theme", "dark", "render", shop, "-q", "--embed-fonts=false"},
+	} {
+		if code, _, stderr := run(t, "", args...); code != ExitOK {
+			t.Errorf("%q: exit %d: %s", args, code, stderr)
+		}
+	}
+}
+
+// TestFlagErrors pins the messages, which keep pflag's wording.
+func TestFlagErrors(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"unknown long", []string{"render", shop, "--nope=1"}, "pgdiagram: unknown flag: --nope\n"},
+		{"unknown short", []string{"render", shop, "-qx"}, "pgdiagram: unknown shorthand flag: 'x' in -x\n"},
+		{"single dash long", []string{"render", shop, "-embed-fonts=false"}, "unknown shorthand flag: 'e' in -embed-fonts=false\n"},
+		{"bad syntax", []string{"render", shop, "---x"}, "pgdiagram: bad flag syntax: ---x\n"},
+		{"missing long value", []string{"render", shop, "--theme"}, "pgdiagram: flag needs an argument: --theme\n"},
+		{"missing short value", []string{"render", shop, "-o"}, "pgdiagram: flag needs an argument: 'o' in -o\n"},
+		{"bad int", []string{"render", shop, "--effort", "abc"},
+			`pgdiagram: invalid argument "abc" for "--effort" flag: strconv.ParseInt: parsing "abc": invalid syntax` + "\n"},
+		{"bad bool", []string{"render", shop, "-q=maybe"},
+			`pgdiagram: invalid argument "maybe" for "-q, --quiet" flag: strconv.ParseBool: parsing "maybe": invalid syntax` + "\n"},
+		{"bool takes no value", []string{"render", shop, "--embed-fonts", "false"}, "accepts 1 arg(s), received 2\n"},
+		{"after double dash", []string{"render", shop, "--", "-o"}, "accepts 1 arg(s), received 2\n"},
+		{"extra argument", []string{"query", "extra"}, `pgdiagram: unknown command "extra" for "pgdiagram query"` + "\n"},
+		{"typo", []string{"rendr", shop}, "unknown command \"rendr\" for \"pgdiagram\"\n\nDid you mean this?\n\trender\n\n"},
+		{"prefix", []string{"insp"}, "Did you mean this?\n\tinspect\n\n"},
+		{"completion is gone", []string{"completion", "bash"}, `unknown command "completion"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			code, _, stderr := run(t, "", tt.args...)
+			if code != ExitUsage {
+				t.Fatalf("exit code = %d, want %d; stderr:\n%s", code, ExitUsage, stderr)
+			}
+			if !strings.Contains(stderr, tt.want) || !strings.HasSuffix(stderr, "Run 'pgdiagram --help' for usage.\n") {
+				t.Errorf("stderr %q does not contain %q and the hint", stderr, tt.want)
+			}
+		})
+	}
+}
+
+func TestHelp(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{"root", []string{"--help"}, []string{
+			"pgdiagram draws an ER diagram",
+			"Usage:\n  pgdiagram [command]\n\nExamples:\n  pg_dump --schema-only mydb > schema.sql\n",
+			"\n  render      Draw a schema as SVG, PNG or interactive HTML\n",
+			"\n  -h, --help   help for pgdiagram\n",
+			"\nUse \"pgdiagram [command] --help\" for more information about a command.\n",
+		}},
+		{"no arguments", nil, []string{"Available Commands:"}},
+		{"render", []string{"render", "-h"}, []string{
+			"Render reads a schema file",
+			"Usage:\n  pgdiagram render <schema-file | -> [flags]\n\nExamples:\n",
+			"\n  -o, --output stringArray         output file;",
+			"\n      --depth int                  neighbourhood size for --focus, in references (default 1)\n",
+			"\n      --views                      draw views and materialized views (default true)\n",
+			"\n      --columns string             columns to show: all, keys, none (default \"all\")\n",
+			"\n      --scale float                PNG pixels per diagram pixel (default 2)\n",
+			"\n      --title string               title drawn above the diagram\n",
+			"\n  -h, --help                       help for render\n",
+		}},
+		{"help command", []string{"help", "inspect"}, []string{
+			"Usage:\n  pgdiagram inspect <schema-file | -> [flags]\n\nFlags:\n  -h, --help    help for inspect\n      --json    print",
+		}},
+		{"help after errors in arguments", []string{"version", "-h", "extra"}, []string{"pgdiagram version [flags]"}},
+		{"unknown topic", []string{"help", "bogus"}, []string{"Unknown help topic [`bogus`]\nUsage:\n  pgdiagram [command]\n"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			code, out, stderr := run(t, "", tt.args...)
+			if code != ExitOK || stderr != "" {
+				t.Fatalf("exit %d, stderr %q", code, stderr)
+			}
+			for _, w := range tt.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("help lacks %q:\n%s", w, out)
+				}
+			}
+		})
+	}
+}
