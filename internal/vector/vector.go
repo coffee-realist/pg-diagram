@@ -8,8 +8,8 @@
 //
 // It is copied rather than imported to keep the module free of dependencies.
 // Left out are cubic curves, the other draw operators and sources, and the
-// SSE4.1 assembly: the generic accumulation code here is what x/image runs
-// on other architectures.
+// SSE4.1 assembly. The floating-point accumulation adds in the order of that
+// assembly, so the output matches x/image on amd64 bit for bit.
 package vector
 
 import (

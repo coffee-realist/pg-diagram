@@ -6,7 +6,7 @@ package vector
 
 // This file contains a floating point math implementation of the vector
 // graphics rasterizer, copied from golang.org/x/image/vector v0.49.0 with the
-// OpOver accumulation removed.
+// OpOver accumulation removed and the sums added in the SIMD order.
 
 import (
 	"math"
@@ -142,24 +142,44 @@ const (
 	almost65536 = almost256 * 256
 )
 
+// accumulate calls emit with the running sums of src, added in the order
+// x/image's SSE4.1 code adds them on amd64: within each group of four a
+// parallel prefix sum, then the sum carried from the groups before; the
+// tail one by one. float32 addition is not associative, so this order keeps
+// the coverage, and the PNG output, the same bits as with x/image.
+func accumulate(src []float32, emit func(i int, sum float32)) {
+	offset := float32(0)
+	i := 0
+	for ; i+4 <= len(src); i += 4 {
+		s0, s1, s2, s3 := src[i], src[i+1], src[i+2], src[i+3]
+		t0, t1, t2, t3 := s0+0, s1+s0, s2+s1, s3+s2
+		t2, t3 = t2+t0, t3+t1
+		emit(i, t0+offset)
+		emit(i+1, t1+offset)
+		emit(i+2, t2+offset)
+		emit(i+3, t3+offset)
+		offset += t3
+	}
+	for ; i < len(src); i++ {
+		offset += src[i]
+		emit(i, offset)
+	}
+}
+
+// coverage turns a running sum into a coverage in [0, 1].
+func coverage(a float32) float32 {
+	if a < 0 {
+		a = -a
+	}
+	return min(a, 1)
+}
+
 func floatingAccumulateOpSrc(dst []uint8, src []float32) {
 	// Sanity check that len(dst) >= len(src).
 	if len(dst) < len(src) {
 		return
 	}
-
-	acc := float32(0)
-	for i, v := range src {
-		acc += v
-		a := acc
-		if a < 0 {
-			a = -a
-		}
-		if a > 1 {
-			a = 1
-		}
-		dst[i] = uint8(almost256 * a)
-	}
+	accumulate(src, func(i int, a float32) { dst[i] = uint8(almost256 * coverage(a)) })
 }
 
 func floatingAccumulateMask(dst []uint32, src []float32) {
@@ -167,17 +187,5 @@ func floatingAccumulateMask(dst []uint32, src []float32) {
 	if len(dst) < len(src) {
 		return
 	}
-
-	acc := float32(0)
-	for i, v := range src {
-		acc += v
-		a := acc
-		if a < 0 {
-			a = -a
-		}
-		if a > 1 {
-			a = 1
-		}
-		dst[i] = uint32(almost65536 * a)
-	}
+	accumulate(src, func(i int, a float32) { dst[i] = uint32(almost65536 * coverage(a)) })
 }
