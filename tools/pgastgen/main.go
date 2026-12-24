@@ -20,9 +20,11 @@ import (
 	"go/parser"
 	"go/printer"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -119,7 +121,7 @@ func load(path string) (*schema, error) {
 			}
 		}
 	}
-	enums := map[string]*enum{}
+	enums := map[string]int{} // name -> index in s.enums
 	wrappers := map[string]variant{}
 	for _, d := range f.Decls {
 		switch d := d.(type) {
@@ -130,8 +132,8 @@ func load(path string) (*schema, error) {
 					switch t := sp.Type.(type) {
 					case *ast.Ident:
 						if t.Name == "int32" {
+							enums[sp.Name.Name] = len(s.enums)
 							s.enums = append(s.enums, enum{name: sp.Name.Name})
-							enums[sp.Name.Name] = &s.enums[len(s.enums)-1]
 						}
 					case *ast.StructType:
 						if m, ok := readMessage(fset, sp.Name.Name, t); ok {
@@ -141,7 +143,7 @@ func load(path string) (*schema, error) {
 						}
 					}
 				case *ast.ValueSpec:
-					if err := readEnumValue(sp, enums); err != nil {
+					if err := readEnumValue(sp, s.enums, enums); err != nil {
 						return nil, err
 					}
 				}
@@ -166,8 +168,6 @@ func load(path string) (*schema, error) {
 			s.oneofs[d.Name.Name] = append(s.oneofs[d.Name.Name], v)
 		}
 	}
-	// Enums are reused by name in the output; the pointers into s.enums
-	// stay valid because nothing is appended after the first value.
 	for _, m := range s.messages {
 		for _, fl := range m.fields {
 			if fl.oneof != "" && len(s.oneofs[fl.oneof]) == 0 {
@@ -181,15 +181,16 @@ func load(path string) (*schema, error) {
 	return s, nil
 }
 
-func readEnumValue(sp *ast.ValueSpec, enums map[string]*enum) error {
+func readEnumValue(sp *ast.ValueSpec, all []enum, byName map[string]int) error {
 	id, ok := sp.Type.(*ast.Ident)
 	if !ok || len(sp.Names) != 1 || len(sp.Values) != 1 {
 		return nil
 	}
-	e := enums[id.Name]
-	if e == nil {
+	i, ok := byName[id.Name]
+	if !ok {
 		return nil
 	}
+	e := &all[i]
 	lit, ok := sp.Values[0].(*ast.BasicLit)
 	if !ok {
 		return fmt.Errorf("enum value %s is not a literal", sp.Names[0].Name)
@@ -468,14 +469,5 @@ func lowerFirst(s string) string {
 }
 
 func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	for i := 1; i < len(keys); i++ {
-		for j := i; j > 0 && keys[j] < keys[j-1]; j-- {
-			keys[j], keys[j-1] = keys[j-1], keys[j]
-		}
-	}
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
