@@ -8,11 +8,11 @@ import (
 	"io"
 )
 
-// The messages read and write the JSON of libpg_query's pg_query_parse
-// (pg_query_go's ParseToJSON) with encoding/json: a Node is an object with
-// one key, the name of the message it holds; enums are written by name;
-// fields with zero values are left out. Decoding refuses unknown keys
-// inside every Node.
+// The nodes read and write the JSON of libpg_query's pg_query_parse with
+// encoding/json: a Node is an object with one key, the name of the node it
+// holds; enums are written by name; fields with zero values are left out,
+// except those whose json tag has no omitempty. Decoding refuses unknown
+// keys inside every Node.
 
 // decodeStrict decodes the single JSON value data into v, refusing keys
 // that v has no field for.
