@@ -129,9 +129,12 @@ add `--columns keys`; for one area use `--focus`.
 The SQL parser and its parse tree types are packages of their own, with no
 dependencies outside the standard library:
 
-- `pkg/pgast`: libpg_query's parse tree as plain Go structs, with the same
-  names, fields and getters as pg_query_go's, `Walk` and `Inspect` in the
-  manner of `go/ast`, and `encoding/json` support for libpg_query's JSON.
+- `pkg/pgast`: PostgreSQL parse trees as plain Go structs, `Walk` and
+  `Inspect` in the manner of `go/ast`, and `encoding/json` support for
+  libpg_query's JSON. Node names, fields and enum values follow PostgreSQL's
+  parse nodes, so a tree can be compared with the one libpg_query gives for
+  the same SQL. It holds the nodes `pgparser` builds: 104 node types and 38
+  enums.
 - `pkg/pgparser`: `Parse`, `Split`, `Deparse`, `DeparseSelect`,
   `QuoteIdent`. It parses the statements that describe a schema (CREATE
   TABLE, VIEW, INDEX, TYPE, ALTER TABLE, COMMENT, SET) and SELECT with every
@@ -151,8 +154,18 @@ pgast.Inspect(res, func(n any) bool {
 })
 ```
 
-`go run ./tools/pgastgen` regenerates `pkg/pgast` from the `pg_query.pb.go`
-of a pg_query_go release (`make pgast`).
+The node types are written by hand in `pkg/pgast/schema_*.go`; each field's
+json tag holds its libpg_query key. `tools/pgastgen` (standard library only)
+generates the getters, `Node` wrappers, enum names, `Walk` and the JSON of
+oneofs from them: run `make pgast` after changing the schema, and a test
+fails if the generated files are stale.
+
+pgdiagram itself has no dependencies outside the Go standard library either.
+The part of `golang.org/x/image/vector` it uses is copied into
+`internal/vector` under its BSD licence. The embedded Go fonts (Go Regular,
+Bold and Mono, by Bigelow & Holmes) are in `internal/fonts/gofont` with their
+BSD-style licence, which also covers their copies inside SVG, HTML and PNG
+output.
 
 ## Development
 
