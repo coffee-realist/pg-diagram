@@ -49,7 +49,7 @@ func Example() {
 	if err != nil {
 		panic(err)
 	}
-	pgast.Inspect(res, func(n any) bool {
+	pgast.Inspect(res, func(n pgast.Node) bool {
 		if c, ok := n.(*pgast.Constraint); ok && c.GetRawExpr() != nil {
 			expr, _ := pgparser.Deparse(c.GetRawExpr())
 			fmt.Println(c.GetContype(), expr)

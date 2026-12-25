@@ -5,7 +5,7 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 // funcExpr parses func_expr after the function name: the arguments, then
 // WITHIN GROUP, FILTER and OVER; or, when a string follows the arguments,
 // a typed literal of a type with modifiers such as mytype(3) 'x'.
-func (g *gram) funcExpr(names []string, first token) (*pgast.Node, error) {
+func (g *gram) funcExpr(names []string, first token) (pgast.Node, error) {
 	fc, err := g.funcApplication(names, first)
 	if err != nil {
 		return nil, err
@@ -17,7 +17,7 @@ func (g *gram) funcExpr(names []string, first token) (*pgast.Node, error) {
 			return nil, g.errorAt(s, "type modifier cannot have ORDER BY")
 		}
 		for _, a := range fc.GetArgs() {
-			if a.GetNamedArgExpr() != nil {
+			if as[*pgast.NamedArgExpr](a) != nil {
 				return nil, g.errorAt(s, "type modifier cannot have parameter name")
 			}
 		}
@@ -58,12 +58,12 @@ func (g *gram) funcExpr(names []string, first token) (*pgast.Node, error) {
 	if fc.AggFilter, fc.Over, err = g.filterOver(); err != nil {
 		return nil, err
 	}
-	return funcCallNode(fc), nil
+	return fc, nil
 }
 
 // filterOver parses the filter_clause and over_clause after an aggregate:
 // [FILTER '(' WHERE a_expr ')'] [OVER window].
-func (g *gram) filterOver() (filter *pgast.Node, over *pgast.WindowDef, err error) {
+func (g *gram) filterOver() (filter pgast.Node, over *pgast.WindowDef, err error) {
 	if g.accept("filter") {
 		if err := g.expectSelf("("); err != nil {
 			return nil, nil, err
@@ -97,7 +97,7 @@ func (g *gram) filterOver() (filter *pgast.Node, over *pgast.WindowDef, err erro
 // funcApplication parses func_application after the name: '(' [ALL |
 // DISTINCT] args [ORDER BY ...] ')', '(' '*' ')' or VARIADIC forms.
 func (g *gram) funcApplication(names []string, first token) (*pgast.FuncCall, error) {
-	fc := makeFuncCall(strNodes(names), nil, pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(first))
+	fc := makeFuncCall(strNodes(names), nil, pgast.CoerceExplicitCall, loc(first))
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
@@ -141,7 +141,7 @@ func (g *gram) funcApplication(names []string, first token) (*pgast.FuncCall, er
 
 // funcArgExpr parses func_arg_expr: an a_expr, or name := a_expr and
 // name => a_expr.
-func (g *gram) funcArgExpr() (*pgast.Node, error) {
+func (g *gram) funcArgExpr() (pgast.Node, error) {
 	t, op := g.peek(), g.peekAt(1)
 	if isTypeFuncName(t) && op.kind == tSelf && (op.str == ":=" || op.str == "=>") {
 		g.i += 2
@@ -149,17 +149,17 @@ func (g *gram) funcArgExpr() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &pgast.Node{Node: &pgast.Node_NamedArgExpr{NamedArgExpr: &pgast.NamedArgExpr{
+		return &pgast.NamedArgExpr{
 			Name: t.str, Arg: arg, Argnumber: -1, Location: loc(t),
-		}}}, nil
+		}, nil
 	}
 	return g.aExpr()
 }
 
 // funcArgList parses func_arg_list up to the closing parenthesis, which it
 // consumes.
-func (g *gram) funcArgList() ([]*pgast.Node, error) {
-	var args []*pgast.Node
+func (g *gram) funcArgList() ([]pgast.Node, error) {
+	var args []pgast.Node
 	if g.acceptSelf(")") {
 		return nil, nil
 	}
@@ -176,11 +176,11 @@ func (g *gram) funcArgList() ([]*pgast.Node, error) {
 }
 
 // sortClause parses ORDER BY sortby_list.
-func (g *gram) sortClause() ([]*pgast.Node, error) {
+func (g *gram) sortClause() ([]pgast.Node, error) {
 	if err := g.expect("order", "by"); err != nil {
 		return nil, err
 	}
-	var list []*pgast.Node
+	var list []pgast.Node
 	for {
 		s, err := g.sortBy()
 		if err != nil {
@@ -194,33 +194,33 @@ func (g *gram) sortClause() ([]*pgast.Node, error) {
 }
 
 // sortBy parses sortby: a_expr [ASC | DESC | USING op] [NULLS FIRST | LAST].
-func (g *gram) sortBy() (*pgast.Node, error) {
+func (g *gram) sortBy() (pgast.Node, error) {
 	e, err := g.aExpr()
 	if err != nil {
 		return nil, err
 	}
-	sb := &pgast.SortBy{Node: e, SortbyDir: pgast.SortByDir_SORTBY_DEFAULT,
-		SortbyNulls: pgast.SortByNulls_SORTBY_NULLS_DEFAULT, Location: -1}
+	sb := &pgast.SortBy{Node: e, SortbyDir: pgast.SortByDefault,
+		SortbyNulls: pgast.SortByNullsDefault, Location: -1}
 	switch {
 	case g.accept("asc"):
-		sb.SortbyDir = pgast.SortByDir_SORTBY_ASC
+		sb.SortbyDir = pgast.SortByAsc
 	case g.accept("desc"):
-		sb.SortbyDir = pgast.SortByDir_SORTBY_DESC
+		sb.SortbyDir = pgast.SortByDesc
 	case g.is("using"):
 		g.next()
-		sb.SortbyDir, sb.Location = pgast.SortByDir_SORTBY_USING, loc(g.peek())
+		sb.SortbyDir, sb.Location = pgast.SortByUsing, loc(g.peek())
 		if sb.UseOp, err = g.qualOp(); err != nil {
 			return nil, err
 		}
 	}
 	if g.is("nulls") && (g.isAt(1, "first") || g.isAt(1, "last")) {
 		g.next()
-		sb.SortbyNulls = pgast.SortByNulls_SORTBY_NULLS_FIRST
+		sb.SortbyNulls = pgast.SortByNullsFirst
 		if g.next().str == "last" {
-			sb.SortbyNulls = pgast.SortByNulls_SORTBY_NULLS_LAST
+			sb.SortbyNulls = pgast.SortByNullsLast
 		}
 	}
-	return &pgast.Node{Node: &pgast.Node_SortBy{SortBy: sb}}, nil
+	return sb, nil
 }
 
 // Frame options of window definitions (FRAMEOPTION_* of parsenodes.h).
@@ -365,7 +365,7 @@ func (g *gram) frameClause(wd *pgast.WindowDef) error {
 }
 
 // frameBound parses frame_bound and returns its options as a frame start.
-func (g *gram) frameBound() (int32, *pgast.Node, error) {
+func (g *gram) frameBound() (int32, pgast.Node, error) {
 	switch {
 	case g.acceptSeq("unbounded", "preceding"):
 		return frameStartUnboundedPre, nil, nil

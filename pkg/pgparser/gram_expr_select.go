@@ -4,12 +4,12 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // selectStmt parses SelectStmt: a SELECT, VALUES, TABLE or set operation,
 // with WITH, ORDER BY, LIMIT and the rest, possibly in parentheses.
-func (g *gram) selectStmt() (*pgast.Node, error) {
+func (g *gram) selectStmt() (pgast.Node, error) {
 	sel, err := g.selectBody()
 	if err != nil {
 		return nil, err
 	}
-	return selectNode(sel), nil
+	return sel, nil
 }
 
 // selectWithParens parses select_with_parens.
@@ -95,9 +95,9 @@ func (g *gram) selectPrimary() (*pgast.SelectStmt, error) {
 			return nil, err
 		}
 		sel := newSelectStmt()
-		star := makeColumnRefNode([]*pgast.Node{{Node: &pgast.Node_AStar{AStar: &pgast.A_Star{}}}}, -1)
-		sel.TargetList = []*pgast.Node{{Node: &pgast.Node_ResTarget{ResTarget: &pgast.ResTarget{Val: star, Location: -1}}}}
-		sel.FromClause = []*pgast.Node{{Node: &pgast.Node_RangeVar{RangeVar: rv}}}
+		star := makeColumnRefNode([]pgast.Node{&pgast.A_Star{}}, -1)
+		sel.TargetList = []pgast.Node{&pgast.ResTarget{Val: star, Location: -1}}
+		sel.FromClause = []pgast.Node{rv}
 		return sel, nil
 	}
 	return nil, g.syntaxError()
@@ -111,11 +111,11 @@ func (g *gram) selectSetOps(left *pgast.SelectStmt, minPrec int) (*pgast.SelectS
 		prec := 1
 		switch {
 		case g.is("union"):
-			op = pgast.SetOperation_SETOP_UNION
+			op = pgast.SetOpUnion
 		case g.is("except"):
-			op = pgast.SetOperation_SETOP_EXCEPT
+			op = pgast.SetOpExcept
 		case g.is("intersect"):
-			op, prec = pgast.SetOperation_SETOP_INTERSECT, 2
+			op, prec = pgast.SetOpIntersect, 2
 		default:
 			return left, nil
 		}
@@ -150,7 +150,7 @@ func (g *gram) selectSetOps(left *pgast.SelectStmt, minPrec int) (*pgast.SelectS
 func (g *gram) selectTail(sel *pgast.SelectStmt, with *pgast.WithClause) (*pgast.SelectStmt, error) {
 	start := g.peek()
 	var err error
-	var sort, locking []*pgast.Node
+	var sort, locking []pgast.Node
 	if g.is("order") {
 		if sort, err = g.sortClause(); err != nil {
 			return nil, err
@@ -194,17 +194,17 @@ func (g *gram) selectTail(sel *pgast.SelectStmt, with *pgast.WithClause) (*pgast
 			}
 			sel.LimitCount = lim.count
 		}
-		if lim.option == pgast.LimitOption_LIMIT_OPTION_WITH_TIES {
+		if lim.option == pgast.LimitOptionWithTies {
 			if sel.SortClause == nil {
 				return nil, g.errorAt(start, "WITH TIES cannot be specified without ORDER BY clause")
 			}
 			for _, l := range sel.LockingClause {
-				if l.GetLockingClause().GetWaitPolicy() == pgast.LockWaitPolicy_LockWaitSkip {
+				if as[*pgast.LockingClause](l).GetWaitPolicy() == pgast.LockWaitSkip {
 					return nil, g.errorAt(start, "SKIP LOCKED and WITH TIES options cannot be used together")
 				}
 			}
 		}
-		if sel.LimitOption != pgast.LimitOption_LIMIT_OPTION_DEFAULT {
+		if sel.LimitOption != pgast.LimitOptionDefault {
 			return nil, g.errorAt(start, "multiple limit options not allowed")
 		}
 		sel.LimitOption = lim.option
@@ -220,7 +220,7 @@ func (g *gram) selectTail(sel *pgast.SelectStmt, with *pgast.WithClause) (*pgast
 
 // selectLimit is SelectLimit of gram.y.
 type selectLimit struct {
-	offset, count       *pgast.Node
+	offset, count       pgast.Node
 	hasOffset, hasCount bool
 	option              pgast.LimitOption
 }
@@ -228,8 +228,8 @@ type selectLimit struct {
 // limitClause parses one LIMIT, FETCH or OFFSET clause into lim.
 func (g *gram) limitClause(lim *selectLimit) error {
 	t := g.next()
-	if lim.option == 0 {
-		lim.option = pgast.LimitOption_LIMIT_OPTION_COUNT
+	if lim.option == pgast.LimitOptionDefault { // not set yet: no clause sets the default
+		lim.option = pgast.LimitOptionCount
 	}
 	var err error
 	switch t.str {
@@ -273,7 +273,7 @@ func (g *gram) limitClause(lim *selectLimit) error {
 			if err := g.expect("with", "ties"); err != nil {
 				return err
 			}
-			lim.option = pgast.LimitOption_LIMIT_OPTION_WITH_TIES
+			lim.option = pgast.LimitOptionWithTies
 		}
 	}
 	return nil
@@ -281,7 +281,7 @@ func (g *gram) limitClause(lim *selectLimit) error {
 
 // fetchFirstValue parses select_fetch_first_value: c_expr, or a signed
 // numeric constant.
-func (g *gram) fetchFirstValue() (*pgast.Node, error) {
+func (g *gram) fetchFirstValue() (pgast.Node, error) {
 	if t := g.peek(); t.kind == tSelf && (t.str == "+" || t.str == "-") {
 		g.next()
 		c := g.peek()
@@ -299,28 +299,28 @@ func (g *gram) fetchFirstValue() (*pgast.Node, error) {
 
 // lockingClause parses FOR UPDATE / NO KEY UPDATE / SHARE / KEY SHARE [OF
 // tables] [NOWAIT | SKIP LOCKED], or FOR READ ONLY.
-func (g *gram) lockingClause() ([]*pgast.Node, error) {
+func (g *gram) lockingClause() ([]pgast.Node, error) {
 	g.next()
 	if g.acceptSeq("read", "only") {
 		return nil, nil
 	}
-	lc := &pgast.LockingClause{WaitPolicy: pgast.LockWaitPolicy_LockWaitBlock}
+	lc := &pgast.LockingClause{WaitPolicy: pgast.LockWaitBlock}
 	// The first word of a strength decides it: the rest must follow.
 	switch {
 	case g.accept("update"):
-		lc.Strength = pgast.LockClauseStrength_LCS_FORUPDATE
+		lc.Strength = pgast.LCSForUpdate
 	case g.accept("no"):
 		if err := g.expect("key", "update"); err != nil {
 			return nil, err
 		}
-		lc.Strength = pgast.LockClauseStrength_LCS_FORNOKEYUPDATE
+		lc.Strength = pgast.LCSForNoKeyUpdate
 	case g.accept("share"):
-		lc.Strength = pgast.LockClauseStrength_LCS_FORSHARE
+		lc.Strength = pgast.LCSForShare
 	case g.accept("key"):
 		if err := g.expect("share"); err != nil {
 			return nil, err
 		}
-		lc.Strength = pgast.LockClauseStrength_LCS_FORKEYSHARE
+		lc.Strength = pgast.LCSForKeyShare
 	default:
 		return nil, g.syntaxError()
 	}
@@ -330,7 +330,7 @@ func (g *gram) lockingClause() ([]*pgast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			lc.LockedRels = append(lc.LockedRels, &pgast.Node{Node: &pgast.Node_RangeVar{RangeVar: rv}})
+			lc.LockedRels = append(lc.LockedRels, rv)
 			if !g.acceptSelf(",") {
 				break
 			}
@@ -338,14 +338,14 @@ func (g *gram) lockingClause() ([]*pgast.Node, error) {
 	}
 	switch {
 	case g.accept("nowait"):
-		lc.WaitPolicy = pgast.LockWaitPolicy_LockWaitError
+		lc.WaitPolicy = pgast.LockWaitError
 	case g.accept("skip"):
 		if err := g.expect("locked"); err != nil {
 			return nil, err
 		}
-		lc.WaitPolicy = pgast.LockWaitPolicy_LockWaitSkip
+		lc.WaitPolicy = pgast.LockWaitSkip
 	}
-	return []*pgast.Node{{Node: &pgast.Node_LockingClause{LockingClause: lc}}}, nil
+	return []pgast.Node{lc}, nil
 }
 
 // withClause parses WITH [RECURSIVE] cte {, cte}.
@@ -362,7 +362,7 @@ func (g *gram) withClause() (*pgast.WithClause, error) {
 		if _, err := g.colID(); err != nil {
 			return nil, err
 		}
-		cte := &pgast.CommonTableExpr{Ctename: name.str, Ctematerialized: pgast.CTEMaterialize_CTEMaterializeDefault, Location: loc(name)}
+		cte := &pgast.CommonTableExpr{Ctename: name.str, Ctematerialized: pgast.CTEMaterializeDefault, Location: loc(name)}
 		if g.isSelf("(") {
 			cols, err := g.nameList()
 			if err != nil {
@@ -375,22 +375,22 @@ func (g *gram) withClause() (*pgast.WithClause, error) {
 		}
 		switch {
 		case g.accept("materialized"):
-			cte.Ctematerialized = pgast.CTEMaterialize_CTEMaterializeAlways
+			cte.Ctematerialized = pgast.CTEMaterializeAlways
 		case g.accept("not"):
 			if err := g.expect("materialized"); err != nil {
 				return nil, err
 			}
-			cte.Ctematerialized = pgast.CTEMaterialize_CTEMaterializeNever
+			cte.Ctematerialized = pgast.CTEMaterializeNever
 		}
 		sel, err := g.selectWithParens()
 		if err != nil {
 			return nil, err
 		}
-		cte.Ctequery = selectNode(sel)
+		cte.Ctequery = sel
 		if err := g.cteSearchCycle(cte); err != nil {
 			return nil, err
 		}
-		wc.Ctes = append(wc.Ctes, &pgast.Node{Node: &pgast.Node_CommonTableExpr{CommonTableExpr: cte}})
+		wc.Ctes = append(wc.Ctes, cte)
 		if !g.acceptSelf(",") {
 			return wc, nil
 		}
@@ -462,14 +462,14 @@ func (g *gram) cteSearchCycle(cte *pgast.CommonTableExpr) error {
 }
 
 // bareColumnList parses columnList without parentheses: ColId, ...
-func (g *gram) bareColumnList() ([]*pgast.Node, error) {
-	var cols []*pgast.Node
+func (g *gram) bareColumnList() ([]pgast.Node, error) {
+	var cols []pgast.Node
 	for {
 		c, err := g.colID()
 		if err != nil {
 			return nil, err
 		}
-		cols = append(cols, pgast.MakeStrNode(c))
+		cols = append(cols, makeString(c))
 		if !g.acceptSelf(",") {
 			return cols, nil
 		}
@@ -479,7 +479,7 @@ func (g *gram) bareColumnList() ([]*pgast.Node, error) {
 // aexprConst parses AexprConst: a constant, a typed string literal, TRUE,
 // FALSE or NULL. The c_expr parser reads it; anything else fails at the
 // token after the name that started it, where the string was due.
-func (g *gram) aexprConst() (*pgast.Node, error) {
+func (g *gram) aexprConst() (pgast.Node, error) {
 	t := g.peek()
 	if t.kind == tSelf || t.kind == tKeyword && t.kw == kwReserved && !isWord(t, "true") && !isWord(t, "false") && !isWord(t, "null") {
 		return nil, g.syntaxError()
@@ -488,15 +488,15 @@ func (g *gram) aexprConst() (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	switch n.GetNode().(type) {
-	case *pgast.Node_AConst, *pgast.Node_TypeCast:
+	switch n.(type) {
+	case *pgast.A_Const, *pgast.TypeCast:
 		return n, nil
 	}
 	return nil, g.syntaxError()
 }
 
 // nameList parses '(' name {, name} ')' into String nodes.
-func (g *gram) nameList() ([]*pgast.Node, error) {
+func (g *gram) nameList() ([]pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
@@ -523,7 +523,7 @@ func (g *gram) valuesClause() (*pgast.SelectStmt, error) {
 		if err != nil {
 			return nil, err
 		}
-		sel.ValuesLists = append(sel.ValuesLists, pgast.MakeListNode(list))
+		sel.ValuesLists = append(sel.ValuesLists, &pgast.List{Items: list})
 		if !g.acceptSelf(",") {
 			return sel, nil
 		}
@@ -545,7 +545,8 @@ func (g *gram) simpleSelect() (*pgast.SelectStmt, error) {
 				return nil, err
 			}
 		} else {
-			sel.DistinctClause = []*pgast.Node{emptyNode()}
+			// A plain DISTINCT is a list of one NULL element.
+			sel.DistinctClause = []pgast.Node{nil}
 		}
 	default:
 		g.accept("all")
@@ -560,7 +561,7 @@ func (g *gram) simpleSelect() (*pgast.SelectStmt, error) {
 		if err != nil {
 			return nil, err
 		}
-		sel.IntoClause = &pgast.IntoClause{Rel: rel, OnCommit: pgast.OnCommitAction_ONCOMMIT_NOOP}
+		sel.IntoClause = &pgast.IntoClause{Rel: rel, OnCommit: pgast.OnCommitNoop}
 	}
 	if g.accept("from") {
 		if sel.FromClause, err = g.fromList(); err != nil {
@@ -608,7 +609,7 @@ func (g *gram) simpleSelect() (*pgast.SelectStmt, error) {
 				return nil, err
 			}
 			wd.Name = name.str
-			sel.WindowClause = append(sel.WindowClause, &pgast.Node{Node: &pgast.Node_WindowDef{WindowDef: wd}})
+			sel.WindowClause = append(sel.WindowClause, wd)
 			if !g.acceptSelf(",") {
 				break
 			}
@@ -662,14 +663,14 @@ func (g *gram) endsTargetList() bool {
 }
 
 // targetList parses target_list: target_el {, target_el}.
-func (g *gram) targetList() ([]*pgast.Node, error) {
-	var list []*pgast.Node
+func (g *gram) targetList() ([]pgast.Node, error) {
+	var list []pgast.Node
 	for {
 		t := g.peek()
 		rt := &pgast.ResTarget{Location: loc(t)}
 		if t.kind == tSelf && t.str == "*" {
 			g.next()
-			rt.Val = makeColumnRefNode([]*pgast.Node{{Node: &pgast.Node_AStar{AStar: &pgast.A_Star{}}}}, loc(t))
+			rt.Val = makeColumnRefNode([]pgast.Node{&pgast.A_Star{}}, loc(t))
 		} else {
 			var err error
 			if rt.Val, err = g.aExpr(); err != nil {
@@ -685,7 +686,7 @@ func (g *gram) targetList() ([]*pgast.Node, error) {
 				rt.Name = g.next().str
 			}
 		}
-		list = append(list, &pgast.Node{Node: &pgast.Node_ResTarget{ResTarget: rt}})
+		list = append(list, rt)
 		if !g.acceptSelf(",") {
 			return list, nil
 		}
@@ -694,35 +695,35 @@ func (g *gram) targetList() ([]*pgast.Node, error) {
 
 // groupByList parses group_by_list, with ROLLUP, CUBE, GROUPING SETS and
 // the empty grouping set ().
-func (g *gram) groupByList() ([]*pgast.Node, error) {
+func (g *gram) groupByList() ([]pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
 	defer g.leave()
-	var list []*pgast.Node
+	var list []pgast.Node
 	for {
 		t := g.peek()
 		paren := g.peekAt(1).kind == tSelf && g.peekAt(1).str == "("
-		var item *pgast.Node
+		var item pgast.Node
 		var err error
-		gs := func(kind pgast.GroupingSetKind, content []*pgast.Node) *pgast.Node {
-			return &pgast.Node{Node: &pgast.Node_GroupingSet{GroupingSet: &pgast.GroupingSet{
+		gs := func(kind pgast.GroupingSetKind, content []pgast.Node) pgast.Node {
+			return &pgast.GroupingSet{
 				Kind: kind, Content: content, Location: loc(t),
-			}}}
+			}
 		}
 		switch {
 		case t.kind == tSelf && t.str == "(" && g.peekAt(1).kind == tSelf && g.peekAt(1).str == ")":
 			g.i += 2
-			item = gs(pgast.GroupingSetKind_GROUPING_SET_EMPTY, nil)
+			item = gs(pgast.GroupingSetEmpty, nil)
 		case (g.is("rollup") || g.is("cube")) && paren:
 			g.next()
 			content, err := g.parenExprList()
 			if err != nil {
 				return nil, err
 			}
-			kind := pgast.GroupingSetKind_GROUPING_SET_ROLLUP
+			kind := pgast.GroupingSetRollup
 			if t.str == "cube" {
-				kind = pgast.GroupingSetKind_GROUPING_SET_CUBE
+				kind = pgast.GroupingSetCube
 			}
 			item = gs(kind, content)
 		case g.is("grouping") && g.isAt(1, "sets"):
@@ -737,7 +738,7 @@ func (g *gram) groupByList() ([]*pgast.Node, error) {
 			if err := g.expectSelf(")"); err != nil {
 				return nil, err
 			}
-			item = gs(pgast.GroupingSetKind_GROUPING_SET_SETS, content)
+			item = gs(pgast.GroupingSetSets, content)
 		default:
 			if item, err = g.aExpr(); err != nil {
 				return nil, err

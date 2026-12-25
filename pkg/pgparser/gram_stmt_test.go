@@ -284,25 +284,25 @@ func runStmtCases(t *testing.T, file string, cases []astCase) {
 
 // keptStatement reports whether the parser builds a tree for a statement
 // libpg_query parsed, rather than ignoring it.
-func keptStatement(n *pgast.Node) bool {
-	switch {
-	case n.GetCreateStmt() != nil, n.GetCreateForeignTableStmt() != nil, n.GetIndexStmt() != nil,
-		n.GetViewStmt() != nil, n.GetCreateTableAsStmt() != nil, n.GetCreateEnumStmt() != nil,
-		n.GetVariableSetStmt() != nil, n.GetSelectStmt() != nil:
+func keptStatement(n pgast.Node) bool {
+	switch n := n.(type) {
+	case *pgast.CreateStmt, *pgast.CreateForeignTableStmt, *pgast.IndexStmt,
+		*pgast.ViewStmt, *pgast.CreateTableAsStmt, *pgast.CreateEnumStmt,
+		*pgast.VariableSetStmt, *pgast.SelectStmt:
 		return true
-	case n.GetAlterTableStmt() != nil:
-		switch n.GetAlterTableStmt().GetObjtype() {
-		case pgast.ObjectType_OBJECT_INDEX, pgast.ObjectType_OBJECT_SEQUENCE:
+	case *pgast.AlterTableStmt:
+		switch n.GetObjtype() {
+		case pgast.ObjectIndex, pgast.ObjectSequence:
 			return false
 		}
 		return true
-	case n.GetCommentStmt() != nil:
-		switch n.GetCommentStmt().GetObjtype() {
-		case pgast.ObjectType_OBJECT_FUNCTION, pgast.ObjectType_OBJECT_PROCEDURE,
-			pgast.ObjectType_OBJECT_ROUTINE, pgast.ObjectType_OBJECT_AGGREGATE,
-			pgast.ObjectType_OBJECT_OPERATOR, pgast.ObjectType_OBJECT_OPCLASS,
-			pgast.ObjectType_OBJECT_OPFAMILY, pgast.ObjectType_OBJECT_LARGEOBJECT,
-			pgast.ObjectType_OBJECT_CAST, pgast.ObjectType_OBJECT_TRANSFORM:
+	case *pgast.CommentStmt:
+		switch n.GetObjtype() {
+		case pgast.ObjectFunction, pgast.ObjectProcedure,
+			pgast.ObjectRoutine, pgast.ObjectAggregate,
+			pgast.ObjectOperator, pgast.ObjectOpClass,
+			pgast.ObjectOpFamily, pgast.ObjectLargeObject,
+			pgast.ObjectCast, pgast.ObjectTransform:
 			return false
 		}
 		return true

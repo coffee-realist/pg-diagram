@@ -6,7 +6,7 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // columnDef parses columnDef: ColId Typename [STORAGE s] [COMPRESSION c]
 // [OPTIONS (...)] ColQualList.
-func (g *gram) columnDef() (*pgast.Node, error) {
+func (g *gram) columnDef() (pgast.Node, error) {
 	start := g.peek()
 	name, err := g.colID()
 	if err != nil {
@@ -32,7 +32,7 @@ func (g *gram) columnDef() (*pgast.Node, error) {
 	if err := g.colQualList(cd); err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_ColumnDef{ColumnDef: cd}}, nil
+	return cd, nil
 }
 
 // colIDOrDefault parses ColId | DEFAULT, as STORAGE and COMPRESSION take.
@@ -45,7 +45,7 @@ func (g *gram) colIDOrDefault() (string, error) {
 
 // columnOptions parses columnOptions: ColId [WITH OPTIONS] ColQualList, a
 // column of OF or PARTITION OF without a type.
-func (g *gram) columnOptions() (*pgast.Node, error) {
+func (g *gram) columnOptions() (pgast.Node, error) {
 	start := g.peek()
 	name, err := g.colID()
 	if err != nil {
@@ -60,7 +60,7 @@ func (g *gram) columnOptions() (*pgast.Node, error) {
 	if err := g.colQualList(cd); err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_ColumnDef{ColumnDef: cd}}, nil
+	return cd, nil
 }
 
 // colQualList parses ColQualList into the constraints and the collation of
@@ -88,31 +88,27 @@ func (g *gram) colQualList(cd *pgast.ColumnDef) error {
 	return nil
 }
 
-func constraintNode(c *pgast.Constraint) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_Constraint{Constraint: c}}
-}
-
 // colConstraint parses ColConstraint: [CONSTRAINT name] ColConstraintElem,
 // or a constraint attribute such as DEFERRABLE, which stays in the list
 // as its own node.
-func (g *gram) colConstraint() (*pgast.Node, error) {
+func (g *gram) colConstraint() (pgast.Node, error) {
 	if _, err := g.phrase(colConstraintPhrases...); err != nil {
 		return nil, err
 	}
 	start := g.peek()
 	at := loc(start)
-	attr := func(t pgast.ConstrType) (*pgast.Node, error) {
-		return constraintNode(&pgast.Constraint{Contype: t, Location: at}), nil
+	attr := func(t pgast.ConstrType) (pgast.Node, error) {
+		return &pgast.Constraint{Contype: t, Location: at}, nil
 	}
 	switch {
 	case g.accept("deferrable"):
-		return attr(pgast.ConstrType_CONSTR_ATTR_DEFERRABLE)
+		return attr(pgast.ConstrAttrDeferrable)
 	case g.acceptSeq("not", "deferrable"):
-		return attr(pgast.ConstrType_CONSTR_ATTR_NOT_DEFERRABLE)
+		return attr(pgast.ConstrAttrNotDeferrable)
 	case g.acceptSeq("initially", "deferred"):
-		return attr(pgast.ConstrType_CONSTR_ATTR_DEFERRED)
+		return attr(pgast.ConstrAttrDeferred)
 	case g.acceptSeq("initially", "immediate"):
-		return attr(pgast.ConstrType_CONSTR_ATTR_IMMEDIATE)
+		return attr(pgast.ConstrAttrImmediate)
 	}
 	name := ""
 	if g.accept("constraint") {
@@ -129,7 +125,7 @@ func (g *gram) colConstraint() (*pgast.Node, error) {
 	if name != "" {
 		c.Location = at
 	}
-	return constraintNode(c), nil
+	return c, nil
 }
 
 // colConstraintPhrases start the alternatives of ColConstraint.
@@ -146,33 +142,33 @@ func (g *gram) colConstraintElem() (*pgast.Constraint, error) {
 	var err error
 	switch {
 	case g.acceptSeq("not", "null"):
-		c.Contype = pgast.ConstrType_CONSTR_NOTNULL
+		c.Contype = pgast.ConstrNotNull
 		c.IsNoInherit, err = g.optPhrase("no inherit")
 	case g.accept("null"):
-		c.Contype = pgast.ConstrType_CONSTR_NULL
+		c.Contype = pgast.ConstrNull
 	case g.accept("unique"):
-		c.Contype = pgast.ConstrType_CONSTR_UNIQUE
+		c.Contype = pgast.ConstrUnique
 		if c.NullsNotDistinct, err = g.optNullsNotDistinct(); err != nil {
 			return nil, err
 		}
 		err = g.indexParameters(c)
 	case g.acceptSeq("primary", "key"):
-		c.Contype = pgast.ConstrType_CONSTR_PRIMARY
+		c.Contype = pgast.ConstrPrimary
 		err = g.indexParameters(c)
 	case g.accept("check"):
-		c.Contype = pgast.ConstrType_CONSTR_CHECK
+		c.Contype = pgast.ConstrCheck
 		if c.RawExpr, err = g.parenExpr(); err != nil {
 			return nil, err
 		}
 		c.IsNoInherit, err = g.optPhrase("no inherit")
 		c.InitiallyValid = true
 	case g.accept("default"):
-		c.Contype = pgast.ConstrType_CONSTR_DEFAULT
+		c.Contype = pgast.ConstrDefault
 		c.RawExpr, err = g.bExpr()
 	case g.accept("generated"):
 		err = g.generatedColumn(c)
 	case g.accept("references"):
-		c.Contype = pgast.ConstrType_CONSTR_FOREIGN
+		c.Contype = pgast.ConstrForeign
 		err = g.references(c)
 		c.InitiallyValid = true
 	default:
@@ -185,7 +181,7 @@ func (g *gram) colConstraintElem() (*pgast.Constraint, error) {
 }
 
 // parenExpr parses '(' a_expr ')'.
-func (g *gram) parenExpr() (*pgast.Node, error) {
+func (g *gram) parenExpr() (pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
@@ -232,11 +228,11 @@ func (g *gram) generatedColumn(c *pgast.Constraint) error {
 		return err
 	}
 	if g.accept("identity") {
-		c.Contype = pgast.ConstrType_CONSTR_IDENTITY
+		c.Contype = pgast.ConstrIdentity
 		c.Options, err = g.seqOptList()
 		return err
 	}
-	c.Contype = pgast.ConstrType_CONSTR_GENERATED
+	c.Contype = pgast.ConstrGenerated
 	if c.RawExpr, err = g.parenExpr(); err != nil {
 		return err
 	}
@@ -312,7 +308,7 @@ func (g *gram) references(c *pgast.Constraint) error {
 // keyAction parses key_action: NO ACTION, RESTRICT, CASCADE, SET NULL
 // [(columns)] or SET DEFAULT [(columns)], as the one-letter code of the
 // parse tree.
-func (g *gram) keyAction() (string, []*pgast.Node, error) {
+func (g *gram) keyAction() (string, []pgast.Node, error) {
 	if _, err := g.phrase(words("no action", "restrict", "cascade", "set null", "set default")...); err != nil {
 		return "", nil, err
 	}

@@ -56,7 +56,7 @@ func readOracle(t *testing.T, name string) []oracleRecord {
 
 // parseSelect parses src, which must be one SELECT statement, with the
 // expression grammar alone (statement() belongs to gram_stmt.go).
-func parseSelect(src string) (*pgast.Node, error) {
+func parseSelect(src string) (pgast.Node, error) {
 	toks, serr := tokenize(src)
 	if serr != nil {
 		return nil, serr
@@ -74,7 +74,7 @@ func parseSelect(src string) (*pgast.Node, error) {
 }
 
 // oracleStmt decodes the first statement of a recorded parse tree.
-func oracleStmt(t *testing.T, tree json.RawMessage) *pgast.Node {
+func oracleStmt(t *testing.T, tree json.RawMessage) pgast.Node {
 	t.Helper()
 	res := decodeTree(t, tree)
 	if len(res.GetStmts()) != 1 {
@@ -84,7 +84,7 @@ func oracleStmt(t *testing.T, tree json.RawMessage) *pgast.Node {
 }
 
 // checkTree compares the parse of src with the recorded tree or error.
-func checkTree(t *testing.T, src string, r oracleRecord) *pgast.Node {
+func checkTree(t *testing.T, src string, r oracleRecord) pgast.Node {
 	t.Helper()
 	got, err := parseSelect(src)
 	if r.Error != "" {
@@ -115,7 +115,7 @@ func TestExprOracle(t *testing.T) {
 		if want == nil || r.Deparse == nil {
 			continue
 		}
-		rt := want.GetSelectStmt().GetTargetList()[0].GetResTarget()
+		rt := as[*pgast.ResTarget](as[*pgast.SelectStmt](want).GetTargetList()[0])
 		if rt.GetName() != "" {
 			continue // a column label, not part of the expression
 		}
@@ -138,7 +138,7 @@ func TestSelectOracle(t *testing.T) {
 		if want == nil || r.Deparse == nil {
 			continue
 		}
-		got, err := deparseSelect(want.GetSelectStmt())
+		got, err := deparseSelect(as[*pgast.SelectStmt](want))
 		if err != nil {
 			t.Errorf("deparse %s: %v", r.SQL, err)
 			continue
@@ -202,8 +202,8 @@ func TestExprLinear(t *testing.T) {
 			if n, err := parseSelect(tt.src); err == nil {
 				// Trees deeper than maxDeparseDepth fail to deparse, which
 				// is the bound working.
-				for _, rt := range n.GetSelectStmt().GetTargetList() {
-					_, _ = deparseNode(rt.GetResTarget().GetVal())
+				for _, rt := range as[*pgast.SelectStmt](n).GetTargetList() {
+					_, _ = deparseNode(as[*pgast.ResTarget](rt).GetVal())
 				}
 			}
 			if d := time.Since(start); d > 10*time.Second {
@@ -232,12 +232,12 @@ func FuzzExpr(f *testing.F) {
 		if err != nil {
 			return
 		}
-		sel := n.GetSelectStmt()
+		sel := as[*pgast.SelectStmt](n)
 		if _, err := deparseSelect(sel); err != nil {
 			return
 		}
 		for _, rt := range sel.GetTargetList() {
-			out, err := deparseNode(rt.GetResTarget().GetVal())
+			out, err := deparseNode(as[*pgast.ResTarget](rt).GetVal())
 			if err != nil || strings.Contains(out, "?") {
 				continue // $0 prints as ?, as libpg_query prints it
 			}

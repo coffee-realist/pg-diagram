@@ -16,7 +16,7 @@ const (
 
 // tableConstraint parses TableConstraint: [CONSTRAINT name]
 // ConstraintElem.
-func (g *gram) tableConstraint() (*pgast.Node, error) {
+func (g *gram) tableConstraint() (pgast.Node, error) {
 	start := g.peek()
 	name := ""
 	if g.accept("constraint") {
@@ -33,7 +33,7 @@ func (g *gram) tableConstraint() (*pgast.Node, error) {
 	if name != "" {
 		c.Location = loc(start)
 	}
-	return constraintNode(c), nil
+	return c, nil
 }
 
 // constraintElem parses ConstraintElem: CHECK, UNIQUE, PRIMARY KEY,
@@ -47,23 +47,23 @@ func (g *gram) constraintElem() (*pgast.Constraint, error) {
 	var err error
 	switch {
 	case g.accept("check"):
-		c.Contype = pgast.ConstrType_CONSTR_CHECK
+		c.Contype = pgast.ConstrCheck
 		if c.RawExpr, err = g.parenExpr(); err != nil {
 			return nil, err
 		}
 		err = g.constraintAttributes(c, "CHECK", &c.SkipValidation, &c.IsNoInherit)
 		c.InitiallyValid = !c.SkipValidation
 	case g.accept("unique"):
-		c.Contype = pgast.ConstrType_CONSTR_UNIQUE
+		c.Contype = pgast.ConstrUnique
 		err = g.keyConstraint(c, "UNIQUE")
 	case g.acceptSeq("primary", "key"):
-		c.Contype = pgast.ConstrType_CONSTR_PRIMARY
+		c.Contype = pgast.ConstrPrimary
 		err = g.keyConstraint(c, "PRIMARY KEY")
 	case g.accept("exclude"):
-		c.Contype = pgast.ConstrType_CONSTR_EXCLUSION
+		c.Contype = pgast.ConstrExclusion
 		err = g.exclusionConstraint(c)
 	case g.acceptSeq("foreign", "key"):
-		c.Contype = pgast.ConstrType_CONSTR_FOREIGN
+		c.Contype = pgast.ConstrForeign
 		if c.FkAttrs, err = g.columnList(); err != nil {
 			return nil, err
 		}
@@ -98,7 +98,7 @@ func (g *gram) keyConstraint(c *pgast.Constraint, what string) error {
 		}
 		return g.constraintAttributes(c, what, nil, nil)
 	}
-	if c.Contype == pgast.ConstrType_CONSTR_UNIQUE {
+	if c.Contype == pgast.ConstrUnique {
 		if c.NullsNotDistinct, err = g.optNullsNotDistinct(); err != nil {
 			return err
 		}
@@ -147,7 +147,7 @@ func (g *gram) exclusionConstraint(c *pgast.Constraint) error {
 		if err := g.expect("with"); err != nil {
 			return err
 		}
-		var op []*pgast.Node
+		var op []pgast.Node
 		// OPERATOR is also a name: operator.= is an operator in schema
 		// "operator".
 		if g.is("operator") && !g.isSelfNext(".") {
@@ -164,7 +164,7 @@ func (g *gram) exclusionConstraint(c *pgast.Constraint) error {
 		} else if op, err = g.anyOperator(); err != nil {
 			return err
 		}
-		c.Exclusions = append(c.Exclusions, listNode([]*pgast.Node{el, listNode(op)}))
+		c.Exclusions = append(c.Exclusions, listNode([]pgast.Node{el, listNode(op)}))
 		if !g.acceptSelf(",") {
 			break
 		}
@@ -231,7 +231,7 @@ func (g *gram) constraintAttributes(c *pgast.Constraint, what string, notValid, 
 			return g.errorAt(t, "conflicting constraint properties")
 		}
 	}
-	deferrable := c.Contype != pgast.ConstrType_CONSTR_CHECK
+	deferrable := c.Contype != pgast.ConstrCheck
 	if bits&(casDeferrable|casInitiallyDeferred) != 0 {
 		if !deferrable {
 			return g.errorAt(start, what+" constraints cannot be marked DEFERRABLE")
@@ -258,9 +258,9 @@ func (g *gram) constraintAttributes(c *pgast.Constraint, what string, notValid, 
 
 // partitionStrategies maps the strategy names of PARTITION BY.
 var partitionStrategies = map[string]pgast.PartitionStrategy{
-	"list":  pgast.PartitionStrategy_PARTITION_STRATEGY_LIST,
-	"range": pgast.PartitionStrategy_PARTITION_STRATEGY_RANGE,
-	"hash":  pgast.PartitionStrategy_PARTITION_STRATEGY_HASH,
+	"list":  pgast.PartitionStrategyList,
+	"range": pgast.PartitionStrategyRange,
+	"hash":  pgast.PartitionStrategyHash,
 }
 
 // partitionSpec parses PARTITION BY strategy ( part_elem, ... ).
@@ -302,7 +302,7 @@ func (g *gram) partitionSpec() (*pgast.PartitionSpec, error) {
 
 // partElem parses part_elem: a column, a function call or a parenthesized
 // expression, with an optional collation and operator class.
-func (g *gram) partElem() (*pgast.Node, error) {
+func (g *gram) partElem() (pgast.Node, error) {
 	start := g.peek()
 	pe := &pgast.PartitionElem{Location: loc(start)}
 	expr, name, err := g.elemKey()
@@ -322,12 +322,12 @@ func (g *gram) partElem() (*pgast.Node, error) {
 		}
 		pe.Opclass = strNodes(names)
 	}
-	return &pgast.Node{Node: &pgast.Node_PartitionElem{PartitionElem: pe}}, nil
+	return pe, nil
 }
 
 // elemKey parses the key of an index or partition element: a column name,
 // a parenthesized expression or a function call.
-func (g *gram) elemKey() (*pgast.Node, string, error) {
+func (g *gram) elemKey() (pgast.Node, string, error) {
 	if g.isSelf("(") {
 		e, err := g.parenExpr()
 		return e, "", err
@@ -342,11 +342,11 @@ func (g *gram) elemKey() (*pgast.Node, string, error) {
 // unwrapCollate undoes what the expression parser makes of a function call
 // followed by COLLATE: in an element the collation belongs to the element.
 // It returns the collation names, or nil.
-func unwrapCollate(expr **pgast.Node, start token) []*pgast.Node {
+func unwrapCollate(expr *pgast.Node, start token) []pgast.Node {
 	if *expr == nil || (start.kind == tSelf && start.str == "(") {
 		return nil
 	}
-	cc := (*expr).GetCollateClause()
+	cc := as[*pgast.CollateClause](*expr)
 	if cc == nil {
 		return nil
 	}
@@ -355,7 +355,7 @@ func unwrapCollate(expr **pgast.Node, start token) []*pgast.Node {
 }
 
 // optCollate parses opt_collate: [COLLATE any_name].
-func (g *gram) optCollate() ([]*pgast.Node, error) {
+func (g *gram) optCollate() ([]pgast.Node, error) {
 	if !g.accept("collate") {
 		return nil, nil
 	}
@@ -459,11 +459,11 @@ func (g *gram) hashBound(pb *pgast.PartitionBoundSpec) error {
 }
 
 // parenExprList parses '(' a_expr, ... ')'.
-func (g *gram) parenExprList() ([]*pgast.Node, error) {
+func (g *gram) parenExprList() ([]pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var out []*pgast.Node
+	var out []pgast.Node
 	for {
 		e, err := g.aExpr()
 		if err != nil {

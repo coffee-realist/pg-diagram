@@ -6,12 +6,12 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 // libpg_query, spaces and all.
 
 // xmlAttributeList is deparseXmlAttributeList.
-func (d *deparser) xmlAttributeList(list []*pgast.Node) {
+func (d *deparser) xmlAttributeList(list []pgast.Node) {
 	for i, n := range list {
 		if i > 0 {
 			d.write(", ")
 		}
-		rt := n.GetResTarget()
+		rt := as[*pgast.ResTarget](n)
 		d.expr(rt.GetVal(), ctxAExpr)
 		if rt.GetName() != "" {
 			d.write(" AS ")
@@ -22,7 +22,7 @@ func (d *deparser) xmlAttributeList(list []*pgast.Node) {
 
 // xmlOption writes the DOCUMENT or CONTENT of XMLPARSE and XMLSERIALIZE.
 func (d *deparser) xmlOption(o pgast.XmlOptionType) {
-	if o == pgast.XmlOptionType_XMLOPTION_CONTENT {
+	if o == pgast.XMLOptionContent {
 		d.write("content ")
 	} else {
 		d.write("document ")
@@ -33,7 +33,7 @@ func (d *deparser) xmlOption(o pgast.XmlOptionType) {
 func (d *deparser) xmlFuncExpr(x *pgast.XmlExpr) {
 	args := x.GetArgs()
 	switch x.GetOp() {
-	case pgast.XmlExprOp_IS_XMLELEMENT:
+	case pgast.IsXMLElement:
 		d.write("xmlelement(name ")
 		d.write(quoteIdent(x.GetName()))
 		if len(x.GetNamedArgs()) > 0 {
@@ -46,11 +46,11 @@ func (d *deparser) xmlFuncExpr(x *pgast.XmlExpr) {
 			d.exprList(args)
 		}
 		d.write(")")
-	case pgast.XmlExprOp_IS_XMLFOREST:
+	case pgast.IsXMLForest:
 		d.write("xmlforest(")
 		d.xmlAttributeList(x.GetNamedArgs())
 		d.writeByte(')')
-	case pgast.XmlExprOp_IS_XMLPARSE:
+	case pgast.IsXMLParse:
 		if len(args) != 2 {
 			d.fail()
 			return
@@ -59,7 +59,7 @@ func (d *deparser) xmlFuncExpr(x *pgast.XmlExpr) {
 		d.xmlOption(x.GetXmloption())
 		d.expr(args[0], ctxAExpr)
 		d.writeByte(')')
-	case pgast.XmlExprOp_IS_XMLPI:
+	case pgast.IsXMLPI:
 		d.write("xmlpi(name ")
 		d.write(quoteIdent(x.GetName()))
 		if len(args) > 0 {
@@ -67,20 +67,20 @@ func (d *deparser) xmlFuncExpr(x *pgast.XmlExpr) {
 			d.expr(args[0], ctxAExpr)
 		}
 		d.writeByte(')')
-	case pgast.XmlExprOp_IS_XMLROOT:
-		if len(args) != 3 || args[1].GetAConst() == nil || args[2].GetAConst() == nil {
+	case pgast.IsXMLRoot:
+		if len(args) != 3 || as[*pgast.A_Const](args[1]) == nil || as[*pgast.A_Const](args[2]) == nil {
 			d.fail()
 			return
 		}
 		d.write("xmlroot(")
 		d.expr(args[0], ctxAExpr)
 		d.write(", version ")
-		if args[1].GetAConst().GetIsnull() {
+		if as[*pgast.A_Const](args[1]).GetIsnull() {
 			d.write("no value")
 		} else {
 			d.expr(args[1], ctxAExpr)
 		}
-		switch args[2].GetAConst().GetIval().GetIval() {
+		switch as[*pgast.A_Const](args[2]).GetIval().GetIval() {
 		case xmlStandaloneYes:
 			d.write(", standalone yes")
 		case xmlStandaloneNo:
@@ -119,7 +119,7 @@ func (d *deparser) rangeTableFunc(r *pgast.RangeTableFunc) {
 			if i > 0 {
 				d.write(", ")
 			}
-			rt := n.GetResTarget()
+			rt := as[*pgast.ResTarget](n)
 			if rt.GetName() == "" {
 				d.write("DEFAULT ")
 			}
@@ -140,7 +140,7 @@ func (d *deparser) rangeTableFunc(r *pgast.RangeTableFunc) {
 		if i > 0 {
 			d.write(", ")
 		}
-		c := n.GetRangeTableFuncCol()
+		c := as[*pgast.RangeTableFuncCol](n)
 		d.write(quoteIdent(c.GetColname()))
 		d.writeByte(' ')
 		if c.GetForOrdinality() {
@@ -175,16 +175,16 @@ func (d *deparser) rangeTableFunc(r *pgast.RangeTableFunc) {
 // jsonFormat is deparseJsonFormat: FORMAT JSON with its encoding and a
 // trailing space, or nothing.
 func (d *deparser) jsonFormat(f *pgast.JsonFormat) {
-	if f == nil || f.GetFormatType() == pgast.JsonFormatType_JS_FORMAT_DEFAULT {
+	if f == nil || f.GetFormatType() == pgast.JSFormatDefault {
 		return
 	}
 	d.write("FORMAT JSON ")
 	switch f.GetEncoding() {
-	case pgast.JsonEncoding_JS_ENC_UTF8:
+	case pgast.JSEncUTF8:
 		d.write("ENCODING utf8 ")
-	case pgast.JsonEncoding_JS_ENC_UTF16:
+	case pgast.JSEncUTF16:
 		d.write("ENCODING utf16 ")
-	case pgast.JsonEncoding_JS_ENC_UTF32:
+	case pgast.JSEncUTF32:
 		d.write("ENCODING utf32 ")
 	}
 }
@@ -246,10 +246,10 @@ func (d *deparser) jsonAggTail(c *pgast.JsonAggConstructor) {
 
 // jsonFuncNode deparses the SQL/JSON constructors and aggregates of
 // func_expr.
-func (d *deparser) jsonFuncNode(n *pgast.Node) {
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_JsonObjectAgg:
-		a := v.JsonObjectAgg
+func (d *deparser) jsonFuncNode(n pgast.Node) {
+	switch v := n.(type) {
+	case *pgast.JsonObjectAgg:
+		a := v
 		if a.GetConstructor() == nil || a.GetArg() == nil {
 			d.fail()
 			return
@@ -263,8 +263,8 @@ func (d *deparser) jsonFuncNode(n *pgast.Node) {
 			d.write("WITH UNIQUE ")
 		}
 		d.jsonAggTail(a.GetConstructor())
-	case *pgast.Node_JsonArrayAgg:
-		a := v.JsonArrayAgg
+	case *pgast.JsonArrayAgg:
+		a := v
 		if a.GetConstructor() == nil {
 			d.fail()
 			return
@@ -276,14 +276,14 @@ func (d *deparser) jsonFuncNode(n *pgast.Node) {
 			d.write("NULL ON NULL ")
 		}
 		d.jsonAggTail(a.GetConstructor())
-	case *pgast.Node_JsonObjectConstructor:
-		c := v.JsonObjectConstructor
+	case *pgast.JsonObjectConstructor:
+		c := v
 		d.write("JSON_OBJECT(")
 		for i, e := range c.GetExprs() {
 			if i > 0 {
 				d.write(", ")
 			}
-			d.jsonKeyValue(e.GetJsonKeyValue())
+			d.jsonKeyValue(as[*pgast.JsonKeyValue](e))
 			d.removeTrailingSpace()
 		}
 		d.writeByte(' ')
@@ -296,14 +296,14 @@ func (d *deparser) jsonFuncNode(n *pgast.Node) {
 		d.jsonOutput(c.GetOutput())
 		d.removeTrailingSpace()
 		d.writeByte(')')
-	case *pgast.Node_JsonArrayConstructor:
-		c := v.JsonArrayConstructor
+	case *pgast.JsonArrayConstructor:
+		c := v
 		d.write("JSON_ARRAY(")
 		for i, e := range c.GetExprs() {
 			if i > 0 {
 				d.write(", ")
 			}
-			d.jsonValueExpr(e.GetJsonValueExpr())
+			d.jsonValueExpr(as[*pgast.JsonValueExpr](e))
 			d.removeTrailingSpace()
 		}
 		d.writeByte(' ')
@@ -313,10 +313,10 @@ func (d *deparser) jsonFuncNode(n *pgast.Node) {
 		d.jsonOutput(c.GetOutput())
 		d.removeTrailingSpace()
 		d.writeByte(')')
-	case *pgast.Node_JsonArrayQueryConstructor:
-		q := v.JsonArrayQueryConstructor
+	case *pgast.JsonArrayQueryConstructor:
+		q := v
 		d.write("JSON_ARRAY(")
-		d.selectStmt(q.GetQuery().GetSelectStmt(), ctxNone)
+		d.selectStmt(as[*pgast.SelectStmt](q.GetQuery()), ctxNone)
 		d.jsonFormat(q.GetFormat())
 		d.jsonOutput(q.GetOutput())
 		d.removeTrailingSpace()
@@ -328,26 +328,26 @@ func (d *deparser) jsonFuncNode(n *pgast.Node) {
 
 // jsonExprNode deparses the SQL/JSON nodes that are a_expr of their own in
 // deparseExpr: JSON(), JSON_SCALAR, JSON_SERIALIZE and the query functions.
-func (d *deparser) jsonExprNode(n *pgast.Node) {
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_JsonParseExpr:
+func (d *deparser) jsonExprNode(n pgast.Node) {
+	switch v := n.(type) {
+	case *pgast.JsonParseExpr:
 		d.write("JSON(")
-		d.jsonValueExpr(v.JsonParseExpr.GetExpr())
-		if v.JsonParseExpr.GetUniqueKeys() {
+		d.jsonValueExpr(v.GetExpr())
+		if v.GetUniqueKeys() {
 			d.write(" WITH UNIQUE KEYS")
 		}
 		d.write(")")
-	case *pgast.Node_JsonScalarExpr:
+	case *pgast.JsonScalarExpr:
 		d.write("JSON_SCALAR(")
-		d.expr(v.JsonScalarExpr.GetExpr(), ctxAExpr)
+		d.expr(v.GetExpr(), ctxAExpr)
 		d.write(")")
-	case *pgast.Node_JsonSerializeExpr:
+	case *pgast.JsonSerializeExpr:
 		d.write("JSON_SERIALIZE(")
-		d.jsonValueExpr(v.JsonSerializeExpr.GetExpr())
-		d.jsonOutput(v.JsonSerializeExpr.GetOutput())
+		d.jsonValueExpr(v.GetExpr())
+		d.jsonOutput(v.GetOutput())
 		d.write(")")
-	case *pgast.Node_JsonFuncExpr:
-		d.jsonFuncExpr(v.JsonFuncExpr)
+	case *pgast.JsonFuncExpr:
+		d.jsonFuncExpr(v)
 	default:
 		d.fail()
 	}
@@ -355,7 +355,7 @@ func (d *deparser) jsonExprNode(n *pgast.Node) {
 
 // jsonPassing writes the PASSING list of JSON_TABLE and the query
 // functions.
-func (d *deparser) jsonPassing(list []*pgast.Node) {
+func (d *deparser) jsonPassing(list []pgast.Node) {
 	if len(list) == 0 {
 		return
 	}
@@ -364,7 +364,7 @@ func (d *deparser) jsonPassing(list []*pgast.Node) {
 		if i > 0 {
 			d.write(", ")
 		}
-		a := n.GetJsonArgument()
+		a := as[*pgast.JsonArgument](n)
 		d.jsonValueExpr(a.GetVal())
 		d.write(" AS ")
 		d.write(quoteIdent(a.GetName()))
@@ -376,9 +376,9 @@ func (d *deparser) jsonPassing(list []*pgast.Node) {
 // deparseJsonOnErrorClauseOpt do.
 func (d *deparser) jsonQuotesBehavior(q pgast.JsonQuotes, onEmpty, onError *pgast.JsonBehavior) {
 	switch q {
-	case pgast.JsonQuotes_JS_QUOTES_KEEP:
+	case pgast.JSQuotesKeep:
 		d.write(" KEEP QUOTES")
-	case pgast.JsonQuotes_JS_QUOTES_OMIT:
+	case pgast.JSQuotesOmit:
 		d.write(" OMIT QUOTES")
 	}
 	if onEmpty != nil {
@@ -396,13 +396,13 @@ func (d *deparser) jsonQuotesBehavior(q pgast.JsonQuotes, onEmpty, onError *pgas
 // jsonFuncExpr is deparseJsonFuncExpr.
 func (d *deparser) jsonFuncExpr(f *pgast.JsonFuncExpr) {
 	switch f.GetOp() {
-	case pgast.JsonExprOp_JSON_EXISTS_OP:
+	case pgast.JSONExistsOp:
 		d.write("JSON_EXISTS(")
-	case pgast.JsonExprOp_JSON_QUERY_OP:
+	case pgast.JSONQueryOp:
 		d.write("JSON_QUERY(")
-	case pgast.JsonExprOp_JSON_VALUE_OP:
+	case pgast.JSONValueOp:
 		d.write("JSON_VALUE(")
-	case pgast.JsonExprOp_JSON_TABLE_OP:
+	case pgast.JSONTableOp:
 		d.write("JSON_TABLE(")
 	}
 	d.jsonValueExpr(f.GetContextItem())
@@ -414,11 +414,11 @@ func (d *deparser) jsonFuncExpr(f *pgast.JsonFuncExpr) {
 		d.jsonOutput(f.GetOutput())
 	}
 	switch f.GetWrapper() {
-	case pgast.JsonWrapper_JSW_NONE:
+	case pgast.JSWNone:
 		d.write(" WITHOUT WRAPPER")
-	case pgast.JsonWrapper_JSW_CONDITIONAL:
+	case pgast.JSWConditional:
 		d.write(" WITH CONDITIONAL WRAPPER")
-	case pgast.JsonWrapper_JSW_UNCONDITIONAL:
+	case pgast.JSWUnconditional:
 		d.write(" WITH UNCONDITIONAL WRAPPER")
 	}
 	d.jsonQuotesBehavior(f.GetQuotes(), f.GetOnEmpty(), f.GetOnError())
@@ -428,31 +428,31 @@ func (d *deparser) jsonFuncExpr(f *pgast.JsonFuncExpr) {
 // jsonBehavior is deparseJsonBehavior.
 func (d *deparser) jsonBehavior(b *pgast.JsonBehavior) {
 	switch b.GetBtype() {
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_NULL:
+	case pgast.JSONBehaviorNull:
 		d.write("NULL")
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_ERROR:
+	case pgast.JSONBehaviorError:
 		d.write("ERROR")
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_EMPTY:
+	case pgast.JSONBehaviorEmpty:
 		d.write("EMPTY")
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_TRUE:
+	case pgast.JSONBehaviorTrue:
 		d.write("TRUE")
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_FALSE:
+	case pgast.JSONBehaviorFalse:
 		d.write("FALSE")
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_EMPTY_ARRAY:
+	case pgast.JSONBehaviorEmptyArray:
 		d.write("EMPTY ARRAY")
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_EMPTY_OBJECT:
+	case pgast.JSONBehaviorEmptyObject:
 		d.write("EMPTY OBJECT")
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_DEFAULT:
+	case pgast.JSONBehaviorDefault:
 		d.write("DEFAULT ")
 		d.expr(b.GetExpr(), ctxAExpr)
-	case pgast.JsonBehaviorType_JSON_BEHAVIOR_UNKNOWN:
+	case pgast.JSONBehaviorUnknown:
 		d.write("UNKNOWN")
 	}
 }
 
 // jsonTablePathSpec is deparseJsonTablePathSpec.
 func (d *deparser) jsonTablePathSpec(p *pgast.JsonTablePathSpec) {
-	d.stringLiteral(p.GetString_().GetAConst().GetSval().GetSval())
+	d.stringLiteral(as[*pgast.A_Const](p.GetString()).GetSval().GetSval())
 	if p.GetName() != "" {
 		d.write(" AS ")
 		d.write(quoteIdent(p.GetName()))
@@ -460,7 +460,7 @@ func (d *deparser) jsonTablePathSpec(p *pgast.JsonTablePathSpec) {
 }
 
 // jsonTableColumns is deparseJsonTableColumns.
-func (d *deparser) jsonTableColumns(cols []*pgast.Node) {
+func (d *deparser) jsonTableColumns(cols []pgast.Node) {
 	if !d.enter() {
 		d.leave()
 		return
@@ -471,14 +471,18 @@ func (d *deparser) jsonTableColumns(cols []*pgast.Node) {
 		if i > 0 {
 			d.write(", ")
 		}
-		d.jsonTableColumn(n.GetJsonTableColumn())
+		d.jsonTableColumn(as[*pgast.JsonTableColumn](n))
 	}
 	d.writeByte(')')
 }
 
 // jsonTableColumn is deparseJsonTableColumn.
 func (d *deparser) jsonTableColumn(c *pgast.JsonTableColumn) {
-	if c.GetColtype() == pgast.JsonTableColumnType_JTC_NESTED {
+	if c == nil {
+		d.fail()
+		return
+	}
+	if c.GetColtype() == pgast.JTCNested {
 		d.write("NESTED PATH ")
 		d.jsonTablePathSpec(c.GetPathspec())
 		d.jsonTableColumns(c.GetColumns())
@@ -487,11 +491,11 @@ func (d *deparser) jsonTableColumn(c *pgast.JsonTableColumn) {
 	d.write(quoteIdent(c.GetName()))
 	d.writeByte(' ')
 	switch c.GetColtype() {
-	case pgast.JsonTableColumnType_JTC_FOR_ORDINALITY:
+	case pgast.JTCForOrdinality:
 		d.write(" FOR ORDINALITY")
-	case pgast.JsonTableColumnType_JTC_EXISTS, pgast.JsonTableColumnType_JTC_FORMATTED, pgast.JsonTableColumnType_JTC_REGULAR:
+	case pgast.JTCExists, pgast.JTCFormatted, pgast.JTCRegular:
 		d.typeName(c.GetTypeName())
-		if c.GetColtype() == pgast.JsonTableColumnType_JTC_EXISTS {
+		if c.GetColtype() == pgast.JTCExists {
 			d.write(" EXISTS ")
 		} else {
 			d.writeByte(' ')
@@ -503,13 +507,13 @@ func (d *deparser) jsonTableColumn(c *pgast.JsonTableColumn) {
 		}
 	}
 	switch c.GetWrapper() {
-	case pgast.JsonWrapper_JSW_NONE:
-		if c.GetColtype() == pgast.JsonTableColumnType_JTC_REGULAR || c.GetColtype() == pgast.JsonTableColumnType_JTC_FORMATTED {
+	case pgast.JSWNone:
+		if c.GetColtype() == pgast.JTCRegular || c.GetColtype() == pgast.JTCFormatted {
 			d.write(" WITHOUT WRAPPER")
 		}
-	case pgast.JsonWrapper_JSW_CONDITIONAL:
+	case pgast.JSWConditional:
 		d.write(" WITH CONDITIONAL WRAPPER")
-	case pgast.JsonWrapper_JSW_UNCONDITIONAL:
+	case pgast.JSWUnconditional:
 		d.write(" WITH UNCONDITIONAL WRAPPER")
 	}
 	d.jsonQuotesBehavior(c.GetQuotes(), c.GetOnEmpty(), c.GetOnError())
@@ -567,22 +571,22 @@ func (d *deparser) cteSearchCycle(cte *pgast.CommonTableExpr) {
 }
 
 // columnList is deparseColumnList.
-func (d *deparser) columnList(cols []*pgast.Node) {
+func (d *deparser) columnList(cols []pgast.Node) {
 	for i, n := range cols {
 		if i > 0 {
 			d.write(", ")
 		}
-		d.write(quoteIdent(n.GetString_().GetSval()))
+		d.write(quoteIdent(as[*pgast.String](n).GetSval()))
 	}
 }
 
 // aexprConst is deparseAexprConst.
-func (d *deparser) aexprConst(n *pgast.Node) {
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_AConst:
-		d.aConst(v.AConst)
-	case *pgast.Node_TypeCast:
-		d.typeCast(v.TypeCast, ctxNone)
+func (d *deparser) aexprConst(n pgast.Node) {
+	switch v := n.(type) {
+	case *pgast.A_Const:
+		d.aConst(v)
+	case *pgast.TypeCast:
+		d.typeCast(v, ctxNone)
 	default:
 		d.fail()
 	}

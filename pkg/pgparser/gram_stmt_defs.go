@@ -10,30 +10,22 @@ import (
 // role names, column lists.
 
 // defElem is makeDefElem: an option name with an optional argument.
-func defElem(name string, arg *pgast.Node, at int32) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_DefElem{DefElem: &pgast.DefElem{
-		Defname: name, Arg: arg, Defaction: pgast.DefElemAction_DEFELEM_UNSPEC,
+func defElem(name string, arg pgast.Node, at int32) pgast.Node {
+	return &pgast.DefElem{
+		Defname: name, Arg: arg, Defaction: pgast.DefElemUnspec,
 		Location: at, ArgLocation: -1,
-	}}}
+	}
 }
 
-func boolNode(v bool) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_Boolean{Boolean: &pgast.Boolean{Boolval: v}}}
+func boolNode(v bool) pgast.Node {
+	return &pgast.Boolean{Boolval: v}
 }
 
-func floatNode(v string) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_Float{Float: &pgast.Float{Fval: v}}}
+func floatNode(v string) pgast.Node {
+	return &pgast.Float{Fval: v}
 }
 
-func listNode(items []*pgast.Node) *pgast.Node { return pgast.MakeListNode(items) }
-
-func rangeVarNode(rv *pgast.RangeVar) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_RangeVar{RangeVar: rv}}
-}
-
-func typeNameNode(tn *pgast.TypeName) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_TypeName{TypeName: tn}}
-}
+func listNode(items []pgast.Node) pgast.Node { return &pgast.List{Items: items} }
 
 // isNumberAhead reports whether NumericOnly starts here: a number with an
 // optional sign.
@@ -46,7 +38,7 @@ func (g *gram) isNumberAhead() bool {
 }
 
 // numericOnly parses NumericOnly into an Integer or a Float value.
-func (g *gram) numericOnly() (*pgast.Node, error) {
+func (g *gram) numericOnly() (pgast.Node, error) {
 	neg := false
 	if g.isSelf("+") || g.isSelf("-") {
 		neg = g.next().str == "-"
@@ -56,9 +48,9 @@ func (g *gram) numericOnly() (*pgast.Node, error) {
 	case tInt:
 		g.next()
 		if neg {
-			return pgast.MakeIntNode(-t.ival), nil
+			return makeInteger(-t.ival), nil
 		}
-		return pgast.MakeIntNode(t.ival), nil
+		return makeInteger(t.ival), nil
 	case tFloat:
 		g.next()
 		if neg {
@@ -78,13 +70,13 @@ func negateFloat(s string) string {
 }
 
 // numericConst is makeAConst on a NumericOnly value: an A_Const at at.
-func numericConst(v *pgast.Node, at int32) *pgast.Node {
-	if f := v.GetFloat(); f != nil {
-		return &pgast.Node{Node: &pgast.Node_AConst{AConst: &pgast.A_Const{
-			Val: &pgast.A_Const_Fval{Fval: f}, Location: at,
-		}}}
+func numericConst(v pgast.Node, at int32) pgast.Node {
+	if f := as[*pgast.Float](v); f != nil {
+		return &pgast.A_Const{
+			Val: f, Location: at,
+		}
 	}
-	return pgast.MakeAConstIntNode(int64(v.GetInteger().GetIval()), at)
+	return makeIntConst(int64(as[*pgast.Integer](v).GetIval()), at)
 }
 
 // signedIconst parses SignedIconst.
@@ -118,10 +110,10 @@ func isMathOp(t token) bool {
 }
 
 // anyOperator parses any_operator: [ColId '.' ...] all_Op.
-func (g *gram) anyOperator() ([]*pgast.Node, error) {
-	var names []*pgast.Node
+func (g *gram) anyOperator() ([]pgast.Node, error) {
+	var names []pgast.Node
 	for isColID(g.peek()) {
-		names = append(names, pgast.MakeStrNode(g.next().str))
+		names = append(names, makeString(g.next().str))
 		if err := g.expectSelf("."); err != nil {
 			return nil, err
 		}
@@ -131,28 +123,28 @@ func (g *gram) anyOperator() ([]*pgast.Node, error) {
 		return nil, g.syntaxError()
 	}
 	g.next()
-	return append(names, pgast.MakeStrNode(t.str)), nil
+	return append(names, makeString(t.str)), nil
 }
 
 // defArg parses def_arg: a type name, a reserved word, an operator, a
 // number, a string or NONE.
-func (g *gram) defArg() (*pgast.Node, error) {
+func (g *gram) defArg() (pgast.Node, error) {
 	t := g.peek()
 	switch {
 	case t.kind == tString:
 		g.next()
-		return pgast.MakeStrNode(t.str), nil
+		return makeString(t.str), nil
 	case g.isNumberAhead():
 		return g.numericOnly()
 	case t.kind == tKeyword && t.kw == kwReserved:
 		g.next()
-		return pgast.MakeStrNode(t.str), nil
+		return makeString(t.str), nil
 	case g.is("none"):
 		g.next()
-		return pgast.MakeStrNode("none"), nil
+		return makeString("none"), nil
 	case t.kind == tOp || isMathOp(t):
 		g.next()
-		return listNode([]*pgast.Node{pgast.MakeStrNode(t.str)}), nil
+		return listNode([]pgast.Node{makeString(t.str)}), nil
 	case g.is("operator") && g.isSelfNext("("):
 		g.i += 2
 		op, err := g.anyOperator()
@@ -165,16 +157,16 @@ func (g *gram) defArg() (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return typeNameNode(tn), nil
+	return tn, nil
 }
 
 // reloptions parses reloptions: '(' [ns '.'] name ['=' def_arg], ... ')'.
 // definition, the same without namespaces, shares it.
-func (g *gram) reloptions() ([]*pgast.Node, error) {
+func (g *gram) reloptions() ([]pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var opts []*pgast.Node
+	var opts []pgast.Node
 	for {
 		start := g.peek()
 		name, err := g.colLabel()
@@ -188,14 +180,14 @@ func (g *gram) reloptions() ([]*pgast.Node, error) {
 				return nil, err
 			}
 		}
-		var arg *pgast.Node
+		var arg pgast.Node
 		if g.acceptSelf("=") {
 			if arg, err = g.defArg(); err != nil {
 				return nil, err
 			}
 		}
 		d := defElem(name, arg, loc(start))
-		d.GetDefElem().Defnamespace = ns
+		as[*pgast.DefElem](d).Defnamespace = ns
 		opts = append(opts, d)
 		if !g.acceptSelf(",") {
 			break
@@ -205,7 +197,7 @@ func (g *gram) reloptions() ([]*pgast.Node, error) {
 }
 
 // optWithDefinition parses opt_definition: [WITH definition].
-func (g *gram) optWithDefinition() ([]*pgast.Node, error) {
+func (g *gram) optWithDefinition() ([]pgast.Node, error) {
 	if !g.accept("with") {
 		return nil, nil
 	}
@@ -214,14 +206,14 @@ func (g *gram) optWithDefinition() ([]*pgast.Node, error) {
 
 // genericOptions parses create_generic_options: [OPTIONS '(' name Sconst,
 // ... ')'].
-func (g *gram) genericOptions() ([]*pgast.Node, error) {
+func (g *gram) genericOptions() ([]pgast.Node, error) {
 	if !g.accept("options") {
 		return nil, nil
 	}
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var opts []*pgast.Node
+	var opts []pgast.Node
 	for {
 		o, err := g.genericOption()
 		if err != nil {
@@ -236,7 +228,7 @@ func (g *gram) genericOptions() ([]*pgast.Node, error) {
 }
 
 // genericOption parses generic_option_elem: ColLabel Sconst.
-func (g *gram) genericOption() (*pgast.Node, error) {
+func (g *gram) genericOption() (pgast.Node, error) {
 	start := g.peek()
 	name, err := g.colLabel()
 	if err != nil {
@@ -247,31 +239,31 @@ func (g *gram) genericOption() (*pgast.Node, error) {
 		return nil, g.syntaxError()
 	}
 	g.next()
-	d := defElem(name, pgast.MakeStrNode(v.str), loc(start))
-	d.GetDefElem().ArgLocation = loc(v)
+	d := defElem(name, makeString(v.str), loc(start))
+	as[*pgast.DefElem](d).ArgLocation = loc(v)
 	return d, nil
 }
 
 // alterGenericOptions parses alter_generic_options: OPTIONS '(' [ADD | SET
 // | DROP] option, ... ')'.
-func (g *gram) alterGenericOptions() ([]*pgast.Node, error) {
+func (g *gram) alterGenericOptions() ([]pgast.Node, error) {
 	if err := g.expect("options"); err != nil {
 		return nil, err
 	}
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var opts []*pgast.Node
+	var opts []pgast.Node
 	for {
-		action := pgast.DefElemAction_DEFELEM_UNSPEC
+		action := pgast.DefElemUnspec
 		// ADD, SET and DROP are also option names: they are actions only
 		// before another name.
 		if isColLabel(g.peekAt(1)) {
 			switch {
 			case g.accept("add"):
-				action = pgast.DefElemAction_DEFELEM_ADD
+				action = pgast.DefElemAdd
 			case g.accept("set"):
-				action = pgast.DefElemAction_DEFELEM_SET
+				action = pgast.DefElemSet
 			case g.accept("drop"):
 				start := g.peek()
 				name, err := g.colLabel()
@@ -279,7 +271,7 @@ func (g *gram) alterGenericOptions() ([]*pgast.Node, error) {
 					return nil, err
 				}
 				d := defElem(name, nil, loc(start))
-				d.GetDefElem().Defaction = pgast.DefElemAction_DEFELEM_DROP
+				as[*pgast.DefElem](d).Defaction = pgast.DefElemDrop
 				opts = append(opts, d)
 				if !g.acceptSelf(",") {
 					return opts, g.expectSelf(")")
@@ -291,7 +283,7 @@ func (g *gram) alterGenericOptions() ([]*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		o.GetDefElem().Defaction = action
+		as[*pgast.DefElem](o).Defaction = action
 		opts = append(opts, o)
 		if !g.acceptSelf(",") {
 			break
@@ -306,36 +298,36 @@ func (g *gram) roleSpec() (*pgast.RoleSpec, error) {
 	rs := &pgast.RoleSpec{Location: loc(t)}
 	switch {
 	case g.is("current_role"):
-		rs.Roletype = pgast.RoleSpecType_ROLESPEC_CURRENT_ROLE
+		rs.Roletype = pgast.RoleSpecCurrentRole
 	case g.is("current_user"):
-		rs.Roletype = pgast.RoleSpecType_ROLESPEC_CURRENT_USER
+		rs.Roletype = pgast.RoleSpecCurrentUser
 	case g.is("session_user"):
-		rs.Roletype = pgast.RoleSpecType_ROLESPEC_SESSION_USER
+		rs.Roletype = pgast.RoleSpecSessionUser
 	case !isNonReservedWord(t):
 		return nil, g.syntaxError()
 	case t.kind != tQIdent && t.str == "public":
-		rs.Roletype = pgast.RoleSpecType_ROLESPEC_PUBLIC
+		rs.Roletype = pgast.RoleSpecPublic
 	case t.kind != tQIdent && t.str == "none":
 		return nil, g.errorAt(t, `role name "none" is reserved`)
 	default:
-		rs.Roletype, rs.Rolename = pgast.RoleSpecType_ROLESPEC_CSTRING, t.str
+		rs.Roletype, rs.Rolename = pgast.RoleSpecCString, t.str
 	}
 	g.next()
 	return rs, nil
 }
 
 // columnList parses '(' ColId, ... ')' into String nodes.
-func (g *gram) columnList() ([]*pgast.Node, error) {
+func (g *gram) columnList() ([]pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var cols []*pgast.Node
+	var cols []pgast.Node
 	for {
 		c, err := g.colID()
 		if err != nil {
 			return nil, err
 		}
-		cols = append(cols, pgast.MakeStrNode(c))
+		cols = append(cols, makeString(c))
 		if !g.acceptSelf(",") {
 			break
 		}
@@ -344,7 +336,7 @@ func (g *gram) columnList() ([]*pgast.Node, error) {
 }
 
 // optColumnList parses opt_column_list: [columnList].
-func (g *gram) optColumnList() ([]*pgast.Node, error) {
+func (g *gram) optColumnList() ([]pgast.Node, error) {
 	if !g.isSelf("(") {
 		return nil, nil
 	}
@@ -352,14 +344,14 @@ func (g *gram) optColumnList() ([]*pgast.Node, error) {
 }
 
 // qualifiedNameList parses qualified_name, ... into RangeVar nodes.
-func (g *gram) qualifiedNameList() ([]*pgast.Node, error) {
-	var out []*pgast.Node
+func (g *gram) qualifiedNameList() ([]pgast.Node, error) {
+	var out []pgast.Node
 	for {
 		rv, err := g.qualifiedName()
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, rangeVarNode(rv))
+		out = append(out, rv)
 		if !g.acceptSelf(",") {
 			return out, nil
 		}
@@ -369,10 +361,10 @@ func (g *gram) qualifiedNameList() ([]*pgast.Node, error) {
 // optDropBehavior parses opt_drop_behavior: [CASCADE | RESTRICT].
 func (g *gram) optDropBehavior() pgast.DropBehavior {
 	if g.accept("cascade") {
-		return pgast.DropBehavior_DROP_CASCADE
+		return pgast.DropCascade
 	}
 	g.accept("restrict")
-	return pgast.DropBehavior_DROP_RESTRICT
+	return pgast.DropRestrict
 }
 
 // optTableSpace parses [TABLESPACE name].
@@ -385,11 +377,11 @@ func (g *gram) optTableSpace() (string, error) {
 
 // seqOptList parses OptParenthesizedSeqOptList: the sequence options of an
 // identity column, in parentheses, if any.
-func (g *gram) seqOptList() ([]*pgast.Node, error) {
+func (g *gram) seqOptList() ([]pgast.Node, error) {
 	if !g.acceptSelf("(") {
 		return nil, nil
 	}
-	var opts []*pgast.Node
+	var opts []pgast.Node
 	for {
 		o, err := g.seqOptElem()
 		if err != nil {
@@ -407,20 +399,20 @@ var seqOptPhrases = words("as", "cache", "cycle", "no cycle", "no maxvalue", "no
 	"maxvalue", "minvalue", "owned by", "sequence name", "start", "restart")
 
 // seqOptElem parses SeqOptElem.
-func (g *gram) seqOptElem() (*pgast.Node, error) {
+func (g *gram) seqOptElem() (pgast.Node, error) {
 	if _, err := g.phrase(seqOptPhrases...); err != nil {
 		return nil, err
 	}
 	start := g.peek()
 	at := loc(start)
-	numeric := func(name string) (*pgast.Node, error) {
+	numeric := func(name string) (pgast.Node, error) {
 		v, err := g.numericOnly()
 		if err != nil {
 			return nil, err
 		}
 		return defElem(name, v, at), nil
 	}
-	nameList := func(name string) (*pgast.Node, error) {
+	nameList := func(name string) (pgast.Node, error) {
 		names, err := g.anyName()
 		if err != nil {
 			return nil, err
@@ -433,7 +425,7 @@ func (g *gram) seqOptElem() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		return defElem("as", typeNameNode(tn), at), nil
+		return defElem("as", tn, at), nil
 	case g.accept("cache"):
 		return numeric("cache")
 	case g.accept("cycle"):

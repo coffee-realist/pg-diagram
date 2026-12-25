@@ -2,29 +2,31 @@
 // statements, expressions and other nodes that package pgparser builds and
 // that pgdiagram reads a schema from.
 //
-// Node names, fields and enum names follow PostgreSQL's parse nodes
+// Node names and fields follow PostgreSQL's parse nodes
 // (nodes/parsenodes.h, primnodes.h and value.h), and the JSON encoding is
 // the one libpg_query's pg_query_parse writes, so a tree can be compared
-// with the tree libpg_query gives for the same SQL. A Node holds one node of
-// any kind through a wrapper (&Node{Node: &Node_RangeVar{RangeVar: ...}}),
-// and every field has a getter that is safe on a nil node. Walk and Inspect
-// traverse a tree as their namesakes in go/ast do. Decoding JSON refuses
-// keys a Node's content has no field for.
+// with the tree libpg_query gives for the same SQL. Node is an interface, as
+// in go/ast: every node type implements it, a field or a list that holds
+// nodes of any kind has type Node or []Node, and a type switch tells the
+// kind. The value nodes Integer, Float, Boolean, String and BitString also
+// implement Value, the type of the value of an A_Const. Every field has a
+// getter that is safe on a nil node. Walk and Inspect traverse a tree as
+// their namesakes in go/ast do. Decoding JSON refuses keys that a node has
+// no field for.
 //
-// The shape of the Go types is that of pg_query_go (github.com/pganalyze/
-// pg_query_go, BSD licence), so code written for its trees carries over:
-// the Node wrappers, the getters, the helper names and the enum numbers,
-// which start at 1 after an _UNDEFINED zero value rather than at 0 as in
-// PostgreSQL. No code of pg_query_go is used.
+// The constants of an enum have Go names, such as SortByAsc; their
+// PostgreSQL names, such as SORTBY_ASC, are their names in JSON and what
+// String returns. They are numbered in PostgreSQL's order from zero, so the
+// zero value of an enum field is its first value, as in a node that
+// makeNode has just made.
 //
 // The package holds only the nodes that pgparser builds, that its tests
 // read from trees recorded with libpg_query, and the nodes they refer to.
 //
 // The schema is hand-maintained in the files schema_*.go: node structs
-// with the JSON key of each field in its json tag, enums, and directives
-// that tell the generator the rest. The files *_gen.go are generated from
-// it by tools/pgastgen, whose documentation describes the schema. After a
-// change to the schema, regenerate them with
+// with the JSON key of each field in its json tag, and enums. The files
+// *_gen.go are generated from it by tools/pgastgen, whose documentation
+// describes the schema. After a change to the schema, regenerate them with
 //
 //	go generate ./pkg/pgast
 //

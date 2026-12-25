@@ -8,18 +8,18 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // xmlFunc parses the XML function at the current keyword, which a "("
 // follows. ok is false for a keyword that is not one of them.
-func (g *gram) xmlFunc() (n *pgast.Node, ok bool, err error) {
+func (g *gram) xmlFunc() (n pgast.Node, ok bool, err error) {
 	t := g.peek()
 	switch t.str {
 	case "xmlelement":
 		n, err = g.xmlElement()
 	case "xmlforest":
 		g.i += 2
-		x := &pgast.XmlExpr{Op: pgast.XmlExprOp_IS_XMLFOREST, Xmloption: pgast.XmlOptionType_XMLOPTION_DOCUMENT, Location: loc(t)}
+		x := &pgast.XmlExpr{Op: pgast.IsXMLForest, Xmloption: pgast.XMLOptionDocument, Location: loc(t)}
 		if x.NamedArgs, err = g.xmlAttributeList(); err == nil {
 			err = g.expectSelf(")")
 		}
-		n = xmlNode(x)
+		n = x
 	case "xmlparse":
 		n, err = g.xmlParse()
 	case "xmlpi":
@@ -30,15 +30,15 @@ func (g *gram) xmlFunc() (n *pgast.Node, ok bool, err error) {
 		n, err = g.xmlSerialize()
 	case "xmlexists":
 		g.i += 2
-		var doc, arg *pgast.Node
+		var doc, arg pgast.Node
 		if doc, err = g.cExpr(); err == nil {
 			if arg, err = g.xmlExistsArgument(); err == nil {
 				err = g.expectSelf(")")
 			}
 		}
 		// xmlexists(A PASSING B) is the function xmlexists(A, B).
-		n = funcCallNode(makeFuncCall(systemFuncName("xmlexists"), []*pgast.Node{doc, arg},
-			pgast.CoercionForm_COERCE_SQL_SYNTAX, loc(t)))
+		n = makeFuncCall(systemFuncName("xmlexists"), []pgast.Node{doc, arg},
+			pgast.CoerceSQLSyntax, loc(t))
 	default:
 		return nil, false, nil
 	}
@@ -46,10 +46,6 @@ func (g *gram) xmlFunc() (n *pgast.Node, ok bool, err error) {
 		return nil, true, err
 	}
 	return n, true, nil
-}
-
-func xmlNode(x *pgast.XmlExpr) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_XmlExpr{XmlExpr: x}}
 }
 
 // xmlName parses NAME_P ColLabel, the element or target name of XMLELEMENT
@@ -63,10 +59,10 @@ func (g *gram) xmlName() (string, error) {
 
 // xmlElement parses XMLELEMENT '(' NAME ColLabel [',' xml_attributes]
 // [',' expr_list] ')'.
-func (g *gram) xmlElement() (*pgast.Node, error) {
+func (g *gram) xmlElement() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
-	x := &pgast.XmlExpr{Op: pgast.XmlExprOp_IS_XMLELEMENT, Xmloption: pgast.XmlOptionType_XMLOPTION_DOCUMENT, Location: loc(t)}
+	x := &pgast.XmlExpr{Op: pgast.IsXMLElement, Xmloption: pgast.XMLOptionDocument, Location: loc(t)}
 	var err error
 	if x.Name, err = g.xmlName(); err != nil {
 		return nil, err
@@ -85,19 +81,19 @@ func (g *gram) xmlElement() (*pgast.Node, error) {
 				return nil, err
 			}
 			if !g.acceptSelf(",") {
-				return xmlNode(x), g.expectSelf(")")
+				return x, g.expectSelf(")")
 			}
 		}
 		if x.Args, err = g.exprList(); err != nil {
 			return nil, err
 		}
 	}
-	return xmlNode(x), g.expectSelf(")")
+	return x, g.expectSelf(")")
 }
 
 // xmlAttributeList parses xml_attribute_list: a_expr [AS ColLabel], ...
-func (g *gram) xmlAttributeList() ([]*pgast.Node, error) {
-	var list []*pgast.Node
+func (g *gram) xmlAttributeList() ([]pgast.Node, error) {
+	var list []pgast.Node
 	for {
 		start := g.peek()
 		e, err := g.aExpr()
@@ -110,7 +106,7 @@ func (g *gram) xmlAttributeList() ([]*pgast.Node, error) {
 				return nil, err
 			}
 		}
-		list = append(list, &pgast.Node{Node: &pgast.Node_ResTarget{ResTarget: rt}})
+		list = append(list, rt)
 		if !g.acceptSelf(",") {
 			return list, nil
 		}
@@ -121,16 +117,16 @@ func (g *gram) xmlAttributeList() ([]*pgast.Node, error) {
 func (g *gram) documentOrContent() (pgast.XmlOptionType, error) {
 	switch {
 	case g.accept("document"):
-		return pgast.XmlOptionType_XMLOPTION_DOCUMENT, nil
+		return pgast.XMLOptionDocument, nil
 	case g.accept("content"):
-		return pgast.XmlOptionType_XMLOPTION_CONTENT, nil
+		return pgast.XMLOptionContent, nil
 	}
 	return 0, g.syntaxError()
 }
 
 // xmlParse parses XMLPARSE '(' document_or_content a_expr
 // [PRESERVE | STRIP WHITESPACE] ')'.
-func (g *gram) xmlParse() (*pgast.Node, error) {
+func (g *gram) xmlParse() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	opt, err := g.documentOrContent()
@@ -152,16 +148,16 @@ func (g *gram) xmlParse() (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	x := &pgast.XmlExpr{Op: pgast.XmlExprOp_IS_XMLPARSE, Args: []*pgast.Node{e, makeAConst(preserve, -1)},
+	x := &pgast.XmlExpr{Op: pgast.IsXMLParse, Args: []pgast.Node{e, makeAConst(preserve, -1)},
 		Xmloption: opt, Location: loc(t)}
-	return xmlNode(x), g.expectSelf(")")
+	return x, g.expectSelf(")")
 }
 
 // xmlPI parses XMLPI '(' NAME ColLabel [',' a_expr] ')'.
-func (g *gram) xmlPI() (*pgast.Node, error) {
+func (g *gram) xmlPI() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
-	x := &pgast.XmlExpr{Op: pgast.XmlExprOp_IS_XMLPI, Xmloption: pgast.XmlOptionType_XMLOPTION_DOCUMENT, Location: loc(t)}
+	x := &pgast.XmlExpr{Op: pgast.IsXMLPI, Xmloption: pgast.XMLOptionDocument, Location: loc(t)}
 	var err error
 	if x.Name, err = g.xmlName(); err != nil {
 		return nil, err
@@ -171,9 +167,9 @@ func (g *gram) xmlPI() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		x.Args = []*pgast.Node{e}
+		x.Args = []pgast.Node{e}
 	}
-	return xmlNode(x), g.expectSelf(")")
+	return x, g.expectSelf(")")
 }
 
 // Values of XmlStandaloneType (primnodes.h) that XMLROOT stores.
@@ -186,7 +182,7 @@ const (
 
 // xmlRoot parses XMLROOT '(' a_expr ',' VERSION (a_expr | NO VALUE)
 // [',' STANDALONE (YES | NO | NO VALUE)] ')'.
-func (g *gram) xmlRoot() (*pgast.Node, error) {
+func (g *gram) xmlRoot() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	doc, err := g.aExpr()
@@ -199,7 +195,7 @@ func (g *gram) xmlRoot() (*pgast.Node, error) {
 	if err := g.expect("version"); err != nil {
 		return nil, err
 	}
-	var version *pgast.Node
+	var version pgast.Node
 	// NO is an unreserved word: only VALUE after it makes it NO VALUE.
 	if g.is("no") && g.isAt(1, "value") {
 		g.i += 2
@@ -224,14 +220,14 @@ func (g *gram) xmlRoot() (*pgast.Node, error) {
 			return nil, g.syntaxError()
 		}
 	}
-	x := &pgast.XmlExpr{Op: pgast.XmlExprOp_IS_XMLROOT, Args: []*pgast.Node{doc, version, makeAConst(standalone, -1)},
-		Xmloption: pgast.XmlOptionType_XMLOPTION_DOCUMENT, Location: loc(t)}
-	return xmlNode(x), g.expectSelf(")")
+	x := &pgast.XmlExpr{Op: pgast.IsXMLRoot, Args: []pgast.Node{doc, version, makeAConst(standalone, -1)},
+		Xmloption: pgast.XMLOptionDocument, Location: loc(t)}
+	return x, g.expectSelf(")")
 }
 
 // xmlSerialize parses XMLSERIALIZE '(' document_or_content a_expr AS
 // SimpleTypename [INDENT | NO INDENT] ')'.
-func (g *gram) xmlSerialize() (*pgast.Node, error) {
+func (g *gram) xmlSerialize() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	opt, err := g.documentOrContent()
@@ -256,12 +252,12 @@ func (g *gram) xmlSerialize() (*pgast.Node, error) {
 		}
 	}
 	xs := &pgast.XmlSerialize{Xmloption: opt, Expr: e, TypeName: tn, Indent: indent, Location: loc(t)}
-	return &pgast.Node{Node: &pgast.Node_XmlSerialize{XmlSerialize: xs}}, g.expectSelf(")")
+	return xs, g.expectSelf(")")
 }
 
 // xmlExistsArgument parses xmlexists_argument: PASSING [BY REF | BY VALUE]
 // c_expr [BY REF | BY VALUE].
-func (g *gram) xmlExistsArgument() (*pgast.Node, error) {
+func (g *gram) xmlExistsArgument() (pgast.Node, error) {
 	if err := g.expect("passing"); err != nil {
 		return nil, err
 	}
@@ -291,7 +287,7 @@ func (g *gram) xmlPassingMech() error {
 // xmlTable parses xmltable in FROM: XMLTABLE '(' [XMLNAMESPACES '('
 // xml_namespace_list ')' ','] c_expr xmlexists_argument COLUMNS
 // xmltable_column_list ')', with its alias.
-func (g *gram) xmlTable(lateral bool) (*pgast.Node, error) {
+func (g *gram) xmlTable(lateral bool) (pgast.Node, error) {
 	t := g.next()
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
@@ -345,12 +341,12 @@ func (g *gram) xmlTable(lateral bool) (*pgast.Node, error) {
 	if rtf.Alias, _, err = g.aliasClause(false); err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_RangeTableFunc{RangeTableFunc: rtf}}, nil
+	return rtf, nil
 }
 
 // xmlNamespace parses xml_namespace_el: b_expr AS ColLabel, or DEFAULT
 // b_expr.
-func (g *gram) xmlNamespace() (*pgast.Node, error) {
+func (g *gram) xmlNamespace() (pgast.Node, error) {
 	start := g.peek()
 	rt := &pgast.ResTarget{Location: loc(start)}
 	def := g.accept("default")
@@ -366,18 +362,18 @@ func (g *gram) xmlNamespace() (*pgast.Node, error) {
 			return nil, err
 		}
 	}
-	return &pgast.Node{Node: &pgast.Node_ResTarget{ResTarget: rt}}, nil
+	return rt, nil
 }
 
 // xmlTableColumn parses xmltable_column_el: ColId FOR ORDINALITY, or ColId
 // Typename with options, which the action checks after reading them all.
-func (g *gram) xmlTableColumn() (*pgast.Node, error) {
+func (g *gram) xmlTableColumn() (pgast.Node, error) {
 	name := g.peek()
 	if _, err := g.colID(); err != nil {
 		return nil, err
 	}
 	col := &pgast.RangeTableFuncCol{Colname: name.str, Location: loc(name)}
-	node := &pgast.Node{Node: &pgast.Node_RangeTableFuncCol{RangeTableFuncCol: col}}
+	node := col
 	if g.accept("for") {
 		col.ForOrdinality = true
 		return node, g.expect("ordinality")

@@ -315,10 +315,10 @@ func (g *gram) qualifiedName() (*pgast.RangeVar, error) {
 }
 
 // strNodes turns names into the String nodes of a name list.
-func strNodes(names []string) []*pgast.Node {
-	out := make([]*pgast.Node, len(names))
+func strNodes(names []string) []pgast.Node {
+	out := make([]pgast.Node, len(names))
 	for i, s := range names {
-		out[i] = pgast.MakeStrNode(s)
+		out[i] = makeString(s)
 	}
 	return out
 }

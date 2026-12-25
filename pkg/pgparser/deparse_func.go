@@ -9,11 +9,11 @@ import (
 // xmlExpr is deparseXmlExpr for the forms the parser makes.
 func (d *deparser) xmlExpr(x *pgast.XmlExpr) {
 	switch x.GetOp() {
-	case pgast.XmlExprOp_IS_XMLCONCAT:
+	case pgast.IsXMLConcat:
 		d.write("xmlconcat(")
 		d.exprList(x.GetArgs())
 		d.writeByte(')')
-	case pgast.XmlExprOp_IS_DOCUMENT:
+	case pgast.IsDocument:
 		if len(x.GetArgs()) != 1 {
 			d.fail()
 			return
@@ -29,11 +29,11 @@ func (d *deparser) xmlExpr(x *pgast.XmlExpr) {
 // syntax (COERCE_SQL_SYNTAX), or "".
 func catalogFunc(fc *pgast.FuncCall) string {
 	names := fc.GetFuncname()
-	if fc.GetFuncformat() != pgast.CoercionForm_COERCE_SQL_SYNTAX || len(names) != 2 ||
-		names[0].GetString_().GetSval() != "pg_catalog" {
+	if fc.GetFuncformat() != pgast.CoerceSQLSyntax || len(names) != 2 ||
+		as[*pgast.String](names[0]).GetSval() != "pg_catalog" {
 		return ""
 	}
-	return names[1].GetString_().GetSval()
+	return as[*pgast.String](names[1]).GetSval()
 }
 
 // funcCall is deparseFuncCall: the SQL-standard forms first, then the
@@ -41,8 +41,8 @@ func catalogFunc(fc *pgast.FuncCall) string {
 func (d *deparser) funcCall(fc *pgast.FuncCall, ctx deparseCtx) {
 	args := fc.GetArgs()
 	names := fc.GetFuncname()
-	if len(names) == 2 && names[0].GetString_().GetSval() == "pg_catalog" &&
-		names[1].GetString_().GetSval() == "overlay" && len(args) == 4 {
+	if len(names) == 2 && as[*pgast.String](names[0]).GetSval() == "pg_catalog" &&
+		as[*pgast.String](names[1]).GetSval() == "overlay" && len(args) == 4 {
 		d.write("OVERLAY(")
 		d.expr(args[0], ctxAExpr)
 		d.write(" PLACING ")
@@ -69,7 +69,7 @@ func (d *deparser) funcCall(fc *pgast.FuncCall, ctx deparseCtx) {
 			if fc.GetFuncVariadic() && i == len(args)-1 {
 				d.write("VARIADIC ")
 			}
-			if na := a.GetNamedArgExpr(); na != nil {
+			if na := as[*pgast.NamedArgExpr](a); na != nil {
 				d.write(na.GetName())
 				d.write(" := ")
 				d.expr(na.GetArg(), ctxAExpr)
@@ -175,7 +175,7 @@ func (d *deparser) sqlSyntaxCall(fc *pgast.FuncCall, ctx deparseCtx) bool {
 		if ctx != ctxAExpr {
 			d.writeByte('(')
 		}
-		d.parenExpr(e, ctxAExpr, e.GetAExpr() != nil)
+		d.parenExpr(e, ctxAExpr, as[*pgast.A_Expr](e) != nil)
 		if len(args) == 1 {
 			d.write(" AT LOCAL")
 		} else {
@@ -216,8 +216,8 @@ func (d *deparser) sqlSyntaxCall(fc *pgast.FuncCall, ctx deparseCtx) bool {
 
 // constValue prints the value of a constant as deparseValue does outside
 // constant context: a string without quotes.
-func (d *deparser) constValue(n *pgast.Node) {
-	c := n.GetAConst()
+func (d *deparser) constValue(n pgast.Node) {
+	c := as[*pgast.A_Const](n)
 	if c == nil || c.GetIsnull() {
 		d.fail()
 		return
@@ -226,7 +226,7 @@ func (d *deparser) constValue(n *pgast.Node) {
 }
 
 // sortClause is deparseOptSortClause outside a SELECT.
-func (d *deparser) sortClause(list []*pgast.Node) {
+func (d *deparser) sortClause(list []pgast.Node) {
 	if len(list) == 0 {
 		return
 	}
@@ -235,7 +235,7 @@ func (d *deparser) sortClause(list []*pgast.Node) {
 		if i > 0 {
 			d.write(", ")
 		}
-		d.sortBy(n.GetSortBy())
+		d.sortBy(as[*pgast.SortBy](n))
 	}
 	d.writeByte(' ')
 }
@@ -249,18 +249,18 @@ func (d *deparser) sortBy(s *pgast.SortBy) {
 	d.expr(s.GetNode(), ctxAExpr)
 	d.writeByte(' ')
 	switch s.GetSortbyDir() {
-	case pgast.SortByDir_SORTBY_ASC:
+	case pgast.SortByAsc:
 		d.write("ASC ")
-	case pgast.SortByDir_SORTBY_DESC:
+	case pgast.SortByDesc:
 		d.write("DESC ")
-	case pgast.SortByDir_SORTBY_USING:
+	case pgast.SortByUsing:
 		d.write("USING ")
 		d.qualOp(s.GetUseOp())
 	}
 	switch s.GetSortbyNulls() {
-	case pgast.SortByNulls_SORTBY_NULLS_FIRST:
+	case pgast.SortByNullsFirst:
 		d.write("NULLS FIRST ")
-	case pgast.SortByNulls_SORTBY_NULLS_LAST:
+	case pgast.SortByNullsLast:
 		d.write("NULLS LAST ")
 	}
 	d.removeTrailingSpace()
@@ -367,10 +367,10 @@ func (d *deparser) typeCast(tc *pgast.TypeCast, ctx deparseCtx) {
 		return
 	}
 	parens := needsParensAsBExpr(arg)
-	if c := arg.GetAConst(); c != nil {
+	if c := as[*pgast.A_Const](arg); c != nil {
 		names := tn.GetNames()
-		if len(names) == 2 && names[0].GetString_().GetSval() == "pg_catalog" {
-			switch typ := names[1].GetString_().GetSval(); {
+		if len(names) == 2 && as[*pgast.String](names[0]).GetSval() == "pg_catalog" {
+			switch typ := as[*pgast.String](names[1]).GetSval(); {
 			case typ == "bpchar" && len(tn.GetTypmods()) == 0:
 				d.write("char ")
 				d.aConst(c)
@@ -389,7 +389,7 @@ func (d *deparser) typeCast(tc *pgast.TypeCast, ctx deparseCtx) {
 		if c.GetFval() != nil || c.GetIval() != nil && c.GetIval().GetIval() < 0 {
 			parens = true
 		}
-		if len(names) == 1 && names[0].GetString_().GetSval() == "point" && c.GetLocation() > tn.GetLocation() {
+		if len(names) == 1 && as[*pgast.String](names[0]).GetSval() == "point" && c.GetLocation() > tn.GetLocation() {
 			d.write(" point ")
 			d.aConst(c)
 			return
@@ -415,8 +415,8 @@ func (d *deparser) typeName(tn *pgast.TypeName) {
 	}
 	names, mods := tn.GetNames(), tn.GetTypmods()
 	skipMods := false
-	if len(names) == 2 && names[0].GetString_().GetSval() == "pg_catalog" {
-		name := names[1].GetString_().GetSval()
+	if len(names) == 2 && as[*pgast.String](names[0]).GetSval() == "pg_catalog" {
+		name := as[*pgast.String](names[1]).GetSval()
 		switch sql, ok := catalogTypeNames[name]; {
 		case ok:
 			d.write(sql)
@@ -428,7 +428,7 @@ func (d *deparser) typeName(tn *pgast.TypeName) {
 					if i > 0 {
 						d.write(", ")
 					}
-					d.write(strconv.Itoa(int(m.GetAConst().GetIval().GetIval())))
+					d.write(strconv.Itoa(int(as[*pgast.A_Const](m).GetIval().GetIval())))
 				}
 				d.write(") ")
 			}
@@ -453,13 +453,13 @@ func (d *deparser) typeName(tn *pgast.TypeName) {
 			if i > 0 {
 				d.write(", ")
 			}
-			switch v := m.GetNode().(type) {
-			case *pgast.Node_AConst:
-				d.aConst(v.AConst)
-			case *pgast.Node_ParamRef:
-				d.paramRef(v.ParamRef)
-			case *pgast.Node_ColumnRef:
-				d.columnRef(v.ColumnRef)
+			switch v := m.(type) {
+			case *pgast.A_Const:
+				d.aConst(v)
+			case *pgast.ParamRef:
+				d.paramRef(v)
+			case *pgast.ColumnRef:
+				d.columnRef(v)
 			default:
 				d.fail()
 			}
@@ -468,7 +468,7 @@ func (d *deparser) typeName(tn *pgast.TypeName) {
 	}
 	for _, b := range tn.GetArrayBounds() {
 		d.writeByte('[')
-		if i := b.GetInteger(); i != nil && i.GetIval() != -1 {
+		if i := as[*pgast.Integer](b); i != nil && i.GetIval() != -1 {
 			d.write(strconv.Itoa(int(i.GetIval())))
 		}
 		d.writeByte(']')
@@ -480,9 +480,9 @@ func (d *deparser) typeName(tn *pgast.TypeName) {
 
 // intervalTypmods is deparseIntervalTypmods: the fields and precision of
 // an interval type.
-func (d *deparser) intervalTypmods(mods []*pgast.Node) {
+func (d *deparser) intervalTypmods(mods []pgast.Node) {
 	const fullRange, fullPrecision = 0x7FFF, 0xFFFF
-	c := mods[0].GetAConst()
+	c := as[*pgast.A_Const](mods[0])
 	if c == nil || c.GetIval() == nil {
 		d.fail()
 		return
@@ -502,7 +502,7 @@ func (d *deparser) intervalTypmods(mods []*pgast.Node) {
 		d.write(s)
 	}
 	if len(mods) == 2 {
-		if p := mods[1].GetAConst().GetIval().GetIval(); p != fullPrecision {
+		if p := as[*pgast.A_Const](mods[1]).GetIval().GetIval(); p != fullPrecision {
 			d.write("(" + strconv.Itoa(int(p)) + ")")
 		}
 	}

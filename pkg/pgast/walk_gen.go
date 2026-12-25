@@ -2,423 +2,8 @@
 
 package pgast
 
-// nodeInner returns the message n holds, or nil.
-func nodeInner(n *Node) any {
-	switch o := n.GetNode().(type) {
-	case *Node_ColumnDef:
-		if o.ColumnDef != nil {
-			return o.ColumnDef
-		}
-	case *Node_TableLikeClause:
-		if o.TableLikeClause != nil {
-			return o.TableLikeClause
-		}
-	case *Node_IndexElem:
-		if o.IndexElem != nil {
-			return o.IndexElem
-		}
-	case *Node_DefElem:
-		if o.DefElem != nil {
-			return o.DefElem
-		}
-	case *Node_PartitionElem:
-		if o.PartitionElem != nil {
-			return o.PartitionElem
-		}
-	case *Node_PartitionSpec:
-		if o.PartitionSpec != nil {
-			return o.PartitionSpec
-		}
-	case *Node_PartitionBoundSpec:
-		if o.PartitionBoundSpec != nil {
-			return o.PartitionBoundSpec
-		}
-	case *Node_PartitionCmd:
-		if o.PartitionCmd != nil {
-			return o.PartitionCmd
-		}
-	case *Node_AlterTableStmt:
-		if o.AlterTableStmt != nil {
-			return o.AlterTableStmt
-		}
-	case *Node_ReplicaIdentityStmt:
-		if o.ReplicaIdentityStmt != nil {
-			return o.ReplicaIdentityStmt
-		}
-	case *Node_AlterTableCmd:
-		if o.AlterTableCmd != nil {
-			return o.AlterTableCmd
-		}
-	case *Node_CreateStmt:
-		if o.CreateStmt != nil {
-			return o.CreateStmt
-		}
-	case *Node_Constraint:
-		if o.Constraint != nil {
-			return o.Constraint
-		}
-	case *Node_CreateForeignTableStmt:
-		if o.CreateForeignTableStmt != nil {
-			return o.CreateForeignTableStmt
-		}
-	case *Node_IndexStmt:
-		if o.IndexStmt != nil {
-			return o.IndexStmt
-		}
-	case *Node_Alias:
-		if o.Alias != nil {
-			return o.Alias
-		}
-	case *Node_RangeVar:
-		if o.RangeVar != nil {
-			return o.RangeVar
-		}
-	case *Node_GroupingFunc:
-		if o.GroupingFunc != nil {
-			return o.GroupingFunc
-		}
-	case *Node_MergeSupportFunc:
-		if o.MergeSupportFunc != nil {
-			return o.MergeSupportFunc
-		}
-	case *Node_NamedArgExpr:
-		if o.NamedArgExpr != nil {
-			return o.NamedArgExpr
-		}
-	case *Node_NullIfExpr:
-		if o.NullIfExpr != nil {
-			return o.NullIfExpr
-		}
-	case *Node_BoolExpr:
-		if o.BoolExpr != nil {
-			return o.BoolExpr
-		}
-	case *Node_SubLink:
-		if o.SubLink != nil {
-			return o.SubLink
-		}
-	case *Node_CaseExpr:
-		if o.CaseExpr != nil {
-			return o.CaseExpr
-		}
-	case *Node_CaseWhen:
-		if o.CaseWhen != nil {
-			return o.CaseWhen
-		}
-	case *Node_RowExpr:
-		if o.RowExpr != nil {
-			return o.RowExpr
-		}
-	case *Node_CoalesceExpr:
-		if o.CoalesceExpr != nil {
-			return o.CoalesceExpr
-		}
-	case *Node_MinMaxExpr:
-		if o.MinMaxExpr != nil {
-			return o.MinMaxExpr
-		}
-	case *Node_SqlvalueFunction:
-		if o.SqlvalueFunction != nil {
-			return o.SqlvalueFunction
-		}
-	case *Node_XmlExpr:
-		if o.XmlExpr != nil {
-			return o.XmlExpr
-		}
-	case *Node_NullTest:
-		if o.NullTest != nil {
-			return o.NullTest
-		}
-	case *Node_BooleanTest:
-		if o.BooleanTest != nil {
-			return o.BooleanTest
-		}
-	case *Node_SetToDefault:
-		if o.SetToDefault != nil {
-			return o.SetToDefault
-		}
-	case *Node_JoinExpr:
-		if o.JoinExpr != nil {
-			return o.JoinExpr
-		}
-	case *Node_TypeName:
-		if o.TypeName != nil {
-			return o.TypeName
-		}
-	case *Node_ColumnRef:
-		if o.ColumnRef != nil {
-			return o.ColumnRef
-		}
-	case *Node_ParamRef:
-		if o.ParamRef != nil {
-			return o.ParamRef
-		}
-	case *Node_AExpr:
-		if o.AExpr != nil {
-			return o.AExpr
-		}
-	case *Node_TypeCast:
-		if o.TypeCast != nil {
-			return o.TypeCast
-		}
-	case *Node_CollateClause:
-		if o.CollateClause != nil {
-			return o.CollateClause
-		}
-	case *Node_RoleSpec:
-		if o.RoleSpec != nil {
-			return o.RoleSpec
-		}
-	case *Node_FuncCall:
-		if o.FuncCall != nil {
-			return o.FuncCall
-		}
-	case *Node_AStar:
-		if o.AStar != nil {
-			return o.AStar
-		}
-	case *Node_AIndices:
-		if o.AIndices != nil {
-			return o.AIndices
-		}
-	case *Node_AIndirection:
-		if o.AIndirection != nil {
-			return o.AIndirection
-		}
-	case *Node_AArrayExpr:
-		if o.AArrayExpr != nil {
-			return o.AArrayExpr
-		}
-	case *Node_RangeSubselect:
-		if o.RangeSubselect != nil {
-			return o.RangeSubselect
-		}
-	case *Node_RangeFunction:
-		if o.RangeFunction != nil {
-			return o.RangeFunction
-		}
-	case *Node_RangeTableFunc:
-		if o.RangeTableFunc != nil {
-			return o.RangeTableFunc
-		}
-	case *Node_RangeTableFuncCol:
-		if o.RangeTableFuncCol != nil {
-			return o.RangeTableFuncCol
-		}
-	case *Node_RangeTableSample:
-		if o.RangeTableSample != nil {
-			return o.RangeTableSample
-		}
-	case *Node_XmlSerialize:
-		if o.XmlSerialize != nil {
-			return o.XmlSerialize
-		}
-	case *Node_Integer:
-		if o.Integer != nil {
-			return o.Integer
-		}
-	case *Node_Float:
-		if o.Float != nil {
-			return o.Float
-		}
-	case *Node_Boolean:
-		if o.Boolean != nil {
-			return o.Boolean
-		}
-	case *Node_String_:
-		if o.String_ != nil {
-			return o.String_
-		}
-	case *Node_BitString:
-		if o.BitString != nil {
-			return o.BitString
-		}
-	case *Node_List:
-		if o.List != nil {
-			return o.List
-		}
-	case *Node_AConst:
-		if o.AConst != nil {
-			return o.AConst
-		}
-	case *Node_RawStmt:
-		if o.RawStmt != nil {
-			return o.RawStmt
-		}
-	case *Node_JsonFormat:
-		if o.JsonFormat != nil {
-			return o.JsonFormat
-		}
-	case *Node_JsonReturning:
-		if o.JsonReturning != nil {
-			return o.JsonReturning
-		}
-	case *Node_JsonValueExpr:
-		if o.JsonValueExpr != nil {
-			return o.JsonValueExpr
-		}
-	case *Node_JsonIsPredicate:
-		if o.JsonIsPredicate != nil {
-			return o.JsonIsPredicate
-		}
-	case *Node_JsonBehavior:
-		if o.JsonBehavior != nil {
-			return o.JsonBehavior
-		}
-	case *Node_JsonOutput:
-		if o.JsonOutput != nil {
-			return o.JsonOutput
-		}
-	case *Node_JsonArgument:
-		if o.JsonArgument != nil {
-			return o.JsonArgument
-		}
-	case *Node_JsonFuncExpr:
-		if o.JsonFuncExpr != nil {
-			return o.JsonFuncExpr
-		}
-	case *Node_JsonTablePathSpec:
-		if o.JsonTablePathSpec != nil {
-			return o.JsonTablePathSpec
-		}
-	case *Node_JsonTable:
-		if o.JsonTable != nil {
-			return o.JsonTable
-		}
-	case *Node_JsonTableColumn:
-		if o.JsonTableColumn != nil {
-			return o.JsonTableColumn
-		}
-	case *Node_JsonKeyValue:
-		if o.JsonKeyValue != nil {
-			return o.JsonKeyValue
-		}
-	case *Node_JsonParseExpr:
-		if o.JsonParseExpr != nil {
-			return o.JsonParseExpr
-		}
-	case *Node_JsonScalarExpr:
-		if o.JsonScalarExpr != nil {
-			return o.JsonScalarExpr
-		}
-	case *Node_JsonSerializeExpr:
-		if o.JsonSerializeExpr != nil {
-			return o.JsonSerializeExpr
-		}
-	case *Node_JsonObjectConstructor:
-		if o.JsonObjectConstructor != nil {
-			return o.JsonObjectConstructor
-		}
-	case *Node_JsonArrayConstructor:
-		if o.JsonArrayConstructor != nil {
-			return o.JsonArrayConstructor
-		}
-	case *Node_JsonArrayQueryConstructor:
-		if o.JsonArrayQueryConstructor != nil {
-			return o.JsonArrayQueryConstructor
-		}
-	case *Node_JsonAggConstructor:
-		if o.JsonAggConstructor != nil {
-			return o.JsonAggConstructor
-		}
-	case *Node_JsonObjectAgg:
-		if o.JsonObjectAgg != nil {
-			return o.JsonObjectAgg
-		}
-	case *Node_JsonArrayAgg:
-		if o.JsonArrayAgg != nil {
-			return o.JsonArrayAgg
-		}
-	case *Node_IntoClause:
-		if o.IntoClause != nil {
-			return o.IntoClause
-		}
-	case *Node_ResTarget:
-		if o.ResTarget != nil {
-			return o.ResTarget
-		}
-	case *Node_SortBy:
-		if o.SortBy != nil {
-			return o.SortBy
-		}
-	case *Node_WindowDef:
-		if o.WindowDef != nil {
-			return o.WindowDef
-		}
-	case *Node_LockingClause:
-		if o.LockingClause != nil {
-			return o.LockingClause
-		}
-	case *Node_GroupingSet:
-		if o.GroupingSet != nil {
-			return o.GroupingSet
-		}
-	case *Node_WithClause:
-		if o.WithClause != nil {
-			return o.WithClause
-		}
-	case *Node_CtesearchClause:
-		if o.CtesearchClause != nil {
-			return o.CtesearchClause
-		}
-	case *Node_CtecycleClause:
-		if o.CtecycleClause != nil {
-			return o.CtecycleClause
-		}
-	case *Node_CommonTableExpr:
-		if o.CommonTableExpr != nil {
-			return o.CommonTableExpr
-		}
-	case *Node_SelectStmt:
-		if o.SelectStmt != nil {
-			return o.SelectStmt
-		}
-	case *Node_GrantStmt:
-		if o.GrantStmt != nil {
-			return o.GrantStmt
-		}
-	case *Node_VariableSetStmt:
-		if o.VariableSetStmt != nil {
-			return o.VariableSetStmt
-		}
-	case *Node_DefineStmt:
-		if o.DefineStmt != nil {
-			return o.DefineStmt
-		}
-	case *Node_CommentStmt:
-		if o.CommentStmt != nil {
-			return o.CommentStmt
-		}
-	case *Node_CreateFunctionStmt:
-		if o.CreateFunctionStmt != nil {
-			return o.CreateFunctionStmt
-		}
-	case *Node_RenameStmt:
-		if o.RenameStmt != nil {
-			return o.RenameStmt
-		}
-	case *Node_CompositeTypeStmt:
-		if o.CompositeTypeStmt != nil {
-			return o.CompositeTypeStmt
-		}
-	case *Node_CreateEnumStmt:
-		if o.CreateEnumStmt != nil {
-			return o.CreateEnumStmt
-		}
-	case *Node_ViewStmt:
-		if o.ViewStmt != nil {
-			return o.ViewStmt
-		}
-	case *Node_CreateTableAsStmt:
-		if o.CreateTableAsStmt != nil {
-			return o.CreateTableAsStmt
-		}
-	}
-	return nil
-}
-
-// walkChildren calls Walk(v, c) for every message c directly below node.
-func walkChildren(v Visitor, node any) {
+// walkChildren calls Walk(v, c) for every node c directly below node.
+func walkChildren(v Visitor, node Node) {
 	switch n := node.(type) {
 	case *ColumnDef:
 		if n.TypeName != nil {
@@ -437,14 +22,10 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.CollClause)
 		}
 		for _, c := range n.Constraints {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Fdwoptions {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *TableLikeClause:
 		if n.Relation != nil {
@@ -455,19 +36,13 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Expr)
 		}
 		for _, c := range n.Collation {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Opclass {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Opclassopts {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *DefElem:
 		if n.Arg != nil {
@@ -478,36 +53,24 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Expr)
 		}
 		for _, c := range n.Collation {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Opclass {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *PartitionSpec:
 		for _, c := range n.PartParams {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *PartitionBoundSpec:
 		for _, c := range n.Listdatums {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Lowerdatums {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Upperdatums {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *PartitionCmd:
 		if n.Name != nil {
@@ -521,9 +84,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Relation)
 		}
 		for _, c := range n.Cmds {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *AlterTableCmd:
 		if n.Newowner != nil {
@@ -537,14 +98,10 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Relation)
 		}
 		for _, c := range n.TableElts {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.InhRelations {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Partbound != nil {
 			Walk(v, n.Partbound)
@@ -556,38 +113,26 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.OfTypename)
 		}
 		for _, c := range n.Constraints {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Options {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *Constraint:
 		if n.RawExpr != nil {
 			Walk(v, n.RawExpr)
 		}
 		for _, c := range n.Keys {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Including {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Exclusions {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Options {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.WhereClause != nil {
 			Walk(v, n.WhereClause)
@@ -596,66 +141,46 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Pktable)
 		}
 		for _, c := range n.FkAttrs {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.PkAttrs {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.FkDelSetCols {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.OldConpfeqop {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *CreateForeignTableStmt:
 		if n.BaseStmt != nil {
 			Walk(v, n.BaseStmt)
 		}
 		for _, c := range n.Options {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *IndexStmt:
 		if n.Relation != nil {
 			Walk(v, n.Relation)
 		}
 		for _, c := range n.IndexParams {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.IndexIncludingParams {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Options {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.WhereClause != nil {
 			Walk(v, n.WhereClause)
 		}
 		for _, c := range n.ExcludeOpNames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *Alias:
 		for _, c := range n.Colnames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *RangeVar:
 		if n.Alias != nil {
@@ -666,14 +191,10 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Xpr)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Refs {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *MergeSupportFunc:
 		if n.Xpr != nil {
@@ -691,18 +212,14 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Xpr)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *BoolExpr:
 		if n.Xpr != nil {
 			Walk(v, n.Xpr)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *SubLink:
 		if n.Xpr != nil {
@@ -712,9 +229,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Testexpr)
 		}
 		for _, c := range n.OperName {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Subselect != nil {
 			Walk(v, n.Subselect)
@@ -727,9 +242,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Arg)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Defresult != nil {
 			Walk(v, n.Defresult)
@@ -749,32 +262,24 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Xpr)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Colnames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *CoalesceExpr:
 		if n.Xpr != nil {
 			Walk(v, n.Xpr)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *MinMaxExpr:
 		if n.Xpr != nil {
 			Walk(v, n.Xpr)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *SQLValueFunction:
 		if n.Xpr != nil {
@@ -785,19 +290,13 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Xpr)
 		}
 		for _, c := range n.NamedArgs {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.ArgNames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *NullTest:
 		if n.Xpr != nil {
@@ -825,9 +324,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Rarg)
 		}
 		for _, c := range n.UsingClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.JoinUsingAlias != nil {
 			Walk(v, n.JoinUsingAlias)
@@ -840,31 +337,21 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *TypeName:
 		for _, c := range n.Names {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Typmods {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.ArrayBounds {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *ColumnRef:
 		for _, c := range n.Fields {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *A_Expr:
 		for _, c := range n.Name {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Lexpr != nil {
 			Walk(v, n.Lexpr)
@@ -884,25 +371,17 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Arg)
 		}
 		for _, c := range n.Collname {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *FuncCall:
 		for _, c := range n.Funcname {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.AggOrder {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.AggFilter != nil {
 			Walk(v, n.AggFilter)
@@ -922,15 +401,11 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Arg)
 		}
 		for _, c := range n.Indirection {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *A_ArrayExpr:
 		for _, c := range n.Elements {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *RangeSubselect:
 		if n.Subquery != nil {
@@ -941,17 +416,13 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *RangeFunction:
 		for _, c := range n.Functions {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Alias != nil {
 			Walk(v, n.Alias)
 		}
 		for _, c := range n.Coldeflist {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *RangeTableFunc:
 		if n.Docexpr != nil {
@@ -961,14 +432,10 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Rowexpr)
 		}
 		for _, c := range n.Namespaces {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Columns {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Alias != nil {
 			Walk(v, n.Alias)
@@ -988,14 +455,10 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Relation)
 		}
 		for _, c := range n.Method {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Repeatable != nil {
 			Walk(v, n.Repeatable)
@@ -1015,32 +478,11 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *List:
 		for _, c := range n.Items {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *A_Const:
-		switch o := n.Val.(type) {
-		case *A_Const_Ival:
-			if o.Ival != nil {
-				Walk(v, o.Ival)
-			}
-		case *A_Const_Fval:
-			if o.Fval != nil {
-				Walk(v, o.Fval)
-			}
-		case *A_Const_Boolval:
-			if o.Boolval != nil {
-				Walk(v, o.Boolval)
-			}
-		case *A_Const_Sval:
-			if o.Sval != nil {
-				Walk(v, o.Sval)
-			}
-		case *A_Const_Bsval:
-			if o.Bsval != nil {
-				Walk(v, o.Bsval)
-			}
+		if n.Val != nil {
+			Walk(v, n.Val)
 		}
 	case *RawStmt:
 		if n.Stmt != nil {
@@ -1090,9 +532,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Pathspec)
 		}
 		for _, c := range n.Passing {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Output != nil {
 			Walk(v, n.Output)
@@ -1104,8 +544,8 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.OnError)
 		}
 	case *JsonTablePathSpec:
-		if n.String_ != nil {
-			Walk(v, n.String_)
+		if n.String != nil {
+			Walk(v, n.String)
 		}
 	case *JsonTable:
 		if n.ContextItem != nil {
@@ -1115,14 +555,10 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Pathspec)
 		}
 		for _, c := range n.Passing {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Columns {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.OnError != nil {
 			Walk(v, n.OnError)
@@ -1141,9 +577,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Format)
 		}
 		for _, c := range n.Columns {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.OnEmpty != nil {
 			Walk(v, n.OnEmpty)
@@ -1181,18 +615,14 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *JsonObjectConstructor:
 		for _, c := range n.Exprs {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Output != nil {
 			Walk(v, n.Output)
 		}
 	case *JsonArrayConstructor:
 		for _, c := range n.Exprs {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Output != nil {
 			Walk(v, n.Output)
@@ -1215,9 +645,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.AggFilter)
 		}
 		for _, c := range n.AggOrder {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Over != nil {
 			Walk(v, n.Over)
@@ -1241,23 +669,17 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Rel)
 		}
 		for _, c := range n.ColNames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Options {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.ViewQuery != nil {
 			Walk(v, n.ViewQuery)
 		}
 	case *ResTarget:
 		for _, c := range n.Indirection {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Val != nil {
 			Walk(v, n.Val)
@@ -1267,20 +689,14 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Node)
 		}
 		for _, c := range n.UseOp {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *WindowDef:
 		for _, c := range n.PartitionClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.OrderClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.StartOffset != nil {
 			Walk(v, n.StartOffset)
@@ -1290,33 +706,23 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *LockingClause:
 		for _, c := range n.LockedRels {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *GroupingSet:
 		for _, c := range n.Content {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *WithClause:
 		for _, c := range n.Ctes {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *CTESearchClause:
 		for _, c := range n.SearchColList {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *CTECycleClause:
 		for _, c := range n.CycleColList {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.CycleMarkValue != nil {
 			Walk(v, n.CycleMarkValue)
@@ -1326,9 +732,7 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *CommonTableExpr:
 		for _, c := range n.Aliascolnames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Ctequery != nil {
 			Walk(v, n.Ctequery)
@@ -1340,69 +744,47 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.CycleClause)
 		}
 		for _, c := range n.Ctecolnames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Ctecoltypes {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Ctecoltypmods {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Ctecolcollations {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *SelectStmt:
 		for _, c := range n.DistinctClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.IntoClause != nil {
 			Walk(v, n.IntoClause)
 		}
 		for _, c := range n.TargetList {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.FromClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.WhereClause != nil {
 			Walk(v, n.WhereClause)
 		}
 		for _, c := range n.GroupClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.HavingClause != nil {
 			Walk(v, n.HavingClause)
 		}
 		for _, c := range n.WindowClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.ValuesLists {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.SortClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.LimitOffset != nil {
 			Walk(v, n.LimitOffset)
@@ -1411,9 +793,7 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.LimitCount)
 		}
 		for _, c := range n.LockingClause {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
@@ -1426,44 +806,30 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *GrantStmt:
 		for _, c := range n.Objects {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Privileges {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Grantees {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Grantor != nil {
 			Walk(v, n.Grantor)
 		}
 	case *VariableSetStmt:
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *DefineStmt:
 		for _, c := range n.Defnames {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Args {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Definition {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *CommentStmt:
 		if n.Object != nil {
@@ -1471,22 +837,16 @@ func walkChildren(v Visitor, node any) {
 		}
 	case *CreateFunctionStmt:
 		for _, c := range n.Funcname {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Parameters {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.ReturnType != nil {
 			Walk(v, n.ReturnType)
 		}
 		for _, c := range n.Options {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.SqlBody != nil {
 			Walk(v, n.SqlBody)
@@ -1503,37 +863,27 @@ func walkChildren(v Visitor, node any) {
 			Walk(v, n.Typevar)
 		}
 		for _, c := range n.Coldeflist {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *CreateEnumStmt:
 		for _, c := range n.TypeName {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		for _, c := range n.Vals {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *ViewStmt:
 		if n.View != nil {
 			Walk(v, n.View)
 		}
 		for _, c := range n.Aliases {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 		if n.Query != nil {
 			Walk(v, n.Query)
 		}
 		for _, c := range n.Options {
-			if c != nil {
-				Walk(v, c)
-			}
+			Walk(v, c)
 		}
 	case *CreateTableAsStmt:
 		if n.Query != nil {

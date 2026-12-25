@@ -13,18 +13,18 @@ import (
 
 // jsonFunc parses the SQL/JSON function at the current keyword, which a
 // "(" follows. ok is false for a keyword that is not one of them.
-func (g *gram) jsonFunc() (n *pgast.Node, ok bool, err error) {
+func (g *gram) jsonFunc() (n pgast.Node, ok bool, err error) {
 	t := g.peek()
 	switch t.str {
 	case "json":
 		n, err = g.jsonParse()
 	case "json_scalar":
 		g.i += 2
-		var e *pgast.Node
+		var e pgast.Node
 		if e, err = g.aExpr(); err == nil {
 			err = g.expectSelf(")")
 		}
-		n = &pgast.Node{Node: &pgast.Node_JsonScalarExpr{JsonScalarExpr: &pgast.JsonScalarExpr{Expr: e, Location: loc(t)}}}
+		n = &pgast.JsonScalarExpr{Expr: e, Location: loc(t)}
 	case "json_serialize":
 		g.i += 2
 		s := &pgast.JsonSerializeExpr{Location: loc(t)}
@@ -33,7 +33,7 @@ func (g *gram) jsonFunc() (n *pgast.Node, ok bool, err error) {
 				err = g.expectSelf(")")
 			}
 		}
-		n = &pgast.Node{Node: &pgast.Node_JsonSerializeExpr{JsonSerializeExpr: s}}
+		n = s
 	case "json_object":
 		n, err = g.jsonObject()
 	case "json_array":
@@ -45,7 +45,7 @@ func (g *gram) jsonFunc() (n *pgast.Node, ok bool, err error) {
 	case "merge_action":
 		g.i += 2
 		// msftype is TEXTOID.
-		n = &pgast.Node{Node: &pgast.Node_MergeSupportFunc{MergeSupportFunc: &pgast.MergeSupportFunc{Msftype: 25, Location: loc(t)}}}
+		n = &pgast.MergeSupportFunc{Msftype: 25, Location: loc(t)}
 		err = g.expectSelf(")")
 	default:
 		return nil, false, nil
@@ -58,7 +58,7 @@ func (g *gram) jsonFunc() (n *pgast.Node, ok bool, err error) {
 
 // jsonFormatDefault is makeJsonFormat(JS_FORMAT_DEFAULT, JS_ENC_DEFAULT, -1).
 func jsonFormatDefault() *pgast.JsonFormat {
-	return &pgast.JsonFormat{FormatType: pgast.JsonFormatType_JS_FORMAT_DEFAULT, Encoding: pgast.JsonEncoding_JS_ENC_DEFAULT, Location: -1}
+	return &pgast.JsonFormat{FormatType: pgast.JSFormatDefault, Encoding: pgast.JSEncDefault, Location: -1}
 }
 
 // isFormatJSON reports whether FORMAT_LA starts here: FORMAT before JSON.
@@ -72,7 +72,7 @@ func (g *gram) jsonFormatOpt() (*pgast.JsonFormat, error) {
 	}
 	t := g.next()
 	g.next() // JSON
-	f := &pgast.JsonFormat{FormatType: pgast.JsonFormatType_JS_FORMAT_JSON, Encoding: pgast.JsonEncoding_JS_ENC_DEFAULT, Location: loc(t)}
+	f := &pgast.JsonFormat{FormatType: pgast.JSFormatJSON, Encoding: pgast.JSEncDefault, Location: loc(t)}
 	if g.accept("encoding") {
 		name, err := g.colID()
 		if err != nil {
@@ -80,11 +80,11 @@ func (g *gram) jsonFormatOpt() (*pgast.JsonFormat, error) {
 		}
 		switch strings.ToLower(name) {
 		case "utf8":
-			f.Encoding = pgast.JsonEncoding_JS_ENC_UTF8
+			f.Encoding = pgast.JSEncUTF8
 		case "utf16":
-			f.Encoding = pgast.JsonEncoding_JS_ENC_UTF16
+			f.Encoding = pgast.JSEncUTF16
 		case "utf32":
-			f.Encoding = pgast.JsonEncoding_JS_ENC_UTF32
+			f.Encoding = pgast.JSEncUTF32
 		default:
 			return nil, g.errorAt(t, "unrecognized JSON encoding: "+name)
 		}
@@ -103,10 +103,6 @@ func (g *gram) jsonValueExpr() (*pgast.JsonValueExpr, error) {
 		return nil, err
 	}
 	return &pgast.JsonValueExpr{RawExpr: e, Format: f}, nil
-}
-
-func jsonValueNode(v *pgast.JsonValueExpr) *pgast.Node {
-	return &pgast.Node{Node: &pgast.Node_JsonValueExpr{JsonValueExpr: v}}
 }
 
 // jsonReturningOpt parses json_returning_clause_opt: [RETURNING Typename
@@ -153,7 +149,7 @@ func (g *gram) jsonNullOpt(def bool) (bool, error) {
 }
 
 // jsonParse parses JSON '(' json_value_expr json_key_uniqueness_constraint_opt ')'.
-func (g *gram) jsonParse() (*pgast.Node, error) {
+func (g *gram) jsonParse() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	v, err := g.jsonValueExpr()
@@ -164,14 +160,14 @@ func (g *gram) jsonParse() (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_JsonParseExpr{JsonParseExpr: &pgast.JsonParseExpr{
+	return &pgast.JsonParseExpr{
 		Expr: v, UniqueKeys: unique, Location: loc(t),
-	}}}, g.expectSelf(")")
+	}, g.expectSelf(")")
 }
 
 // jsonKeyValue parses json_name_and_value: c_expr VALUE json_value_expr or
 // a_expr ':' json_value_expr. first, if not nil, is the key already read.
-func (g *gram) jsonKeyValue(first *pgast.Node) (*pgast.Node, error) {
+func (g *gram) jsonKeyValue(first pgast.Node) (pgast.Node, error) {
 	key := first
 	if key == nil {
 		var err error
@@ -188,12 +184,12 @@ func (g *gram) jsonKeyValue(first *pgast.Node) (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_JsonKeyValue{JsonKeyValue: &pgast.JsonKeyValue{Key: key, Value: v}}}, nil
+	return &pgast.JsonKeyValue{Key: key, Value: v}, nil
 }
 
 // jsonKey parses the key of json_name_and_value: a c_expr that VALUE
 // follows, or else an a_expr that ':' follows.
-func (g *gram) jsonKey() (*pgast.Node, error) {
+func (g *gram) jsonKey() (pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -212,11 +208,11 @@ func (g *gram) jsonKey() (*pgast.Node, error) {
 
 // jsonObject parses JSON_OBJECT: the legacy json_object(func_arg_list),
 // the key/value form with its clauses, or only a RETURNING clause.
-func (g *gram) jsonObject() (*pgast.Node, error) {
+func (g *gram) jsonObject() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	c := &pgast.JsonObjectConstructor{Location: loc(t)}
-	node := &pgast.Node{Node: &pgast.Node_JsonObjectConstructor{JsonObjectConstructor: c}}
+	node := c
 	if g.isSelf(")") || g.is("returning") {
 		var err error
 		if c.Output, err = g.jsonReturningOpt(); err != nil {
@@ -259,8 +255,8 @@ func (g *gram) jsonObject() (*pgast.Node, error) {
 
 // jsonObjectLegacy parses the rest of json_object(func_arg_list), whose
 // first argument, if not nil, has been read.
-func (g *gram) jsonObjectLegacy(t token, first *pgast.Node) (*pgast.Node, error) {
-	var args []*pgast.Node
+func (g *gram) jsonObjectLegacy(t token, first pgast.Node) (pgast.Node, error) {
+	var args []pgast.Node
 	if first != nil {
 		args = append(args, first)
 		if !g.acceptSelf(",") {
@@ -280,13 +276,13 @@ func (g *gram) jsonObjectLegacy(t token, first *pgast.Node) (*pgast.Node, error)
 	return sqlLegacyJSONObject(args, t), g.expectSelf(")")
 }
 
-func sqlLegacyJSONObject(args []*pgast.Node, t token) *pgast.Node {
-	return funcCallNode(makeFuncCall(systemFuncName("json_object"), args, pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(t)))
+func sqlLegacyJSONObject(args []pgast.Node, t token) pgast.Node {
+	return makeFuncCall(systemFuncName("json_object"), args, pgast.CoerceExplicitCall, loc(t))
 }
 
 // jsonArray parses JSON_ARRAY: a list of values, a query, or only a
 // RETURNING clause.
-func (g *gram) jsonArray() (*pgast.Node, error) {
+func (g *gram) jsonArray() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	var err error
@@ -295,7 +291,7 @@ func (g *gram) jsonArray() (*pgast.Node, error) {
 		if c.Output, err = g.jsonReturningOpt(); err != nil {
 			return nil, err
 		}
-		return &pgast.Node{Node: &pgast.Node_JsonArrayConstructor{JsonArrayConstructor: c}}, g.expectSelf(")")
+		return c, g.expectSelf(")")
 	}
 	if g.startsSelect() {
 		sel, err := g.selectBody()
@@ -344,7 +340,7 @@ func (g *gram) jsonArray() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		c.Exprs = append(c.Exprs, jsonValueNode(v))
+		c.Exprs = append(c.Exprs, v)
 		if !g.acceptSelf(",") {
 			break
 		}
@@ -355,13 +351,13 @@ func (g *gram) jsonArray() (*pgast.Node, error) {
 	if c.Output, err = g.jsonReturningOpt(); err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_JsonArrayConstructor{JsonArrayConstructor: c}}, g.expectSelf(")")
+	return c, g.expectSelf(")")
 }
 
 // jsonArrayQuery parses the rest of JSON_ARRAY '(' select_no_parens
 // json_format_clause_opt json_returning_clause_opt ')' after the query.
-func (g *gram) jsonArrayQuery(t token, sel *pgast.SelectStmt) (*pgast.Node, error) {
-	q := &pgast.JsonArrayQueryConstructor{Query: selectNode(sel), AbsentOnNull: true, Location: loc(t)}
+func (g *gram) jsonArrayQuery(t token, sel *pgast.SelectStmt) (pgast.Node, error) {
+	q := &pgast.JsonArrayQueryConstructor{Query: sel, AbsentOnNull: true, Location: loc(t)}
 	var err error
 	if q.Format, err = g.jsonFormatOpt(); err != nil {
 		return nil, err
@@ -369,17 +365,17 @@ func (g *gram) jsonArrayQuery(t token, sel *pgast.SelectStmt) (*pgast.Node, erro
 	if q.Output, err = g.jsonReturningOpt(); err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_JsonArrayQueryConstructor{JsonArrayQueryConstructor: q}}, g.expectSelf(")")
+	return q, g.expectSelf(")")
 }
 
 // jsonAgg parses JSON_OBJECTAGG and JSON_ARRAYAGG with, outside
 // func_expr_windowless, their FILTER and OVER clauses.
-func (g *gram) jsonAgg() (*pgast.Node, error) {
+func (g *gram) jsonAgg() (pgast.Node, error) {
 	windowless := g.windowless
 	t := g.next()
 	g.next() // (
 	ac := &pgast.JsonAggConstructor{Location: loc(t)}
-	var node *pgast.Node
+	var node pgast.Node
 	var err error
 	if t.str == "json_objectagg" {
 		agg := &pgast.JsonObjectAgg{Constructor: ac}
@@ -387,14 +383,14 @@ func (g *gram) jsonAgg() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		agg.Arg = kv.GetJsonKeyValue()
+		agg.Arg = as[*pgast.JsonKeyValue](kv)
 		if agg.AbsentOnNull, err = g.jsonNullOpt(false); err != nil {
 			return nil, err
 		}
 		if agg.Unique, err = g.jsonUniqueOpt(); err != nil {
 			return nil, err
 		}
-		node = &pgast.Node{Node: &pgast.Node_JsonObjectAgg{JsonObjectAgg: agg}}
+		node = agg
 	} else {
 		agg := &pgast.JsonArrayAgg{Constructor: ac}
 		if agg.Arg, err = g.jsonValueExpr(); err != nil {
@@ -408,7 +404,7 @@ func (g *gram) jsonAgg() (*pgast.Node, error) {
 		if agg.AbsentOnNull, err = g.jsonNullOpt(true); err != nil {
 			return nil, err
 		}
-		node = &pgast.Node{Node: &pgast.Node_JsonArrayAgg{JsonArrayAgg: agg}}
+		node = agg
 	}
 	if ac.Output, err = g.jsonReturningOpt(); err != nil {
 		return nil, err
@@ -426,17 +422,17 @@ func (g *gram) jsonAgg() (*pgast.Node, error) {
 
 // jsonQueryFunc parses JSON_EXISTS, JSON_VALUE and JSON_QUERY: the context
 // item, the path and the clauses each takes.
-func (g *gram) jsonQueryFunc() (*pgast.Node, error) {
+func (g *gram) jsonQueryFunc() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
-	f := &pgast.JsonFuncExpr{Wrapper: pgast.JsonWrapper_JSW_UNSPEC, Quotes: pgast.JsonQuotes_JS_QUOTES_UNSPEC, Location: loc(t)}
+	f := &pgast.JsonFuncExpr{Wrapper: pgast.JSWUnspec, Quotes: pgast.JSQuotesUnspec, Location: loc(t)}
 	switch t.str {
 	case "json_exists":
-		f.Op = pgast.JsonExprOp_JSON_EXISTS_OP
+		f.Op = pgast.JSONExistsOp
 	case "json_value":
-		f.Op = pgast.JsonExprOp_JSON_VALUE_OP
+		f.Op = pgast.JSONValueOp
 	default:
-		f.Op = pgast.JsonExprOp_JSON_QUERY_OP
+		f.Op = pgast.JSONQueryOp
 	}
 	var err error
 	if f.ContextItem, err = g.jsonValueExpr(); err != nil {
@@ -451,7 +447,7 @@ func (g *gram) jsonQueryFunc() (*pgast.Node, error) {
 	if f.Passing, err = g.jsonPassingOpt(); err != nil {
 		return nil, err
 	}
-	if f.Op == pgast.JsonExprOp_JSON_EXISTS_OP {
+	if f.Op == pgast.JSONExistsOp {
 		if f.OnError, err = g.jsonOnErrorOpt(); err != nil {
 			return nil, err
 		}
@@ -459,7 +455,7 @@ func (g *gram) jsonQueryFunc() (*pgast.Node, error) {
 		if f.Output, err = g.jsonReturningOpt(); err != nil {
 			return nil, err
 		}
-		if f.Op == pgast.JsonExprOp_JSON_QUERY_OP {
+		if f.Op == pgast.JSONQueryOp {
 			if f.Wrapper, err = g.jsonWrapper(); err != nil {
 				return nil, err
 			}
@@ -471,16 +467,16 @@ func (g *gram) jsonQueryFunc() (*pgast.Node, error) {
 			return nil, err
 		}
 	}
-	return &pgast.Node{Node: &pgast.Node_JsonFuncExpr{JsonFuncExpr: f}}, g.expectSelf(")")
+	return f, g.expectSelf(")")
 }
 
 // jsonPassingOpt parses json_passing_clause_opt: [PASSING json_value_expr
 // AS ColLabel, ...].
-func (g *gram) jsonPassingOpt() ([]*pgast.Node, error) {
+func (g *gram) jsonPassingOpt() ([]pgast.Node, error) {
 	if !g.accept("passing") {
 		return nil, nil
 	}
-	var list []*pgast.Node
+	var list []pgast.Node
 	for {
 		v, err := g.jsonValueExpr()
 		if err != nil {
@@ -493,7 +489,7 @@ func (g *gram) jsonPassingOpt() ([]*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		list = append(list, &pgast.Node{Node: &pgast.Node_JsonArgument{JsonArgument: &pgast.JsonArgument{Val: v, Name: name}}})
+		list = append(list, &pgast.JsonArgument{Val: v, Name: name})
 		if !g.acceptSelf(",") {
 			return list, nil
 		}
@@ -506,30 +502,30 @@ func (g *gram) jsonWrapper() (pgast.JsonWrapper, error) {
 	switch {
 	case g.accept("without"):
 		g.accept("array")
-		return pgast.JsonWrapper_JSW_NONE, g.expect("wrapper")
+		return pgast.JSWNone, g.expect("wrapper")
 	case g.accept("with"):
-		w := pgast.JsonWrapper_JSW_UNCONDITIONAL
+		w := pgast.JSWUnconditional
 		if g.accept("conditional") {
-			w = pgast.JsonWrapper_JSW_CONDITIONAL
+			w = pgast.JSWConditional
 		} else {
 			g.accept("unconditional")
 		}
 		g.accept("array")
 		return w, g.expect("wrapper")
 	}
-	return pgast.JsonWrapper_JSW_UNSPEC, nil
+	return pgast.JSWUnspec, nil
 }
 
 // jsonQuotes parses json_quotes_clause_opt: [KEEP | OMIT QUOTES [ON SCALAR
 // STRING]].
 func (g *gram) jsonQuotes() (pgast.JsonQuotes, error) {
-	q := pgast.JsonQuotes_JS_QUOTES_KEEP
+	q := pgast.JSQuotesKeep
 	switch {
 	case g.accept("keep"):
 	case g.accept("omit"):
-		q = pgast.JsonQuotes_JS_QUOTES_OMIT
+		q = pgast.JSQuotesOmit
 	default:
-		return pgast.JsonQuotes_JS_QUOTES_UNSPEC, nil
+		return pgast.JSQuotesUnspec, nil
 	}
 	if err := g.expect("quotes"); err != nil {
 		return 0, err
@@ -559,25 +555,25 @@ func (g *gram) jsonBehavior() (*pgast.JsonBehavior, error) {
 	b := &pgast.JsonBehavior{Location: loc(t)}
 	switch t.str {
 	case "default":
-		b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_DEFAULT
+		b.Btype = pgast.JSONBehaviorDefault
 		var err error
 		if b.Expr, err = g.aExpr(); err != nil {
 			return nil, err
 		}
 	case "error":
-		b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_ERROR
+		b.Btype = pgast.JSONBehaviorError
 	case "null":
-		b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_NULL
+		b.Btype = pgast.JSONBehaviorNull
 	case "true":
-		b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_TRUE
+		b.Btype = pgast.JSONBehaviorTrue
 	case "false":
-		b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_FALSE
+		b.Btype = pgast.JSONBehaviorFalse
 	case "unknown":
-		b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_UNKNOWN
+		b.Btype = pgast.JSONBehaviorUnknown
 	default: // EMPTY
-		b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_EMPTY_ARRAY
+		b.Btype = pgast.JSONBehaviorEmptyArray
 		if g.accept("object") {
-			b.Btype = pgast.JsonBehaviorType_JSON_BEHAVIOR_EMPTY_OBJECT
+			b.Btype = pgast.JSONBehaviorEmptyObject
 		} else {
 			g.accept("array")
 		}
@@ -629,14 +625,14 @@ func (g *gram) jsonOnErrorOpt() (*pgast.JsonBehavior, error) {
 // jsonPathSpec is makeJsonTablePathSpec.
 func jsonPathSpec(s token, name string, nameLoc int32) *pgast.JsonTablePathSpec {
 	return &pgast.JsonTablePathSpec{
-		String_: pgast.MakeAConstStrNode(s.str, loc(s)), Name: name, NameLocation: nameLoc, Location: loc(s),
+		String: makeStringConst(s.str, loc(s)), Name: name, NameLocation: nameLoc, Location: loc(s),
 	}
 }
 
 // jsonTable parses json_table in FROM: JSON_TABLE '(' json_value_expr ','
 // a_expr [AS name] [PASSING ...] COLUMNS '(' ... ')' [json_behavior ON
 // ERROR] ')', with its alias.
-func (g *gram) jsonTable(lateral bool) (*pgast.Node, error) {
+func (g *gram) jsonTable(lateral bool) (pgast.Node, error) {
 	t := g.next()
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
@@ -678,7 +674,7 @@ func (g *gram) jsonTable(lateral bool) (*pgast.Node, error) {
 		return nil, err
 	}
 	// The action checks the path once the whole JSON_TABLE is read.
-	c := path.GetAConst()
+	c := as[*pgast.A_Const](path)
 	if c == nil || c.GetSval() == nil {
 		return nil, g.errorAt(pathTok, "only string constants are supported in JSON_TABLE path specification")
 	}
@@ -686,11 +682,11 @@ func (g *gram) jsonTable(lateral bool) (*pgast.Node, error) {
 	if jt.Alias, _, err = g.aliasClause(false); err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_JsonTable{JsonTable: jt}}, nil
+	return jt, nil
 }
 
 // jsonTableColumns parses '(' json_table_column_definition_list ')'.
-func (g *gram) jsonTableColumns() ([]*pgast.Node, error) {
+func (g *gram) jsonTableColumns() ([]pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -698,13 +694,13 @@ func (g *gram) jsonTableColumns() ([]*pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var cols []*pgast.Node
+	var cols []pgast.Node
 	for {
 		c, err := g.jsonTableColumn()
 		if err != nil {
 			return nil, err
 		}
-		cols = append(cols, &pgast.Node{Node: &pgast.Node_JsonTableColumn{JsonTableColumn: c}})
+		cols = append(cols, c)
 		if !g.acceptSelf(",") {
 			return cols, g.expectSelf(")")
 		}
@@ -741,8 +737,8 @@ func (g *gram) jsonTableColumn() (*pgast.JsonTableColumn, error) {
 		if err != nil {
 			return nil, err
 		}
-		c.Coltype, c.Pathspec, c.Columns = pgast.JsonTableColumnType_JTC_NESTED, jsonPathSpec(s, name, nameLoc), cols
-		c.Wrapper, c.Quotes = pgast.JsonWrapper_JSW_UNSPEC, pgast.JsonQuotes_JS_QUOTES_UNSPEC
+		c.Coltype, c.Pathspec, c.Columns = pgast.JTCNested, jsonPathSpec(s, name, nameLoc), cols
+		c.Wrapper, c.Quotes = pgast.JSWUnspec, pgast.JSQuotesUnspec
 		return c, nil
 	}
 	var err error
@@ -750,19 +746,19 @@ func (g *gram) jsonTableColumn() (*pgast.JsonTableColumn, error) {
 		return nil, err
 	}
 	if g.accept("for") {
-		c.Coltype = pgast.JsonTableColumnType_JTC_FOR_ORDINALITY
-		c.Wrapper, c.Quotes = pgast.JsonWrapper_JSW_UNSPEC, pgast.JsonQuotes_JS_QUOTES_UNSPEC
+		c.Coltype = pgast.JTCForOrdinality
+		c.Wrapper, c.Quotes = pgast.JSWUnspec, pgast.JSQuotesUnspec
 		return c, g.expect("ordinality")
 	}
 	if c.TypeName, err = g.typeName(); err != nil {
 		return nil, err
 	}
-	c.Coltype, c.Format = pgast.JsonTableColumnType_JTC_REGULAR, jsonFormatDefault()
+	c.Coltype, c.Format = pgast.JTCRegular, jsonFormatDefault()
 	exists := g.accept("exists")
 	if exists {
-		c.Coltype, c.Wrapper, c.Quotes = pgast.JsonTableColumnType_JTC_EXISTS, pgast.JsonWrapper_JSW_NONE, pgast.JsonQuotes_JS_QUOTES_UNSPEC
+		c.Coltype, c.Wrapper, c.Quotes = pgast.JTCExists, pgast.JSWNone, pgast.JSQuotesUnspec
 	} else if g.isFormatJSON() {
-		c.Coltype = pgast.JsonTableColumnType_JTC_FORMATTED
+		c.Coltype = pgast.JTCFormatted
 		if c.Format, err = g.jsonFormatOpt(); err != nil {
 			return nil, err
 		}

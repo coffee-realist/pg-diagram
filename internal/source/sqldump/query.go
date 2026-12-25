@@ -14,7 +14,7 @@ import (
 // deparseExpr prints an expression in PostgreSQL syntax as libpg_query's
 // deparser prints it in a select list ("SELECT <expr>"). It returns "" for
 // nil or for an expression the deparser does not support.
-func deparseExpr(n *pgast.Node) string {
+func deparseExpr(n pgast.Node) string {
 	if n == nil {
 		return ""
 	}
@@ -29,13 +29,13 @@ func deparseExpr(n *pgast.Node) string {
 
 // unqualifyPublicTypes drops the "public." qualifier of type names inside an
 // expression, so casts print as format_type would: 'a'::order_status.
-func unqualifyPublicTypes(n *pgast.Node) {
-	pgast.Inspect(n, func(m any) bool {
+func unqualifyPublicTypes(n pgast.Node) {
+	pgast.Inspect(n, func(m pgast.Node) bool {
 		tn, ok := m.(*pgast.TypeName)
 		if !ok {
 			return true
 		}
-		if names := tn.GetNames(); len(names) == 2 && names[0].GetString_().GetSval() == "public" {
+		if names := tn.GetNames(); len(names) == 2 && as[*pgast.String](names[0]).GetSval() == "public" {
 			tn.Names = names[1:]
 		}
 		return false
@@ -46,7 +46,7 @@ func unqualifyPublicTypes(n *pgast.Node) {
 // nodes anywhere in the tree (joins, subqueries, CTE bodies, sublinks),
 // except references to CTE names in scope. The result is qualified, sorted
 // and free of duplicates.
-func (p *parser) dependencies(query *pgast.Node) []schema.Name {
+func (p *parser) dependencies(query pgast.Node) []schema.Name {
 	set := map[schema.Name]struct{}{}
 	pgast.Walk(depsVisitor{p: p, set: set}, query)
 	if len(set) == 0 {
@@ -72,7 +72,7 @@ type depsVisitor struct {
 	set  map[schema.Name]struct{}
 }
 
-func (v depsVisitor) Visit(node any) pgast.Visitor {
+func (v depsVisitor) Visit(node pgast.Node) pgast.Visitor {
 	switch msg := node.(type) {
 	case *pgast.RangeVar:
 		if msg.GetSchemaname() == "" && v.ctes[msg.GetRelname()] {
@@ -89,7 +89,7 @@ func (v depsVisitor) Visit(node any) pgast.Visitor {
 				inner[k] = true
 			}
 			for _, c := range wc.GetCtes() {
-				if name := c.GetCommonTableExpr().GetCtename(); name != "" {
+				if name := as[*pgast.CommonTableExpr](c).GetCtename(); name != "" {
 					inner[name] = true
 				}
 			}
@@ -121,12 +121,12 @@ func (p *parser) selectColumns(sel *pgast.SelectStmt, outer map[string]*schema.R
 	}
 	ctes := p.cteRelations(sel.GetWithClause(), outer, depth)
 	// A set operation takes its column names and types from the left branch.
-	for sel.GetOp() != pgast.SetOperation_SETOP_NONE && sel.GetLarg() != nil {
+	for sel.GetOp() != pgast.SetOpNone && sel.GetLarg() != nil {
 		sel = sel.GetLarg()
 		ctes = p.cteRelations(sel.GetWithClause(), ctes, depth)
 	}
 	if vl := sel.GetValuesLists(); len(vl) > 0 {
-		for i := range vl[0].GetList().GetItems() {
+		for i := range as[*pgast.List](vl[0]).GetItems() {
 			cols = append(cols, schema.Column{Name: "column" + strconv.Itoa(i+1)})
 		}
 		return cols
@@ -136,14 +136,14 @@ func (p *parser) selectColumns(sel *pgast.SelectStmt, outer map[string]*schema.R
 		scope = p.fromScope(scope, f, ctes, depth)
 	}
 	for _, t := range sel.GetTargetList() {
-		rt := t.GetResTarget()
+		rt := as[*pgast.ResTarget](t)
 		if rt == nil {
 			continue
 		}
 		if len(cols) >= maxColumns {
 			break
 		}
-		if cr := rt.GetVal().GetColumnRef(); cr != nil && isStar(cr) {
+		if cr := as[*pgast.ColumnRef](rt.GetVal()); cr != nil && isStar(cr) {
 			cols = append(cols, expandStar(cr, scope)...)
 			continue
 		}
@@ -167,12 +167,12 @@ func (p *parser) cteRelations(wc *pgast.WithClause, outer map[string]*schema.Rel
 		out[k] = v
 	}
 	for _, c := range wc.GetCtes() {
-		cte := c.GetCommonTableExpr()
+		cte := as[*pgast.CommonTableExpr](c)
 		if cte == nil || cte.GetCtename() == "" {
 			continue
 		}
 		r := &schema.Relation{Name: schema.Name{Name: cte.GetCtename()}}
-		r.Columns = p.selectColumns(cte.GetCtequery().GetSelectStmt(), out, depth+1)
+		r.Columns = p.selectColumns(as[*pgast.SelectStmt](cte.GetCtequery()), out, depth+1)
 		for i, a := range strList(cte.GetAliascolnames()) {
 			if i < len(r.Columns) {
 				r.Columns[i].Name = a
@@ -184,42 +184,39 @@ func (p *parser) cteRelations(wc *pgast.WithClause, outer map[string]*schema.Rel
 }
 
 // fromScope appends the relations a FROM item makes visible.
-func (p *parser) fromScope(scope []scopeEntry, n *pgast.Node, ctes map[string]*schema.Relation, depth int) []scopeEntry {
-	switch {
-	case n.GetRangeVar() != nil:
-		rv := n.GetRangeVar()
-		e := scopeEntry{alias: rv.GetRelname()}
-		if a := rv.GetAlias().GetAliasname(); a != "" {
+func (p *parser) fromScope(scope []scopeEntry, n pgast.Node, ctes map[string]*schema.Relation, depth int) []scopeEntry {
+	switch n := n.(type) {
+	case *pgast.RangeVar:
+		e := scopeEntry{alias: n.GetRelname()}
+		if a := n.GetAlias().GetAliasname(); a != "" {
 			e.alias, e.aliased = a, true
 		}
-		if cte, ok := ctes[rv.GetRelname()]; ok && rv.GetSchemaname() == "" {
+		if cte, ok := ctes[n.GetRelname()]; ok && n.GetSchemaname() == "" {
 			e.rel = cte
 		} else {
-			e.name = p.refName(rv)
+			e.name = p.refName(n)
 			e.rel = p.rels[e.name]
 		}
 		return append(scope, e)
-	case n.GetJoinExpr() != nil:
-		j := n.GetJoinExpr()
-		scope = p.fromScope(scope, j.GetLarg(), ctes, depth)
-		return p.fromScope(scope, j.GetRarg(), ctes, depth)
-	case n.GetRangeSubselect() != nil:
-		rs := n.GetRangeSubselect()
+	case *pgast.JoinExpr:
+		scope = p.fromScope(scope, n.GetLarg(), ctes, depth)
+		return p.fromScope(scope, n.GetRarg(), ctes, depth)
+	case *pgast.RangeSubselect:
 		r := &schema.Relation{}
-		r.Columns = p.selectColumns(rs.GetSubquery().GetSelectStmt(), ctes, depth+1)
-		return append(scope, scopeEntry{alias: rs.GetAlias().GetAliasname(), rel: r})
+		r.Columns = p.selectColumns(as[*pgast.SelectStmt](n.GetSubquery()), ctes, depth+1)
+		return append(scope, scopeEntry{alias: n.GetAlias().GetAliasname(), rel: r})
 	}
 	return scope
 }
 
 // exprType returns the type of a column reference resolved through the
 // FROM scope, or of a cast; "" when it cannot be told without the catalog.
-func (p *parser) exprType(n *pgast.Node, scope []scopeEntry) string {
-	if tc := n.GetTypeCast(); tc != nil && tc.GetTypeName() != nil {
+func (p *parser) exprType(n pgast.Node, scope []scopeEntry) string {
+	if tc := as[*pgast.TypeCast](n); tc != nil && tc.GetTypeName() != nil {
 		typ, _ := p.formatType(tc.GetTypeName())
 		return typ
 	}
-	cr := n.GetColumnRef()
+	cr := as[*pgast.ColumnRef](n)
 	if cr == nil {
 		return ""
 	}
@@ -262,7 +259,7 @@ func (e *scopeEntry) matches(qual []string) bool {
 
 func isStar(cr *pgast.ColumnRef) bool {
 	f := cr.GetFields()
-	return len(f) > 0 && f[len(f)-1].GetAStar() != nil
+	return len(f) > 0 && as[*pgast.A_Star](f[len(f)-1]) != nil
 }
 
 // expandStar lists the columns that "*" or "t.*" stands for, as far as the
@@ -287,58 +284,57 @@ func expandStar(cr *pgast.ColumnRef, scope []scopeEntry) []schema.Column {
 
 // figureColname follows PostgreSQL's FigureColname for the common cases:
 // the name a select-list item gets when it has no AS.
-func figureColname(n *pgast.Node) string {
-	switch {
-	case n.GetColumnRef() != nil:
-		if f := strList(n.GetColumnRef().GetFields()); len(f) > 0 {
+func figureColname(n pgast.Node) string {
+	switch n := n.(type) {
+	case *pgast.ColumnRef:
+		if f := strList(n.GetFields()); len(f) > 0 {
 			return f[len(f)-1]
 		}
-	case n.GetFuncCall() != nil:
-		if f := strList(n.GetFuncCall().GetFuncname()); len(f) > 0 {
+	case *pgast.FuncCall:
+		if f := strList(n.GetFuncname()); len(f) > 0 {
 			return f[len(f)-1]
 		}
-	case n.GetTypeCast() != nil:
-		if name := figureColname(n.GetTypeCast().GetArg()); name != "?column?" {
+	case *pgast.TypeCast:
+		if name := figureColname(n.GetArg()); name != "?column?" {
 			return name
 		}
-		if f := strList(n.GetTypeCast().GetTypeName().GetNames()); len(f) > 0 {
+		if f := strList(n.GetTypeName().GetNames()); len(f) > 0 {
 			return f[len(f)-1]
 		}
-	case n.GetAIndirection() != nil:
-		ind := n.GetAIndirection().GetIndirection()
+	case *pgast.A_Indirection:
+		ind := n.GetIndirection()
 		for i := len(ind) - 1; i >= 0; i-- {
-			if s := ind[i].GetString_(); s != nil {
+			if s := as[*pgast.String](ind[i]); s != nil {
 				return s.GetSval()
 			}
 		}
-		return figureColname(n.GetAIndirection().GetArg())
-	case n.GetCaseExpr() != nil:
+		return figureColname(n.GetArg())
+	case *pgast.CaseExpr:
 		return "case"
-	case n.GetCoalesceExpr() != nil:
+	case *pgast.CoalesceExpr:
 		return "coalesce"
-	case n.GetNullIfExpr() != nil:
+	case *pgast.NullIfExpr:
 		return "nullif"
-	case n.GetMinMaxExpr() != nil:
-		if n.GetMinMaxExpr().GetOp() == pgast.MinMaxOp_IS_LEAST {
+	case *pgast.MinMaxExpr:
+		if n.GetOp() == pgast.IsLeast {
 			return "least"
 		}
 		return "greatest"
-	case n.GetAArrayExpr() != nil:
+	case *pgast.A_ArrayExpr:
 		return "array"
-	case n.GetRowExpr() != nil:
+	case *pgast.RowExpr:
 		return "row"
-	case n.GetSqlvalueFunction() != nil:
-		return sqlValueFunctionName(n.GetSqlvalueFunction().GetOp())
-	case n.GetSubLink() != nil:
-		sl := n.GetSubLink()
-		switch sl.GetSubLinkType() {
-		case pgast.SubLinkType_EXISTS_SUBLINK:
+	case *pgast.SQLValueFunction:
+		return sqlValueFunctionName(n.GetOp())
+	case *pgast.SubLink:
+		switch n.GetSubLinkType() {
+		case pgast.ExistsSubLink:
 			return "exists"
-		case pgast.SubLinkType_ARRAY_SUBLINK:
+		case pgast.ArraySubLink:
 			return "array"
-		case pgast.SubLinkType_EXPR_SUBLINK:
-			if tl := sl.GetSubselect().GetSelectStmt().GetTargetList(); len(tl) == 1 {
-				rt := tl[0].GetResTarget()
+		case pgast.ExprSubLink:
+			if tl := as[*pgast.SelectStmt](n.GetSubselect()).GetTargetList(); len(tl) == 1 {
+				rt := as[*pgast.ResTarget](tl[0])
 				if rt.GetName() != "" {
 					return rt.GetName()
 				}
@@ -353,4 +349,11 @@ func sqlValueFunctionName(op pgast.SQLValueFunctionOp) string {
 	name := strings.TrimPrefix(op.String(), "SVFOP_")
 	name = strings.TrimSuffix(name, "_N")
 	return strings.ToLower(name)
+}
+
+// as returns n as the node type T, or nil when n is nil or another kind
+// of node.
+func as[T pgast.Node](n pgast.Node) T {
+	t, _ := n.(T)
+	return t
 }

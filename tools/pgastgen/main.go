@@ -1,6 +1,7 @@
 // Command pgastgen writes the generated code of package pgast from its
-// schema, the hand-maintained files schema_*.go: getters, oneof wrappers,
-// enum names, the walker and the JSON codec of oneofs.
+// schema, the hand-maintained files schema_*.go: the methods that make the
+// structs nodes, getters, enum names, the walker and the JSON codec of the
+// nodes that hold other nodes.
 //
 //	go generate ./pkg/pgast
 //	go run ./tools/pgastgen -dir pkg/pgast
@@ -9,40 +10,51 @@
 //
 // A schema file declares node structs and enums and nothing else.
 //
-// A struct is a parse node. Every exported field has a json tag with the
-// key that libpg_query's JSON uses for it. The tags are the ones
-// encoding/json reads, so they also hold the rules of the JSON output:
-// `json:"key,omitempty"` is left out when it holds the zero value, as
-// libpg_query does for almost every field, and `json:"key"` is always
-// written (libpg_query writes the fields of the value nodes String, Float,
-// BitString and Boolean even when they are empty). Integers, uint64 among
-// them, are written as JSON numbers, as libpg_query writes them.
+// Every struct is a parse node: the generator gives it the method of the
+// interface Node, so that a field or a list of type Node can hold it. Node
+// and Value, the interface of the value nodes, are declared by hand in
+// node.go, never in the schema.
 //
-// A field whose type is an interface named is<Message>_<Field>, tagged
-// `json:"-"`, is a oneof: it holds one of several variants. The generator
-// declares the interface and writes the JSON of the struct by hand: the
-// variant that is set becomes one more key. A struct has at most one oneof.
+// Every exported field has a json tag with the key that libpg_query's JSON
+// uses for it. The tags are the ones encoding/json reads, so they also hold
+// the rules of the JSON output: `json:"key,omitempty"` is left out when it
+// holds the zero value, as libpg_query does for almost every field, and
+// `json:"key"` is always written (libpg_query writes the fields of the value
+// nodes String, Float, BitString and Boolean even when they are empty).
+// Integers, uint64 among them, are written as JSON numbers, as libpg_query
+// writes them. An enum field has no omitempty: libpg_query writes every
+// enum, even the value that is 0 in C, as in "op":"SETOP_NONE".
 //
-// Directives, in the doc comment of a struct, say the rest:
+// A field holds a string, a bool, an int32, uint32, int64, uint64 or
+// float64, an enum, a pointer to a struct of the schema, a slice of such
+// pointers, a Node or a []Node; a Node or a list is never held through a
+// pointer, and its tag has omitempty, as libpg_query leaves out a NULL
+// field. A Node is written as libpg_query writes it, as an object with one
+// key, the name of the node's struct ({"ColumnRef":{...}}); a nil pointer in
+// a Node, or a nil element of a list, is written as {}. The generator writes the JSON of each struct with a
+// Node or []Node field; encoding/json handles the other structs by their
+// tags.
 //
-//   - //pgast:node makes the struct a variant of Node.Node: the generator
-//     writes a wrapper Node_X{X *T} and a getter Node.GetX, where X is T
-//     without underscores, and the JSON key is the name of T. //pgast:node X
-//     gives X when it is not that name, as for String (String_) and
-//     CTECycleClause (CtecycleClause); these names are part of the API.
-//   - //pgast:variant Message.Field makes a struct with a single field a
-//     variant of that oneof, written by hand; its field's json tag is the
-//     JSON key of the variant (A_Const_Ival holds the "ival" of an A_Const).
-//   - //pgast:custom-marshal says the MarshalJSON of a struct with a oneof
-//     is written by hand in another file of the package; the generator
-//     writes only its UnmarshalJSON. A_Const uses it, as libpg_query writes
-//     it by rules of its own.
+// One directive, //pgast:custom-json in the doc comment of a struct, says
+// that the MarshalJSON and UnmarshalJSON of the struct are written by hand
+// in another file of the package; the generator writes no JSON code for it.
+// Only such a struct may have a field of type Value or with the json key -.
+// A_Const uses it, as libpg_query writes it by rules of its own.
 //
-// An enum is a defined type of int32 with typed constants named
-// Enum_VALUE; the JSON writes VALUE. Zero is the value Enum_..._UNDEFINED.
+// An enum is a defined type of int32 with its values in one constant group
+// of the iota form, numbered from zero in PostgreSQL's order:
 //
-// Decoding of every generated UnmarshalJSON refuses unknown keys and more
-// than one variant.
+//	const (
+//		SortByDefault SortByDir = iota // SORTBY_DEFAULT
+//		SortByAsc                      // SORTBY_ASC
+//	)
+//
+// The first constant has the enum type and the value iota, the others only
+// a name, and the line comment of each is its PostgreSQL name, which is its
+// name in JSON. Any other form is refused.
+//
+// Every generated UnmarshalJSON refuses unknown keys, a Node object with
+// more than one key and an unknown node name.
 package main
 
 import (
@@ -59,54 +71,59 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 )
 
 type enumValue struct {
-	name   string // Go constant, e.g. SetOperation_SETOP_NONE
-	json   string // name in JSON, e.g. SETOP_NONE
-	number int64
+	name string // Go constant, e.g. SetOperationNone
+	json string // name in JSON, e.g. SETOP_NONE
 }
 
 type enum struct {
 	name   string
-	values []enumValue
+	values []enumValue // in the order of their numbers, from 0
 }
 
+// kind tells how a field takes part in walking and in the JSON of nodes.
+type kind int
+
+const (
+	scalar   kind = iota
+	message1      // *Msg
+	messages      // []*Msg
+	node1         // Node or Value
+	nodes         // []Node or []Value
+)
+
 type field struct {
-	name string // Go name
-	typ  string // Go type as written in the schema
-	json string // JSON key, "-" for a oneof
-	// oneof is the interface type of a oneof field, empty for other fields.
-	oneof string
+	name   string // Go name
+	typ    string // Go type as written in the schema
+	tag    string // the tag literal, quotes included
+	json   string // JSON key
+	omit   bool   // the json tag has omitempty
+	kind   kind
+	isEnum bool
 }
 
 type message struct {
-	name          string
-	fields        []field
-	customMarshal bool
+	name       string
+	fields     []field
+	customJSON bool
 }
 
-// variant is one case of a oneof: the wrapper struct and its single field.
-type variant struct {
-	wrapper string // e.g. Node_SelectStmt
-	field   string // e.g. SelectStmt
-	typ     string // e.g. *SelectStmt
-	json    string // key in JSON, e.g. SelectStmt
-	// generated is true for a wrapper the generator declares (Node's).
-	generated bool
+// hasNodes reports whether m holds a Node or a []Node, whose JSON the
+// generator writes.
+func (m message) hasNodes() bool {
+	return slices.ContainsFunc(m.fields, func(f field) bool { return f.kind == node1 || f.kind == nodes })
 }
 
 type schema struct {
 	enums    []enum
 	messages []message
-	oneofs   map[string][]variant // interface name -> variants in schema order
 }
-
-// nodeOneof is the oneof that //pgast:node adds variants to.
-const nodeOneof = "isNode_Node"
 
 func main() {
 	dir := flag.String("dir", ".", "directory of package pgast")
@@ -178,58 +195,68 @@ func render(s *schema) (map[string][]byte, error) {
 	return out, nil
 }
 
-// decl is a type of the schema with its directives.
+// decl is a struct of the schema with its directives.
 type decl struct {
 	pos        token.Position
 	name       string
 	st         *ast.StructType
-	directives map[string]string // name -> argument
+	directives map[string]bool
 }
 
+// handWritten are the types of package pgast that the schema uses but does
+// not declare.
+var handWritten = []string{"Node", "Value"}
+
 func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
-	s := &schema{oneofs: map[string][]variant{}}
+	s := &schema{}
 	enums := map[string]int{} // name -> index in s.enums
 	var structs []decl
-	var consts []*ast.ValueSpec
+	var consts []*ast.GenDecl
 	used := map[*ast.Comment]bool{} // directive comments read from a type's doc
 	for _, f := range files {
 		for _, d := range f.Decls {
 			g, ok := d.(*ast.GenDecl)
-			if !ok {
+			if !ok || g.Tok != token.TYPE && g.Tok != token.CONST {
 				return nil, fmt.Errorf("%s: only types and constants belong in a schema file", fset.Position(d.Pos()))
 			}
-			for _, sp := range g.Specs {
-				switch sp := sp.(type) {
-				case *ast.TypeSpec:
-					doc := sp.Doc
-					if doc == nil && len(g.Specs) == 1 {
-						doc = g.Doc
+			if g.Tok == token.CONST {
+				consts = append(consts, g)
+				continue
+			}
+			for _, spec := range g.Specs {
+				sp, ok := spec.(*ast.TypeSpec)
+				if !ok {
+					continue
+				}
+				doc := sp.Doc
+				if doc == nil && len(g.Specs) == 1 {
+					doc = g.Doc
+				}
+				dc := decl{pos: fset.Position(sp.Pos()), name: sp.Name.Name}
+				var err error
+				if dc.directives, err = directives(doc, used); err != nil {
+					return nil, fmt.Errorf("%s: %w", dc.pos, err)
+				}
+				if slices.Contains(handWritten, dc.name) {
+					return nil, fmt.Errorf("%s: %s is declared by hand in node.go, not in the schema", dc.pos, dc.name)
+				}
+				switch t := sp.Type.(type) {
+				case *ast.Ident:
+					if t.Name != "int32" || len(dc.directives) > 0 {
+						return nil, fmt.Errorf("%s: %s: an enum is a defined type of int32 without directives", dc.pos, dc.name)
 					}
-					dc := decl{pos: fset.Position(sp.Pos()), name: sp.Name.Name}
-					var err error
-					if dc.directives, err = directives(doc, used); err != nil {
-						return nil, fmt.Errorf("%s: %w", dc.pos, err)
-					}
-					switch t := sp.Type.(type) {
-					case *ast.Ident:
-						if t.Name != "int32" || len(dc.directives) > 0 {
-							return nil, fmt.Errorf("%s: %s: an enum is a defined type of int32 without directives", dc.pos, dc.name)
-						}
-						enums[dc.name] = len(s.enums)
-						s.enums = append(s.enums, enum{name: dc.name})
-					case *ast.StructType:
-						dc.st = t
-						structs = append(structs, dc)
-					default:
-						return nil, fmt.Errorf("%s: %s is neither a struct nor an enum", dc.pos, dc.name)
-					}
-				case *ast.ValueSpec:
-					consts = append(consts, sp)
+					enums[dc.name] = len(s.enums)
+					s.enums = append(s.enums, enum{name: dc.name})
+				case *ast.StructType:
+					dc.st = t
+					structs = append(structs, dc)
+				default:
+					return nil, fmt.Errorf("%s: %s is neither a struct nor an enum", dc.pos, dc.name)
 				}
 			}
 		}
-		// A directive anywhere else would be ignored, and the node it should
-		// make would silently go missing.
+		// A directive anywhere else would be ignored, and the code it asks
+		// for would silently go missing.
 		for _, cg := range f.Comments {
 			for _, c := range cg.List {
 				text := strings.TrimLeft(strings.TrimPrefix(strings.TrimPrefix(c.Text, "//"), "/*"), " \t")
@@ -239,84 +266,26 @@ func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
 			}
 		}
 	}
-	for _, sp := range consts {
-		if err := readEnumValue(fset, sp, s.enums, enums); err != nil {
+	for _, g := range consts {
+		if err := readEnumValues(fset, g, s.enums, enums); err != nil {
 			return nil, err
 		}
 	}
 	for _, e := range s.enums {
-		if !slices.ContainsFunc(e.values, func(v enumValue) bool { return v.number == 0 && strings.HasSuffix(v.name, "_UNDEFINED") }) {
-			return nil, fmt.Errorf("enum %s has no zero value named ..._UNDEFINED", e.name)
+		if len(e.values) == 0 {
+			return nil, fmt.Errorf("enum %s has no values", e.name)
 		}
 	}
-	type variantOf struct {
-		pos   token.Position
-		oneof string // Message.Field
-		v     variant
-	}
-	var hand []variantOf
+	structNames := map[string]bool{}
 	for _, dc := range structs {
-		if target, ok := dc.directives["variant"]; ok {
-			v, err := readVariant(fset, dc)
-			if err != nil {
-				return nil, err
-			}
-			hand = append(hand, variantOf{dc.pos, target, v})
-			continue
-		}
-		m, err := readMessage(fset, dc)
+		structNames[dc.name] = true
+	}
+	for _, dc := range structs {
+		m, err := readMessage(fset, dc, structNames, enums)
 		if err != nil {
 			return nil, err
 		}
 		s.messages = append(s.messages, m)
-		if fld, ok := dc.directives["node"]; ok {
-			if fld == "" {
-				fld = strings.ReplaceAll(dc.name, "_", "")
-			}
-			s.oneofs[nodeOneof] = append(s.oneofs[nodeOneof], variant{
-				wrapper: "Node_" + fld, field: fld, typ: "*" + dc.name, json: dc.name, generated: true,
-			})
-		}
-	}
-	oneofOf := map[string]string{} // Message.Field -> interface
-	for _, m := range s.messages {
-		for _, f := range m.fields {
-			if f.oneof != "" {
-				oneofOf[m.name+"."+f.name] = f.oneof
-			}
-		}
-	}
-	for _, h := range hand {
-		iface, ok := oneofOf[h.oneof]
-		if !ok {
-			return nil, fmt.Errorf("%s: %s: no oneof %s", h.pos, h.v.wrapper, h.oneof)
-		}
-		s.oneofs[iface] = append(s.oneofs[iface], h.v)
-	}
-	for _, m := range s.messages {
-		for _, f := range m.fields {
-			if f.oneof == "" {
-				continue
-			}
-			if len(s.oneofs[f.oneof]) == 0 {
-				return nil, fmt.Errorf("%s.%s: oneof %s has no variants", m.name, f.name, f.oneof)
-			}
-			// The variants' keys sit next to the plain fields' in one JSON
-			// object, where encoding/json would drop clashing keys silently.
-			keys := map[string]bool{}
-			for _, o := range m.fields {
-				keys[o.json] = true
-			}
-			for _, v := range s.oneofs[f.oneof] {
-				if keys[v.json] {
-					return nil, fmt.Errorf("%s.%s: variant %s has the JSON key %q of another field or variant", m.name, f.name, v.wrapper, v.json)
-				}
-				keys[v.json] = true
-			}
-		}
-	}
-	if _, ok := oneofOf["Node.Node"]; !ok && len(s.oneofs[nodeOneof]) > 0 {
-		return nil, errors.New("//pgast:node needs a struct Node with a oneof field Node")
 	}
 	if len(s.messages) == 0 {
 		return nil, errors.New("no schema structs found")
@@ -326,8 +295,8 @@ func load(fset *token.FileSet, files []*ast.File) (*schema, error) {
 
 // directives returns the //pgast: directives of a doc comment and marks
 // their comments in used.
-func directives(doc *ast.CommentGroup, used map[*ast.Comment]bool) (map[string]string, error) {
-	ds := map[string]string{}
+func directives(doc *ast.CommentGroup, used map[*ast.Comment]bool) (map[string]bool, error) {
+	ds := map[string]bool{}
 	if doc == nil {
 		return ds, nil
 	}
@@ -338,108 +307,167 @@ func directives(doc *ast.CommentGroup, used map[*ast.Comment]bool) (map[string]s
 		}
 		used[c] = true
 		name, arg, _ := strings.Cut(text, " ")
-		arg = strings.TrimSpace(arg)
-		switch name {
-		case "node", "variant", "custom-marshal":
-		default:
+		if name != "custom-json" {
 			return nil, fmt.Errorf("unknown directive //pgast:%s", name)
 		}
-		if _, dup := ds[name]; dup {
+		if ds[name] {
 			return nil, fmt.Errorf("directive //pgast:%s given twice", name)
 		}
-		// variant needs an argument, custom-marshal takes none, node may have one.
-		if name == "variant" && arg == "" || name == "custom-marshal" && arg != "" {
-			return nil, fmt.Errorf("directive //pgast:%s: wrong argument %q", name, arg)
+		if arg = strings.TrimSpace(arg); arg != "" {
+			return nil, fmt.Errorf("directive //pgast:%s takes no argument, got %q", name, arg)
 		}
-		ds[name] = arg
+		ds[name] = true
 	}
 	return ds, nil
 }
 
-func readEnumValue(fset *token.FileSet, sp *ast.ValueSpec, all []enum, byName map[string]int) error {
-	pos := fset.Position(sp.Pos())
-	id, ok := sp.Type.(*ast.Ident)
-	if !ok || len(sp.Names) != 1 || len(sp.Values) != 1 {
-		return fmt.Errorf("%s: a constant needs an enum type and a value of its own", pos)
+// jsonName matches the PostgreSQL name of an enum value.
+var jsonName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// readEnumValues reads a constant group of the iota form into the enum it
+// is of.
+func readEnumValues(fset *token.FileSet, g *ast.GenDecl, all []enum, byName map[string]int) error {
+	if len(g.Specs) == 0 {
+		return fmt.Errorf("%s: an empty constant group", fset.Position(g.Pos()))
+	}
+	first, ok := g.Specs[0].(*ast.ValueSpec)
+	if !ok {
+		return fmt.Errorf("%s: not a constant", fset.Position(g.Pos()))
+	}
+	pos := fset.Position(first.Pos())
+	id, ok := first.Type.(*ast.Ident)
+	if !ok {
+		return fmt.Errorf("%s: the first constant of a group needs an enum type", pos)
 	}
 	i, ok := byName[id.Name]
 	if !ok {
 		return fmt.Errorf("%s: %s is not an enum of the schema", pos, id.Name)
 	}
 	e := &all[i]
-	name := sp.Names[0].Name
-	json, ok := strings.CutPrefix(name, e.name+"_")
-	if !ok {
-		return fmt.Errorf("%s: %s does not start with %s_", pos, name, e.name)
+	if len(e.values) > 0 {
+		return fmt.Errorf("%s: enum %s has values in another constant group already", pos, e.name)
 	}
-	lit, ok := sp.Values[0].(*ast.BasicLit)
-	if !ok || lit.Kind != token.INT {
-		return fmt.Errorf("%s: %s: the value is not an integer literal", pos, name)
+	seen := map[string]bool{}
+	for k, spec := range g.Specs {
+		sp, ok := spec.(*ast.ValueSpec)
+		if !ok {
+			return fmt.Errorf("%s: not a constant", fset.Position(spec.Pos()))
+		}
+		pos := fset.Position(sp.Pos())
+		if len(sp.Names) != 1 {
+			return fmt.Errorf("%s: an enum constant is declared alone in its line", pos)
+		}
+		name := sp.Names[0].Name
+		var isIota bool
+		if len(sp.Values) == 1 {
+			v, ok := sp.Values[0].(*ast.Ident)
+			isIota = ok && v.Name == "iota"
+		}
+		if k == 0 && !isIota {
+			return fmt.Errorf("%s: %s: an enum's first constant has the value iota, as in %s %s = iota", pos, name, name, e.name)
+		}
+		if k > 0 && (sp.Type != nil || sp.Values != nil) {
+			return fmt.Errorf("%s: %s: an enum constant after the first is a bare name, numbered by iota", pos, name)
+		}
+		if sp.Comment == nil || len(sp.Comment.List) != 1 {
+			return fmt.Errorf("%s: %s: an enum constant needs a line comment with its PostgreSQL name", pos, name)
+		}
+		pgName := strings.TrimSpace(strings.TrimPrefix(sp.Comment.List[0].Text, "//"))
+		if !jsonName.MatchString(pgName) {
+			return fmt.Errorf("%s: %s: the line comment %q is not a PostgreSQL name", pos, name, sp.Comment.List[0].Text)
+		}
+		if seen[pgName] {
+			return fmt.Errorf("%s: %s: enum %s has the name %s twice", pos, name, e.name, pgName)
+		}
+		seen[pgName] = true
+		e.values = append(e.values, enumValue{name: name, json: pgName})
 	}
-	n, err := strconv.ParseInt(lit.Value, 0, 32)
-	if err != nil {
-		return fmt.Errorf("%s: %s: %w", pos, name, err)
-	}
-	e.values = append(e.values, enumValue{name: name, json: json, number: n})
 	return nil
 }
 
-// jsonKey returns the key of the json tag of f, "-" for a oneof.
-func jsonKey(fset *token.FileSet, owner string, f *ast.Field) (string, error) {
+// jsonTag returns the key of the json tag of f and whether it has
+// omitempty, refusing options the generated code would not keep.
+func jsonTag(fset *token.FileSet, owner string, f *ast.Field) (key string, omit bool, err error) {
 	name := f.Names[0].Name
+	pos := fset.Position(f.Pos())
 	if f.Tag == nil {
-		return "", fmt.Errorf("%s: %s.%s has no json tag", fset.Position(f.Pos()), owner, name)
+		return "", false, fmt.Errorf("%s: %s.%s has no json tag", pos, owner, name)
 	}
 	tag, err := strconv.Unquote(f.Tag.Value)
 	if err != nil {
-		return "", fmt.Errorf("%s: %s.%s: %w", fset.Position(f.Pos()), owner, name, err)
+		return "", false, fmt.Errorf("%s: %s.%s: %w", pos, owner, name, err)
 	}
-	key, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
+	key, opts, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
 	if key == "" {
-		return "", fmt.Errorf("%s: %s.%s has no json key", fset.Position(f.Pos()), owner, name)
+		return "", false, fmt.Errorf("%s: %s.%s has no json key", pos, owner, name)
 	}
-	return key, nil
+	switch opts {
+	case "":
+	case "omitempty":
+		omit = true
+	default:
+		return "", false, fmt.Errorf("%s: %s.%s: json option %q, only omitempty is known", pos, owner, name, opts)
+	}
+	return key, omit, nil
 }
 
-func readMessage(fset *token.FileSet, dc decl) (message, error) {
-	m := message{name: dc.name}
-	_, m.customMarshal = dc.directives["custom-marshal"]
+// scalars are the types of plain fields, which encoding/json writes as
+// libpg_query does.
+var scalars = map[string]bool{"string": true, "bool": true, "int32": true, "uint32": true, "int64": true, "uint64": true, "float64": true}
+
+func readMessage(fset *token.FileSet, dc decl, structs map[string]bool, enums map[string]int) (message, error) {
+	m := message{name: dc.name, customJSON: dc.directives["custom-json"]}
+	keys := map[string]bool{}
 	for _, f := range dc.st.Fields.List {
+		pos := fset.Position(f.Pos())
 		if len(f.Names) != 1 || !f.Names[0].IsExported() {
-			return m, fmt.Errorf("%s: %s: every field is exported and named alone", fset.Position(f.Pos()), dc.name)
+			return m, fmt.Errorf("%s: %s: every field is exported and named alone", pos, dc.name)
 		}
-		key, err := jsonKey(fset, dc.name, f)
+		key, omit, err := jsonTag(fset, dc.name, f)
 		if err != nil {
 			return m, err
 		}
-		fl := field{name: f.Names[0].Name, typ: exprString(fset, f.Type), json: key}
-		if want := "is" + dc.name + "_" + fl.name; fl.typ == want {
-			fl.oneof = want
+		fl := field{name: f.Names[0].Name, typ: exprString(fset, f.Type), tag: f.Tag.Value, json: key, omit: omit}
+		where := dc.name + "." + fl.name
+		elem, isSlice := strings.CutPrefix(fl.typ, "[]")
+		target, isPtr := strings.CutPrefix(elem, "*")
+		_, fl.isEnum = enums[fl.typ]
+		switch {
+		case slices.Contains(handWritten, target) && isPtr:
+			return m, fmt.Errorf("%s: %s: %s is an interface, held as %s, not through a pointer", pos, where, target, strings.Replace(fl.typ, "*", "", 1))
+		case target == "Value" && !m.customJSON:
+			return m, fmt.Errorf("%s: %s: a Value field needs //pgast:custom-json on %s", pos, where, dc.name)
+		case slices.Contains(handWritten, target):
+			fl.kind = node1
+			if isSlice {
+				fl.kind = nodes
+			}
+		case isPtr && structs[target]:
+			fl.kind = message1
+			if isSlice {
+				fl.kind = messages
+			}
+		case structs[fl.typ]:
+			return m, fmt.Errorf("%s: %s: a node is held through a pointer, as *%s", pos, where, fl.typ)
+		case !fl.isEnum && !scalars[fl.typ]:
+			return m, fmt.Errorf("%s: %s: type %s is not one a field may have", pos, where, fl.typ)
 		}
-		if (fl.oneof != "") != (key == "-") {
-			return m, fmt.Errorf("%s: %s.%s: only a oneof of type is%s_%s has the json key -", fset.Position(f.Pos()), dc.name, fl.name, dc.name, fl.name)
+		if (fl.kind == node1 || fl.kind == nodes) && !omit && !m.customJSON {
+			return m, fmt.Errorf("%s: %s: a Node or list field has omitempty, as libpg_query leaves out a NULL one", pos, where)
 		}
-		if fl.oneof != "" && slices.ContainsFunc(m.fields, func(o field) bool { return o.oneof != "" }) {
-			return m, fmt.Errorf("%s: %s has more than one oneof", fset.Position(f.Pos()), dc.name)
+		if key == "-" && !m.customJSON {
+			return m, fmt.Errorf("%s: %s: only a struct with //pgast:custom-json has a field with the json key -", pos, where)
 		}
+		if fl.isEnum && omit {
+			return m, fmt.Errorf("%s: %s: an enum field has no omitempty, as libpg_query writes every enum", pos, where)
+		}
+		if key != "-" && keys[key] {
+			return m, fmt.Errorf("%s: %s: the json key %q is taken by another field", pos, where, key)
+		}
+		keys[key] = true
 		m.fields = append(m.fields, fl)
 	}
-	if m.customMarshal && !slices.ContainsFunc(m.fields, func(f field) bool { return f.oneof != "" }) {
-		return m, fmt.Errorf("%s: //pgast:custom-marshal on %s, which has no oneof", dc.pos, dc.name)
-	}
 	return m, nil
-}
-
-func readVariant(fset *token.FileSet, dc decl) (variant, error) {
-	if len(dc.directives) != 1 || len(dc.st.Fields.List) != 1 || len(dc.st.Fields.List[0].Names) != 1 {
-		return variant{}, fmt.Errorf("%s: variant %s has one field and no other directive", dc.pos, dc.name)
-	}
-	f := dc.st.Fields.List[0]
-	key, err := jsonKey(fset, dc.name, f)
-	if err != nil {
-		return variant{}, err
-	}
-	return variant{wrapper: dc.name, field: f.Names[0].Name, typ: exprString(fset, f.Type), json: key}, nil
 }
 
 func exprString(fset *token.FileSet, e ast.Expr) string {
@@ -450,35 +478,13 @@ func exprString(fset *token.FileSet, e ast.Expr) string {
 	return b.String()
 }
 
-// kind tells how a field takes part in walking.
-type kind int
-
-const (
-	scalar   kind = iota
-	message1      // *Msg
-	messages      // []*Msg
-	oneof
-)
-
-func fieldKind(f field) kind {
+func zero(f field) string {
 	switch {
-	case f.oneof != "":
-		return oneof
-	case strings.HasPrefix(f.typ, "[]*"):
-		return messages
-	case strings.HasPrefix(f.typ, "*"):
-		return message1
-	}
-	return scalar
-}
-
-func zero(typ string) string {
-	switch {
-	case typ == "string":
+	case f.typ == "string":
 		return `""`
-	case typ == "bool":
+	case f.typ == "bool":
 		return "false"
-	case strings.HasPrefix(typ, "*"), strings.HasPrefix(typ, "[]"), strings.HasPrefix(typ, "map["), strings.HasPrefix(typ, "is"):
+	case f.kind != scalar, strings.HasPrefix(f.typ, "*"), strings.HasPrefix(f.typ, "[]"), strings.HasPrefix(f.typ, "map["):
 		return "nil"
 	}
 	return "0"
@@ -487,75 +493,50 @@ func zero(typ string) string {
 func writeTypes(b *bytes.Buffer, s *schema) {
 	b.WriteString("import \"strconv\"\n\n")
 	for _, e := range s.enums {
-		fmt.Fprintf(b, "var %s_name = map[%s]string{\n", e.name, e.name)
+		names := "_" + e.name + "_names"
+		fmt.Fprintf(b, "var %s = [...]string{\n", names)
 		for _, v := range e.values {
-			fmt.Fprintf(b, "\t%d: %q,\n", v.number, v.json)
+			fmt.Fprintf(b, "\t%s: %q,\n", v.name, v.json)
 		}
-		fmt.Fprintf(b, "}\n\nvar %s_value = map[string]%s{\n", e.name, e.name)
-		for _, v := range e.values {
-			fmt.Fprintf(b, "\t%q: %d,\n", v.json, v.number)
-		}
-		fmt.Fprintf(b, "}\n\n")
-		fmt.Fprintf(b, "// String returns the name of x in libpg_query's JSON, or its number when it has none.\n")
-		fmt.Fprintf(b, "func (x %s) String() string {\n\tif s, ok := %s_name[x]; ok {\n\t\treturn s\n\t}\n\treturn strconv.Itoa(int(x))\n}\n\n", e.name, e.name)
+		b.WriteString("}\n\n")
+		fmt.Fprintf(b, "// String returns the PostgreSQL name of x, its name in JSON, or\n// %s(n) for a number n that is no value.\n", e.name)
+		fmt.Fprintf(b, "func (x %s) String() string {\n\tif x >= 0 && int(x) < len(%s) {\n\t\treturn %s[x]\n\t}\n\treturn \"%s(\" + strconv.Itoa(int(x)) + \")\"\n}\n\n",
+			e.name, names, names, e.name)
 		fmt.Fprintf(b, "// MarshalText writes x by name, as libpg_query's JSON does.\n")
-		fmt.Fprintf(b, "func (x %s) MarshalText() ([]byte, error) { return []byte(x.String()), nil }\n\n", e.name)
-		fmt.Fprintf(b, "// UnmarshalText reads x by name or number.\n")
-		fmt.Fprintf(b, "func (x *%s) UnmarshalText(b []byte) error {\n\tif v, ok := %s_value[string(b)]; ok {\n\t\t*x = v\n\t\treturn nil\n\t}\n", e.name, e.name)
-		fmt.Fprintf(b, "\tn, err := strconv.ParseInt(string(b), 10, 32)\n\tif err != nil {\n\t\treturn &enumError{%q, string(b)}\n\t}\n\t*x = %s(n)\n\treturn nil\n}\n\n", e.name, e.name)
+		fmt.Fprintf(b, "func (x %s) MarshalText() ([]byte, error) {\n\tif x >= 0 && int(x) < len(%s) {\n\t\treturn []byte(%s[x]), nil\n\t}\n\treturn nil, &enumError{%q, strconv.Itoa(int(x))}\n}\n\n",
+			e.name, names, names, e.name)
+		fmt.Fprintf(b, "// UnmarshalText reads x by its PostgreSQL name.\n")
+		fmt.Fprintf(b, "func (x *%s) UnmarshalText(b []byte) error {\n\tswitch string(b) {\n", e.name)
+		for _, v := range e.values {
+			fmt.Fprintf(b, "\tcase %q:\n\t\t*x = %s\n", v.json, v.name)
+		}
+		fmt.Fprintf(b, "\tdefault:\n\t\treturn &enumError{%q, string(b)}\n\t}\n\treturn nil\n}\n\n", e.name)
 	}
 	for _, m := range s.messages {
-		for _, f := range m.fields {
-			fmt.Fprintf(b, "func (x *%s) Get%s() %s {\n\tif x != nil {\n\t\treturn x.%s\n\t}\n\treturn %s\n}\n\n", m.name, f.name, f.typ, f.name, zero(f.typ))
-			if f.oneof == "" {
-				continue
-			}
-			for _, v := range s.oneofs[f.oneof] {
-				fmt.Fprintf(b, "func (x *%s) Get%s() %s {\n\tif x, ok := x.Get%s().(*%s); ok {\n\t\treturn x.%s\n\t}\n\treturn nil\n}\n\n",
-					m.name, v.field, v.typ, f.name, v.wrapper, v.field)
-			}
-		}
+		fmt.Fprintf(b, "func (*%s) node() {}\n", m.name)
 	}
-	for _, iface := range slices.Sorted(maps.Keys(s.oneofs)) {
-		fmt.Fprintf(b, "type %s interface {\n\t%s()\n}\n\n", iface, iface)
-		for _, v := range s.oneofs[iface] {
-			if v.generated {
-				fmt.Fprintf(b, "type %s struct {\n\t%s %s\n}\n\n", v.wrapper, v.field, v.typ)
-			}
+	b.WriteString("\n")
+	for _, m := range s.messages {
+		for _, f := range m.fields {
+			fmt.Fprintf(b, "func (x *%s) Get%s() %s {\n\tif x != nil {\n\t\treturn x.%s\n\t}\n\treturn %s\n}\n\n", m.name, f.name, f.typ, f.name, zero(f))
 		}
-		for _, v := range s.oneofs[iface] {
-			fmt.Fprintf(b, "func (*%s) %s() {}\n", v.wrapper, iface)
-		}
-		b.WriteString("\n")
 	}
 }
 
 func writeWalk(b *bytes.Buffer, s *schema) {
-	b.WriteString("// nodeInner returns the message n holds, or nil.\n")
-	fmt.Fprintf(b, "func nodeInner(n *Node) any {\n\tswitch o := n.GetNode().(type) {\n")
-	for _, vr := range s.oneofs[nodeOneof] {
-		fmt.Fprintf(b, "\tcase *%s:\n\t\tif o.%s != nil {\n\t\t\treturn o.%s\n\t\t}\n", vr.wrapper, vr.field, vr.field)
-	}
-	b.WriteString("\t}\n\treturn nil\n}\n\n")
-	b.WriteString("// walkChildren calls Walk(v, c) for every message c directly below node.\n")
-	b.WriteString("func walkChildren(v Visitor, node any) {\n\tswitch n := node.(type) {\n")
+	b.WriteString("// walkChildren calls Walk(v, c) for every node c directly below node.\n")
+	b.WriteString("func walkChildren(v Visitor, node Node) {\n\tswitch n := node.(type) {\n")
 	for _, m := range s.messages {
-		if m.name == "Node" {
-			continue // Walk visits what a Node holds, never the Node
-		}
 		var body bytes.Buffer
 		for _, f := range m.fields {
-			switch fieldKind(f) {
-			case message1:
+			switch f.kind {
+			case message1, node1:
+				// Walk skips a nil pointer in a Node, too.
 				fmt.Fprintf(&body, "\t\tif n.%s != nil {\n\t\t\tWalk(v, n.%s)\n\t\t}\n", f.name, f.name)
 			case messages:
 				fmt.Fprintf(&body, "\t\tfor _, c := range n.%s {\n\t\t\tif c != nil {\n\t\t\t\tWalk(v, c)\n\t\t\t}\n\t\t}\n", f.name)
-			case oneof:
-				fmt.Fprintf(&body, "\t\tswitch o := n.%s.(type) {\n", f.name)
-				for _, vr := range s.oneofs[f.oneof] {
-					fmt.Fprintf(&body, "\t\tcase *%s:\n\t\t\tif o.%s != nil {\n\t\t\t\tWalk(v, o.%s)\n\t\t\t}\n", vr.wrapper, vr.field, vr.field)
-				}
-				body.WriteString("\t\t}\n")
+			case nodes:
+				fmt.Fprintf(&body, "\t\tfor _, c := range n.%s {\n\t\t\tWalk(v, c)\n\t\t}\n", f.name)
 			case scalar:
 			}
 		}
@@ -570,36 +551,61 @@ func writeWalk(b *bytes.Buffer, s *schema) {
 
 func writeJSON(b *bytes.Buffer, s *schema) {
 	b.WriteString("import \"encoding/json\"\n\n")
+	b.WriteString("// newNode returns a new node of the struct named name, or nil when there\n// is no such struct.\n")
+	b.WriteString("func newNode(name string) Node {\n\tswitch name {\n")
 	for _, m := range s.messages {
-		i := slices.IndexFunc(m.fields, func(f field) bool { return f.oneof != "" })
-		if i < 0 {
-			continue // encoding/json handles it by the struct tags
+		fmt.Fprintf(b, "\tcase %q:\n\t\treturn new(%s)\n", m.name, m.name)
+	}
+	b.WriteString("\t}\n\treturn nil\n}\n\n")
+	for _, m := range s.messages {
+		if m.customJSON || !m.hasNodes() {
+			continue // written by hand, or by encoding/json from the tags
 		}
-		of := m.fields[i]
-		vs := s.oneofs[of.oneof]
-		lower := strings.ToLower(m.name[:1]) + m.name[1:]
-		// The JSON of a message with a oneof is its plain fields plus one key
-		// for the variant that is set.
-		fmt.Fprintf(b, "type %sJSON struct {\n\t*%sPlain\n", lower, lower)
-		for _, v := range vs {
-			fmt.Fprintf(b, "\t%s %s `json:%q`\n", v.field, v.typ, v.json+",omitempty")
-		}
-		fmt.Fprintf(b, "}\n\ntype %sPlain %s\n\n", lower, m.name)
-		if !m.customMarshal {
-			fmt.Fprintf(b, "// MarshalJSON writes x as libpg_query does, with the set variant of %s as one more key.\n", of.name)
-			fmt.Fprintf(b, "func (x *%s) MarshalJSON() ([]byte, error) {\n\tj := %sJSON{%sPlain: (*%sPlain)(x)}\n\tswitch o := x.%s.(type) {\n",
-				m.name, lower, lower, lower, of.name)
-			for _, v := range vs {
-				fmt.Fprintf(b, "\tcase *%s:\n\t\tj.%s = o.%s\n", v.wrapper, v.field, v.field)
+		// The mirror has the fields of m in their order, each Node in a
+		// jsonNode, which writes it as an object keyed by its name.
+		mirror := strings.ToLower(m.name[:1]) + m.name[1:] + "JSON"
+		fmt.Fprintf(b, "type %s struct {\n", mirror)
+		for _, f := range m.fields {
+			switch f.kind {
+			case node1:
+				opt := ""
+				if f.omit {
+					opt = ",omitzero" // jsonNode.IsZero is true for a nil Node only
+				}
+				fmt.Fprintf(b, "\t%s jsonNode `json:\"%s%s\"`\n", f.name, f.json, opt)
+			case nodes:
+				fmt.Fprintf(b, "\t%s []jsonNode %s\n", f.name, f.tag)
+			case scalar, message1, messages:
+				fmt.Fprintf(b, "\t%s %s %s\n", f.name, f.typ, f.tag)
 			}
-			b.WriteString("\t}\n\treturn json.Marshal(j)\n}\n\n")
 		}
+		b.WriteString("}\n\n")
+		fmt.Fprintf(b, "// MarshalJSON writes x as libpg_query does, each Node as an object keyed by\n// the name of its struct.\n")
+		fmt.Fprintf(b, "func (x *%s) MarshalJSON() ([]byte, error) {\n\treturn json.Marshal(&%s{\n", m.name, mirror)
+		for _, f := range m.fields {
+			switch f.kind {
+			case node1:
+				fmt.Fprintf(b, "\t\t%s: jsonNode{x.%s},\n", f.name, f.name)
+			case nodes:
+				fmt.Fprintf(b, "\t\t%s: wrapNodes(x.%s),\n", f.name, f.name)
+			case scalar, message1, messages:
+				fmt.Fprintf(b, "\t\t%s: x.%s,\n", f.name, f.name)
+			}
+		}
+		b.WriteString("\t})\n}\n\n")
 		fmt.Fprintf(b, "// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.\n")
-		fmt.Fprintf(b, "func (x *%s) UnmarshalJSON(data []byte) error {\n\t*x = %s{}\n\tj := %sJSON{%sPlain: (*%sPlain)(x)}\n\tif err := decodeStrict(data, &j); err != nil {\n\t\treturn err\n\t}\n\tset := 0\n",
-			m.name, m.name, lower, lower, lower)
-		for _, v := range vs {
-			fmt.Fprintf(b, "\tif j.%s != nil {\n\t\tx.%s = &%s{%s: j.%s}\n\t\tset++\n\t}\n", v.field, of.name, v.wrapper, v.field, v.field)
+		fmt.Fprintf(b, "func (x *%s) UnmarshalJSON(data []byte) error {\n\tvar j %s\n\tif err := decodeStrict(data, &j); err != nil {\n\t\treturn err\n\t}\n\t*x = %s{\n",
+			m.name, mirror, m.name)
+		for _, f := range m.fields {
+			switch f.kind {
+			case node1:
+				fmt.Fprintf(b, "\t\t%s: j.%s.n,\n", f.name, f.name)
+			case nodes:
+				fmt.Fprintf(b, "\t\t%s: unwrapNodes(j.%s),\n", f.name, f.name)
+			case scalar, message1, messages:
+				fmt.Fprintf(b, "\t\t%s: j.%s,\n", f.name, f.name)
+			}
 		}
-		fmt.Fprintf(b, "\tif set > 1 {\n\t\treturn &oneofError{%q}\n\t}\n\treturn nil\n}\n\n", m.name)
+		b.WriteString("\t}\n\treturn nil\n}\n\n")
 	}
 }

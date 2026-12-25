@@ -113,8 +113,8 @@ func decodeTree(t *testing.T, tree json.RawMessage) *pgast.ParseResult {
 }
 
 // clearLocations zeroes every Location field, in place.
-func clearLocations(n any) {
-	pgast.Inspect(n, func(m any) bool {
+func clearLocations(n pgast.Node) {
+	pgast.Inspect(n, func(m pgast.Node) bool {
 		if m != nil {
 			if f := reflect.ValueOf(m).Elem().FieldByName("Location"); f.IsValid() {
 				f.SetInt(0)

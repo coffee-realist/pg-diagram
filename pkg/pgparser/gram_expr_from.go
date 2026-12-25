@@ -3,8 +3,8 @@ package pgparser
 import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 
 // fromList parses from_list: table_ref {, table_ref}.
-func (g *gram) fromList() ([]*pgast.Node, error) {
-	var list []*pgast.Node
+func (g *gram) fromList() ([]pgast.Node, error) {
+	var list []pgast.Node
 	for {
 		t, err := g.tableRef()
 		if err != nil {
@@ -18,7 +18,7 @@ func (g *gram) fromList() ([]*pgast.Node, error) {
 }
 
 // tableRef parses a table_ref with the joins that follow it.
-func (g *gram) tableRef() (*pgast.Node, error) {
+func (g *gram) tableRef() (pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -33,7 +33,7 @@ func (g *gram) tableRef() (*pgast.Node, error) {
 // joins applies the joins that follow left. Joins are left-associative,
 // but a join that still needs its ON or USING takes the joins that follow
 // its right side first, as in a JOIN b JOIN c ON x ON y.
-func (g *gram) joins(left *pgast.Node) (*pgast.Node, error) {
+func (g *gram) joins(left pgast.Node) (pgast.Node, error) {
 	for g.isJoin() {
 		var err error
 		if left, err = g.join(left); err != nil {
@@ -57,13 +57,13 @@ func (g *gram) isJoin() bool {
 }
 
 // join parses one join operator and its right side after left.
-func (g *gram) join(left *pgast.Node) (*pgast.Node, error) {
+func (g *gram) join(left pgast.Node) (pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
 	defer g.leave()
-	j := &pgast.JoinExpr{Jointype: pgast.JoinType_JOIN_INNER, Larg: left}
-	node := &pgast.Node{Node: &pgast.Node_JoinExpr{JoinExpr: j}}
+	j := &pgast.JoinExpr{Jointype: pgast.JoinInner, Larg: left}
+	node := j
 	if g.accept("cross") {
 		if err := g.expect("join"); err != nil {
 			return nil, err
@@ -76,13 +76,13 @@ func (g *gram) join(left *pgast.Node) (*pgast.Node, error) {
 	switch {
 	case g.accept("inner"):
 	case g.accept("left"):
-		j.Jointype = pgast.JoinType_JOIN_LEFT
+		j.Jointype = pgast.JoinLeft
 		g.accept("outer")
 	case g.accept("right"):
-		j.Jointype = pgast.JoinType_JOIN_RIGHT
+		j.Jointype = pgast.JoinRight
 		g.accept("outer")
 	case g.accept("full"):
-		j.Jointype = pgast.JoinType_JOIN_FULL
+		j.Jointype = pgast.JoinFull
 		g.accept("outer")
 	}
 	if err := g.expect("join"); err != nil {
@@ -124,7 +124,7 @@ func (g *gram) join(left *pgast.Node) (*pgast.Node, error) {
 
 // tablePrimary parses a table_ref without joins: a relation, a function, a
 // subquery or a parenthesised join, with its alias.
-func (g *gram) tablePrimary() (*pgast.Node, error) {
+func (g *gram) tablePrimary() (pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -201,13 +201,13 @@ var funcTableKeywords = map[string]bool{
 }
 
 // relationAlias parses the alias and TABLESAMPLE clause of a relation.
-func (g *gram) relationAlias(rv *pgast.RangeVar) (*pgast.Node, error) {
+func (g *gram) relationAlias(rv *pgast.RangeVar) (pgast.Node, error) {
 	alias, _, err := g.aliasClause(false)
 	if err != nil {
 		return nil, err
 	}
 	rv.Alias = alias
-	n := &pgast.Node{Node: &pgast.Node_RangeVar{RangeVar: rv}}
+	n := rv
 	if !g.is("tablesample") {
 		return n, nil
 	}
@@ -230,7 +230,7 @@ func (g *gram) relationAlias(rv *pgast.RangeVar) (*pgast.Node, error) {
 			return nil, err
 		}
 	}
-	return &pgast.Node{Node: &pgast.Node_RangeTableSample{RangeTableSample: rts}}, nil
+	return rts, nil
 }
 
 // anyNameFunc parses func_name: type_function_name, or ColId followed by
@@ -254,7 +254,7 @@ func (g *gram) anyNameFunc() ([]string, error) {
 
 // aliasClause parses opt_alias_clause, and with funcs also the column
 // definition lists of func_alias_clause, which it returns apart.
-func (g *gram) aliasClause(funcs bool) (*pgast.Alias, []*pgast.Node, error) {
+func (g *gram) aliasClause(funcs bool) (*pgast.Alias, []pgast.Node, error) {
 	as := g.accept("as")
 	var alias *pgast.Alias
 	if isColID(g.peek()) && !g.isLookahead() || as && (!funcs || !g.isSelf("(")) {
@@ -285,11 +285,11 @@ func (g *gram) aliasClause(funcs bool) (*pgast.Alias, []*pgast.Node, error) {
 
 // colDefList parses '(' TableFuncElementList ')': the column definitions
 // "name type [COLLATE c]" of a function returning record.
-func (g *gram) colDefList() ([]*pgast.Node, error) {
+func (g *gram) colDefList() ([]pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var defs []*pgast.Node
+	var defs []pgast.Node
 	for {
 		name := g.peek()
 		if _, err := g.colID(); err != nil {
@@ -308,7 +308,7 @@ func (g *gram) colDefList() ([]*pgast.Node, error) {
 			}
 			cd.CollClause = &pgast.CollateClause{Collname: strNodes(coll), Location: loc(c)}
 		}
-		defs = append(defs, &pgast.Node{Node: &pgast.Node_ColumnDef{ColumnDef: cd}})
+		defs = append(defs, cd)
 		if !g.acceptSelf(",") {
 			return defs, g.expectSelf(")")
 		}
@@ -317,14 +317,14 @@ func (g *gram) colDefList() ([]*pgast.Node, error) {
 
 // rangeFunction parses func_table [WITH ORDINALITY] with its alias: a
 // function call or ROWS FROM (...).
-func (g *gram) rangeFunction(lateral bool) (*pgast.Node, error) {
+func (g *gram) rangeFunction(lateral bool) (pgast.Node, error) {
 	rf := &pgast.RangeFunction{Lateral: lateral}
-	pair := func(f *pgast.Node, defs []*pgast.Node) *pgast.Node {
-		second := emptyNode()
+	pair := func(f pgast.Node, defs []pgast.Node) pgast.Node {
+		var second pgast.Node // NULL when there is no column definition list
 		if defs != nil {
-			second = pgast.MakeListNode(defs)
+			second = &pgast.List{Items: defs}
 		}
-		return pgast.MakeListNode([]*pgast.Node{f, second})
+		return &pgast.List{Items: []pgast.Node{f, second}}
 	}
 	if g.is("rows") && g.isAt(1, "from") {
 		g.i += 2
@@ -337,7 +337,7 @@ func (g *gram) rangeFunction(lateral bool) (*pgast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			var defs []*pgast.Node
+			var defs []pgast.Node
 			if g.accept("as") {
 				if defs, err = g.colDefList(); err != nil {
 					return nil, err
@@ -356,7 +356,7 @@ func (g *gram) rangeFunction(lateral bool) (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		rf.Functions = []*pgast.Node{pair(f, nil)}
+		rf.Functions = []pgast.Node{pair(f, nil)}
 	}
 	if g.is("with") && g.isAt(1, "ordinality") {
 		g.i += 2
@@ -366,13 +366,13 @@ func (g *gram) rangeFunction(lateral bool) (*pgast.Node, error) {
 	if rf.Alias, rf.Coldeflist, err = g.aliasClause(true); err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_RangeFunction{RangeFunction: rf}}, nil
+	return rf, nil
 }
 
 // funcExprWindowless parses func_expr_windowless: a function call without
 // WITHIN GROUP, FILTER or OVER, or a special function such as
 // current_date or coalesce(...).
-func (g *gram) funcExprWindowless() (*pgast.Node, error) {
+func (g *gram) funcExprWindowless() (pgast.Node, error) {
 	t := g.peek()
 	if t.kind == tKeyword && (t.kw == kwReserved || t.kw == kwColName) {
 		outer := g.windowless
@@ -382,13 +382,13 @@ func (g *gram) funcExprWindowless() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		switch n.GetNode().(type) {
-		case *pgast.Node_FuncCall, *pgast.Node_SqlvalueFunction, *pgast.Node_CoalesceExpr,
-			*pgast.Node_MinMaxExpr, *pgast.Node_AExpr, *pgast.Node_TypeCast, *pgast.Node_XmlExpr,
-			*pgast.Node_XmlSerialize, *pgast.Node_JsonObjectConstructor, *pgast.Node_JsonArrayConstructor,
-			*pgast.Node_JsonArrayQueryConstructor, *pgast.Node_JsonParseExpr, *pgast.Node_JsonScalarExpr,
-			*pgast.Node_JsonSerializeExpr, *pgast.Node_JsonFuncExpr, *pgast.Node_JsonObjectAgg,
-			*pgast.Node_JsonArrayAgg, *pgast.Node_MergeSupportFunc:
+		switch n.(type) {
+		case *pgast.FuncCall, *pgast.SQLValueFunction, *pgast.CoalesceExpr,
+			*pgast.MinMaxExpr, *pgast.A_Expr, *pgast.TypeCast, *pgast.XmlExpr,
+			*pgast.XmlSerialize, *pgast.JsonObjectConstructor, *pgast.JsonArrayConstructor,
+			*pgast.JsonArrayQueryConstructor, *pgast.JsonParseExpr, *pgast.JsonScalarExpr,
+			*pgast.JsonSerializeExpr, *pgast.JsonFuncExpr, *pgast.JsonObjectAgg,
+			*pgast.JsonArrayAgg, *pgast.MergeSupportFunc:
 			return n, nil
 		}
 		return nil, g.syntaxErrorAt(t)
@@ -401,12 +401,12 @@ func (g *gram) funcExprWindowless() (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return funcCallNode(fc), nil
+	return fc, nil
 }
 
 // parenTable parses a table_ref in parentheses: a subquery with an
 // optional alias, or a join with one.
-func (g *gram) parenTable() (*pgast.Node, error) {
+func (g *gram) parenTable() (pgast.Node, error) {
 	sel, join, err := g.parenTableBody()
 	if err != nil {
 		return nil, err
@@ -419,32 +419,32 @@ func (g *gram) parenTable() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		join.GetJoinExpr().Alias = alias
+		as[*pgast.JoinExpr](join).Alias = alias
 	}
 	return join, nil
 }
 
 // rangeSubselect parses the alias of a subquery in FROM.
-func (g *gram) rangeSubselect(sel *pgast.SelectStmt, lateral bool) (*pgast.Node, error) {
+func (g *gram) rangeSubselect(sel *pgast.SelectStmt, lateral bool) (pgast.Node, error) {
 	alias, _, err := g.aliasClause(false)
 	if err != nil {
 		return nil, err
 	}
-	return &pgast.Node{Node: &pgast.Node_RangeSubselect{RangeSubselect: &pgast.RangeSubselect{
-		Lateral: lateral, Subquery: selectNode(sel), Alias: alias,
-	}}}, nil
+	return &pgast.RangeSubselect{
+		Lateral: lateral, Subquery: sel, Alias: alias,
+	}, nil
 }
 
 // parenTableBody parses '(' ... ')' in FROM: a select_with_parens, or a
 // joined table. Like parenOrSelect it decides on a nested parenthesis by
 // what follows it.
-func (g *gram) parenTableBody() (*pgast.SelectStmt, *pgast.Node, error) {
+func (g *gram) parenTableBody() (*pgast.SelectStmt, pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, nil, err
 	}
 	defer g.leave()
 	g.next() // (
-	var left *pgast.Node
+	var left pgast.Node
 	switch {
 	case g.startsSelect():
 		sel, err := g.selectBody()
@@ -471,9 +471,9 @@ func (g *gram) parenTableBody() (*pgast.SelectStmt, *pgast.Node, error) {
 			if err != nil {
 				return nil, nil, err
 			}
-			left = &pgast.Node{Node: &pgast.Node_RangeSubselect{RangeSubselect: &pgast.RangeSubselect{
-				Subquery: selectNode(sel), Alias: alias,
-			}}}
+			left = &pgast.RangeSubselect{
+				Subquery: sel, Alias: alias,
+			}
 		} else {
 			left = join
 			if g.is("as") || isColID(g.peek()) {
@@ -481,7 +481,7 @@ func (g *gram) parenTableBody() (*pgast.SelectStmt, *pgast.Node, error) {
 				if err != nil {
 					return nil, nil, err
 				}
-				join.GetJoinExpr().Alias = alias
+				as[*pgast.JoinExpr](join).Alias = alias
 			}
 		}
 	default:
@@ -494,7 +494,7 @@ func (g *gram) parenTableBody() (*pgast.SelectStmt, *pgast.Node, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if join.GetJoinExpr() == nil {
+	if as[*pgast.JoinExpr](join) == nil {
 		return nil, nil, g.syntaxError()
 	}
 	return nil, join, g.expectSelf(")")

@@ -68,16 +68,20 @@ The types in `pkg/pgast` are our own rather than imported from pg_query_go:
 importing it would compile libpg_query through cgo whenever a C compiler is
 present, and its types need the protobuf runtime. The schema is written by
 hand in `schema_*.go` and holds only the nodes the parser builds or the
-recorded libpg_query trees contain, with the types they refer to. Node names,
-fields, enum values and the `Node` wrappers keep libpg_query's shape, so the
-trees can be compared with libpg_query's. Each field's json tag is its
-libpg_query key, and directives mark what the tags cannot say:
-`//pgast:node` a `Node` variant, `//pgast:variant` a hand-written A_Const
-wrapper, `//pgast:custom-marshal` a hand-written MarshalJSON.
-`tools/pgastgen` generates the getters, wrappers, enum names, `Walk` and
-the JSON of oneofs from it. `Walk`/`Inspect` replace protobuf reflection,
-and `encoding/json` reads and writes libpg_query's JSON, checked by a round
-trip of every recorded tree.
+recorded libpg_query trees contain, with the types they refer to. Node names
+and fields follow PostgreSQL's parse nodes, and each field's json tag is its
+libpg_query key, so the trees can be compared with libpg_query's. The Go
+shape is that of `go/ast`: `Node` is an interface that every node type
+implements, fields and lists of nodes of any kind have type `Node` or
+`[]Node`, and the value of an A_Const is a `Value` (Integer, Float, Boolean,
+String or BitString). Enum constants have Go names (`SortByAsc`), are
+numbered in PostgreSQL's order from zero, and carry their PostgreSQL name
+(`SORTBY_ASC`) as a comment, which is their name in JSON. `tools/pgastgen`
+generates the getters, enum names, `Walk` and the JSON of node fields from
+the schema; `//pgast:custom-json` marks A_Const, whose JSON is written by
+hand. `Walk`/`Inspect` replace protobuf reflection, and `encoding/json`
+reads and writes libpg_query's JSON, checked by a round trip of every
+recorded tree.
 
 Every layer is tested against libpg_query itself:
 

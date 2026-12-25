@@ -31,7 +31,7 @@ func (d *deparser) selectStmt(s *pgast.SelectStmt, ctx deparseCtx) {
 	}
 	defer d.leave()
 	parens := ctx == ctxSetOp && (len(s.GetSortClause()) > 0 || s.GetLimitOffset() != nil || s.GetLimitCount() != nil ||
-		len(s.GetLockingClause()) > 0 || s.GetWithClause() != nil || s.GetOp() != pgast.SetOperation_SETOP_NONE)
+		len(s.GetLockingClause()) > 0 || s.GetWithClause() != nil || s.GetOp() != pgast.SetOpNone)
 	if parens {
 		d.appendPart(true)
 		d.writeByte('(')
@@ -45,13 +45,13 @@ func (d *deparser) selectStmt(s *pgast.SelectStmt, ctx deparseCtx) {
 		d.writeByte(' ')
 	}
 	switch s.GetOp() {
-	case pgast.SetOperation_SETOP_NONE:
+	case pgast.SetOpNone:
 		d.simpleSelect(s)
-	case pgast.SetOperation_SETOP_UNION, pgast.SetOperation_SETOP_INTERSECT, pgast.SetOperation_SETOP_EXCEPT:
+	case pgast.SetOpUnion, pgast.SetOpIntersect, pgast.SetOpExcept:
 		d.selectStmt(s.GetLarg(), ctxSetOp)
 		kw := map[pgast.SetOperation]string{
-			pgast.SetOperation_SETOP_UNION: "UNION", pgast.SetOperation_SETOP_INTERSECT: "INTERSECT",
-			pgast.SetOperation_SETOP_EXCEPT: "EXCEPT",
+			pgast.SetOpUnion: "UNION", pgast.SetOpIntersect: "INTERSECT",
+			pgast.SetOpExcept: "EXCEPT",
 		}[s.GetOp()]
 		if s.GetAll() {
 			kw += " ALL"
@@ -69,7 +69,7 @@ func (d *deparser) selectStmt(s *pgast.SelectStmt, ctx deparseCtx) {
 			if i > 0 {
 				d.commaAndPart()
 			}
-			d.sortBy(n.GetSortBy())
+			d.sortBy(as[*pgast.SortBy](n))
 		}
 		d.writeByte(' ')
 	}
@@ -78,7 +78,7 @@ func (d *deparser) selectStmt(s *pgast.SelectStmt, ctx deparseCtx) {
 		if i > 0 {
 			d.write(" ")
 		}
-		d.lockingClause(n.GetLockingClause())
+		d.lockingClause(as[*pgast.LockingClause](n))
 		if i == len(s.GetLockingClause())-1 {
 			d.writeByte(' ')
 		}
@@ -102,7 +102,7 @@ func (d *deparser) simpleSelect(s *pgast.SelectStmt) {
 				d.commaAndPart()
 			}
 			d.writeByte('(')
-			d.exprList(l.GetList().GetItems())
+			d.exprList(as[*pgast.List](l).GetItems())
 			d.writeByte(')')
 		}
 		d.writeByte(' ')
@@ -116,7 +116,7 @@ func (d *deparser) simpleSelect(s *pgast.SelectStmt) {
 	if tl := s.GetTargetList(); len(tl) > 0 {
 		if dc := s.GetDistinctClause(); len(dc) > 0 {
 			d.write("DISTINCT ")
-			if dc[0].GetNode() != nil {
+			if dc[0] != nil {
 				d.write("ON (")
 				d.exprList(dc)
 				d.write(") ")
@@ -124,13 +124,13 @@ func (d *deparser) simpleSelect(s *pgast.SelectStmt) {
 			d.appendPart(true)
 		}
 		for i, n := range tl {
-			rt := n.GetResTarget()
+			rt := as[*pgast.ResTarget](n)
 			switch {
 			case rt == nil || rt.GetVal() == nil:
 				d.fail()
 				return
-			case rt.GetVal().GetColumnRef() != nil:
-				d.columnRef(rt.GetVal().GetColumnRef())
+			case as[*pgast.ColumnRef](rt.GetVal()) != nil:
+				d.columnRef(as[*pgast.ColumnRef](rt.GetVal()))
 			default:
 				d.expr(rt.GetVal(), ctxAExpr)
 			}
@@ -175,7 +175,7 @@ func (d *deparser) simpleSelect(s *pgast.SelectStmt) {
 	if wc := s.GetWindowClause(); len(wc) > 0 {
 		d.appendPartGroup("WINDOW")
 		for i, n := range wc {
-			w := n.GetWindowDef()
+			w := as[*pgast.WindowDef](n)
 			if w == nil {
 				d.fail()
 				return
@@ -193,16 +193,16 @@ func (d *deparser) simpleSelect(s *pgast.SelectStmt) {
 
 // limitClauses prints LIMIT, FETCH FIRST ... WITH TIES and OFFSET.
 func (d *deparser) limitClauses(s *pgast.SelectStmt) {
-	ties := s.GetLimitOption() == pgast.LimitOption_LIMIT_OPTION_WITH_TIES
+	ties := s.GetLimitOption() == pgast.LimitOptionWithTies
 	if c := s.GetLimitCount(); c != nil {
 		switch s.GetLimitOption() {
-		case pgast.LimitOption_LIMIT_OPTION_COUNT:
+		case pgast.LimitOptionCount:
 			d.appendPartGroup("LIMIT")
-		case pgast.LimitOption_LIMIT_OPTION_WITH_TIES:
+		case pgast.LimitOptionWithTies:
 			d.write("FETCH FIRST ")
 		}
 		switch {
-		case c.GetAConst() != nil && c.GetAConst().GetIsnull():
+		case as[*pgast.A_Const](c) != nil && as[*pgast.A_Const](c).GetIsnull():
 			d.write("ALL")
 		case ties:
 			d.cExpr(c)
@@ -223,7 +223,7 @@ func (d *deparser) limitClauses(s *pgast.SelectStmt) {
 
 // groupByList is deparseGroupByList with deparseGroupingSet; parts says
 // whether items are separated as parts (GROUP BY) or by ", ".
-func (d *deparser) groupByList(list []*pgast.Node, parts bool) {
+func (d *deparser) groupByList(list []pgast.Node, parts bool) {
 	for i, n := range list {
 		if i > 0 {
 			if parts {
@@ -232,23 +232,23 @@ func (d *deparser) groupByList(list []*pgast.Node, parts bool) {
 				d.write(", ")
 			}
 		}
-		gs := n.GetGroupingSet()
+		gs := as[*pgast.GroupingSet](n)
 		if gs == nil {
 			d.expr(n, ctxAExpr)
 			continue
 		}
 		switch gs.GetKind() {
-		case pgast.GroupingSetKind_GROUPING_SET_EMPTY:
+		case pgast.GroupingSetEmpty:
 			d.write("()")
-		case pgast.GroupingSetKind_GROUPING_SET_ROLLUP:
+		case pgast.GroupingSetRollup:
 			d.write("ROLLUP (")
 			d.exprList(gs.GetContent())
 			d.writeByte(')')
-		case pgast.GroupingSetKind_GROUPING_SET_CUBE:
+		case pgast.GroupingSetCube:
 			d.write("CUBE (")
 			d.exprList(gs.GetContent())
 			d.writeByte(')')
-		case pgast.GroupingSetKind_GROUPING_SET_SETS:
+		case pgast.GroupingSetSets:
 			d.write("GROUPING SETS (")
 			d.groupByList(gs.GetContent(), true)
 			d.writeByte(')')
@@ -265,7 +265,7 @@ func (d *deparser) withClause(w *pgast.WithClause) {
 		d.write("RECURSIVE ")
 	}
 	for i, n := range w.GetCtes() {
-		cte := n.GetCommonTableExpr()
+		cte := as[*pgast.CommonTableExpr](n)
 		if cte == nil {
 			d.fail()
 			return
@@ -281,13 +281,13 @@ func (d *deparser) withClause(w *pgast.WithClause) {
 		}
 		d.write(" AS ")
 		switch cte.GetCtematerialized() {
-		case pgast.CTEMaterialize_CTEMaterializeAlways:
+		case pgast.CTEMaterializeAlways:
 			d.write("MATERIALIZED ")
-		case pgast.CTEMaterialize_CTEMaterializeNever:
+		case pgast.CTEMaterializeNever:
 			d.write("NOT MATERIALIZED ")
 		}
 		d.writeByte('(')
-		d.selectStmt(cte.GetCtequery().GetSelectStmt(), ctxNone)
+		d.selectStmt(as[*pgast.SelectStmt](cte.GetCtequery()), ctxNone)
 		d.writeByte(')')
 		d.cteSearchCycle(cte)
 	}
@@ -295,20 +295,20 @@ func (d *deparser) withClause(w *pgast.WithClause) {
 }
 
 // nameList is deparseNameList.
-func (d *deparser) nameList(names []*pgast.Node) {
+func (d *deparser) nameList(names []pgast.Node) {
 	for i, n := range names {
 		if i > 0 {
 			d.write(", ")
 		}
-		d.write(quoteIdent(n.GetString_().GetSval()))
+		d.write(quoteIdent(as[*pgast.String](n).GetSval()))
 	}
 }
 
 // lockingClause is deparseLockingClause.
 func (d *deparser) lockingClause(l *pgast.LockingClause) {
 	kw, ok := map[pgast.LockClauseStrength]string{
-		pgast.LockClauseStrength_LCS_FORKEYSHARE: "FOR KEY SHARE", pgast.LockClauseStrength_LCS_FORSHARE: "FOR SHARE",
-		pgast.LockClauseStrength_LCS_FORNOKEYUPDATE: "FOR NO KEY UPDATE", pgast.LockClauseStrength_LCS_FORUPDATE: "FOR UPDATE",
+		pgast.LCSForKeyShare: "FOR KEY SHARE", pgast.LCSForShare: "FOR SHARE",
+		pgast.LCSForNoKeyUpdate: "FOR NO KEY UPDATE", pgast.LCSForUpdate: "FOR UPDATE",
 	}[l.GetStrength()]
 	if !ok {
 		d.fail()
@@ -321,32 +321,32 @@ func (d *deparser) lockingClause(l *pgast.LockingClause) {
 			if i > 0 {
 				d.write(", ")
 			}
-			d.rangeVar(r.GetRangeVar())
+			d.rangeVar(as[*pgast.RangeVar](r))
 		}
 		d.writeByte(' ')
 	}
 	switch l.GetWaitPolicy() {
-	case pgast.LockWaitPolicy_LockWaitError:
+	case pgast.LockWaitError:
 		d.write("NOWAIT")
-	case pgast.LockWaitPolicy_LockWaitSkip:
+	case pgast.LockWaitSkip:
 		d.write("SKIP LOCKED")
 	}
 	d.removeTrailingSpace()
 }
 
 // tableRef is deparseTableRef.
-func (d *deparser) tableRef(n *pgast.Node) {
+func (d *deparser) tableRef(n pgast.Node) {
 	if !d.enter() {
 		d.leave()
 		return
 	}
 	defer d.leave()
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_RangeVar:
-		d.rangeVar(v.RangeVar)
-	case *pgast.Node_RangeTableSample:
-		rts := v.RangeTableSample
-		d.rangeVar(rts.GetRelation().GetRangeVar())
+	switch v := n.(type) {
+	case *pgast.RangeVar:
+		d.rangeVar(v)
+	case *pgast.RangeTableSample:
+		rts := v
+		d.rangeVar(as[*pgast.RangeVar](rts.GetRelation()))
 		d.write(" TABLESAMPLE ")
 		d.anyName(rts.GetMethod())
 		d.writeByte('(')
@@ -358,26 +358,26 @@ func (d *deparser) tableRef(n *pgast.Node) {
 			d.write(") ")
 		}
 		d.removeTrailingSpace()
-	case *pgast.Node_RangeFunction:
-		d.rangeFunction(v.RangeFunction)
-	case *pgast.Node_RangeSubselect:
-		rs := v.RangeSubselect
+	case *pgast.RangeFunction:
+		d.rangeFunction(v)
+	case *pgast.RangeSubselect:
+		rs := v
 		if rs.GetLateral() {
 			d.write("LATERAL ")
 		}
 		d.writeByte('(')
-		d.selectStmt(rs.GetSubquery().GetSelectStmt(), ctxNone)
+		d.selectStmt(as[*pgast.SelectStmt](rs.GetSubquery()), ctxNone)
 		d.writeByte(')')
 		if rs.GetAlias() != nil {
 			d.writeByte(' ')
 			d.alias(rs.GetAlias())
 		}
-	case *pgast.Node_JoinExpr:
-		d.joinExpr(v.JoinExpr)
-	case *pgast.Node_RangeTableFunc:
-		d.rangeTableFunc(v.RangeTableFunc)
-	case *pgast.Node_JsonTable:
-		d.jsonTable(v.JsonTable)
+	case *pgast.JoinExpr:
+		d.joinExpr(v)
+	case *pgast.RangeTableFunc:
+		d.rangeTableFunc(v)
+	case *pgast.JsonTable:
+		d.jsonTable(v)
 	default:
 		d.fail()
 	}
@@ -424,7 +424,7 @@ func (d *deparser) joinExpr(j *pgast.JoinExpr) {
 		return
 	}
 	aliasParens := j.GetAlias() != nil
-	rargParens := j.GetRarg().GetJoinExpr() != nil && j.GetRarg().GetJoinExpr().GetAlias() == nil
+	rargParens := as[*pgast.JoinExpr](j.GetRarg()) != nil && as[*pgast.JoinExpr](j.GetRarg()).GetAlias() == nil
 	if aliasParens {
 		d.writeByte('(')
 	}
@@ -434,15 +434,15 @@ func (d *deparser) joinExpr(j *pgast.JoinExpr) {
 		d.write("NATURAL ")
 	}
 	switch j.GetJointype() {
-	case pgast.JoinType_JOIN_INNER:
+	case pgast.JoinInner:
 		if !j.GetIsNatural() && j.GetQuals() == nil && len(j.GetUsingClause()) == 0 {
 			d.write("CROSS ")
 		}
-	case pgast.JoinType_JOIN_LEFT:
+	case pgast.JoinLeft:
 		d.write("LEFT ")
-	case pgast.JoinType_JOIN_FULL:
+	case pgast.JoinFull:
 		d.write("FULL ")
-	case pgast.JoinType_JOIN_RIGHT:
+	case pgast.JoinRight:
 		d.write("RIGHT ")
 	default:
 		d.fail()
@@ -482,8 +482,8 @@ func (d *deparser) rangeFunction(rf *pgast.RangeFunction) {
 	if rf.GetLateral() {
 		d.write("LATERAL ")
 	}
-	fn := func(pair *pgast.Node) {
-		items := pair.GetList().GetItems()
+	fn := func(pair pgast.Node) {
+		items := as[*pgast.List](pair).GetItems()
 		if len(items) != 2 {
 			d.fail()
 			return
@@ -493,7 +493,7 @@ func (d *deparser) rangeFunction(rf *pgast.RangeFunction) {
 			return
 		}
 		d.writeByte(' ')
-		if defs := items[1].GetList().GetItems(); len(defs) > 0 {
+		if defs := as[*pgast.List](items[1]).GetItems(); len(defs) > 0 {
 			d.write("AS (")
 			d.columnDefs(defs)
 			d.writeByte(')')
@@ -534,9 +534,9 @@ func (d *deparser) rangeFunction(rf *pgast.RangeFunction) {
 
 // columnDefs prints the column definitions of a function returning record
 // as deparseColumnDef does: name, type and collation.
-func (d *deparser) columnDefs(defs []*pgast.Node) {
+func (d *deparser) columnDefs(defs []pgast.Node) {
 	for i, n := range defs {
-		cd := n.GetColumnDef()
+		cd := as[*pgast.ColumnDef](n)
 		if cd == nil || cd.GetRawDefault() != nil || len(cd.GetConstraints()) > 0 || len(cd.GetFdwoptions()) > 0 ||
 			cd.GetStorageName() != "" || cd.GetCompression() != "" {
 			d.fail()
@@ -561,14 +561,14 @@ func (d *deparser) columnDefs(defs []*pgast.Node) {
 }
 
 // funcExprWindowless is deparseFuncExprWindowless.
-func (d *deparser) funcExprWindowless(n *pgast.Node) {
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_FuncCall:
-		d.funcCall(v.FuncCall, ctxNone)
-	case *pgast.Node_TypeCast:
-		d.typeCast(v.TypeCast, ctxFuncExpr)
-	case *pgast.Node_SqlvalueFunction, *pgast.Node_CoalesceExpr, *pgast.Node_MinMaxExpr, *pgast.Node_XmlExpr,
-		*pgast.Node_XmlSerialize:
+func (d *deparser) funcExprWindowless(n pgast.Node) {
+	switch v := n.(type) {
+	case *pgast.FuncCall:
+		d.funcCall(v, ctxNone)
+	case *pgast.TypeCast:
+		d.typeCast(v, ctxFuncExpr)
+	case *pgast.SQLValueFunction, *pgast.CoalesceExpr, *pgast.MinMaxExpr, *pgast.XmlExpr,
+		*pgast.XmlSerialize:
 		d.funcExpr(n, ctxNone)
 	default:
 		// The SQL/JSON functions hit an Assert in deparseFuncExprWindowless,

@@ -4,789 +4,3459 @@ package pgast
 
 import "encoding/json"
 
-type nodeJSON struct {
-	*nodePlain
-	ColumnDef                 *ColumnDef                 `json:"ColumnDef,omitempty"`
-	TableLikeClause           *TableLikeClause           `json:"TableLikeClause,omitempty"`
-	IndexElem                 *IndexElem                 `json:"IndexElem,omitempty"`
-	DefElem                   *DefElem                   `json:"DefElem,omitempty"`
-	PartitionElem             *PartitionElem             `json:"PartitionElem,omitempty"`
-	PartitionSpec             *PartitionSpec             `json:"PartitionSpec,omitempty"`
-	PartitionBoundSpec        *PartitionBoundSpec        `json:"PartitionBoundSpec,omitempty"`
-	PartitionCmd              *PartitionCmd              `json:"PartitionCmd,omitempty"`
-	AlterTableStmt            *AlterTableStmt            `json:"AlterTableStmt,omitempty"`
-	ReplicaIdentityStmt       *ReplicaIdentityStmt       `json:"ReplicaIdentityStmt,omitempty"`
-	AlterTableCmd             *AlterTableCmd             `json:"AlterTableCmd,omitempty"`
-	CreateStmt                *CreateStmt                `json:"CreateStmt,omitempty"`
-	Constraint                *Constraint                `json:"Constraint,omitempty"`
-	CreateForeignTableStmt    *CreateForeignTableStmt    `json:"CreateForeignTableStmt,omitempty"`
-	IndexStmt                 *IndexStmt                 `json:"IndexStmt,omitempty"`
-	Alias                     *Alias                     `json:"Alias,omitempty"`
-	RangeVar                  *RangeVar                  `json:"RangeVar,omitempty"`
-	GroupingFunc              *GroupingFunc              `json:"GroupingFunc,omitempty"`
-	MergeSupportFunc          *MergeSupportFunc          `json:"MergeSupportFunc,omitempty"`
-	NamedArgExpr              *NamedArgExpr              `json:"NamedArgExpr,omitempty"`
-	NullIfExpr                *NullIfExpr                `json:"NullIfExpr,omitempty"`
-	BoolExpr                  *BoolExpr                  `json:"BoolExpr,omitempty"`
-	SubLink                   *SubLink                   `json:"SubLink,omitempty"`
-	CaseExpr                  *CaseExpr                  `json:"CaseExpr,omitempty"`
-	CaseWhen                  *CaseWhen                  `json:"CaseWhen,omitempty"`
-	RowExpr                   *RowExpr                   `json:"RowExpr,omitempty"`
-	CoalesceExpr              *CoalesceExpr              `json:"CoalesceExpr,omitempty"`
-	MinMaxExpr                *MinMaxExpr                `json:"MinMaxExpr,omitempty"`
-	SqlvalueFunction          *SQLValueFunction          `json:"SQLValueFunction,omitempty"`
-	XmlExpr                   *XmlExpr                   `json:"XmlExpr,omitempty"`
-	NullTest                  *NullTest                  `json:"NullTest,omitempty"`
-	BooleanTest               *BooleanTest               `json:"BooleanTest,omitempty"`
-	SetToDefault              *SetToDefault              `json:"SetToDefault,omitempty"`
-	JoinExpr                  *JoinExpr                  `json:"JoinExpr,omitempty"`
-	TypeName                  *TypeName                  `json:"TypeName,omitempty"`
-	ColumnRef                 *ColumnRef                 `json:"ColumnRef,omitempty"`
-	ParamRef                  *ParamRef                  `json:"ParamRef,omitempty"`
-	AExpr                     *A_Expr                    `json:"A_Expr,omitempty"`
-	TypeCast                  *TypeCast                  `json:"TypeCast,omitempty"`
-	CollateClause             *CollateClause             `json:"CollateClause,omitempty"`
-	RoleSpec                  *RoleSpec                  `json:"RoleSpec,omitempty"`
-	FuncCall                  *FuncCall                  `json:"FuncCall,omitempty"`
-	AStar                     *A_Star                    `json:"A_Star,omitempty"`
-	AIndices                  *A_Indices                 `json:"A_Indices,omitempty"`
-	AIndirection              *A_Indirection             `json:"A_Indirection,omitempty"`
-	AArrayExpr                *A_ArrayExpr               `json:"A_ArrayExpr,omitempty"`
-	RangeSubselect            *RangeSubselect            `json:"RangeSubselect,omitempty"`
-	RangeFunction             *RangeFunction             `json:"RangeFunction,omitempty"`
-	RangeTableFunc            *RangeTableFunc            `json:"RangeTableFunc,omitempty"`
-	RangeTableFuncCol         *RangeTableFuncCol         `json:"RangeTableFuncCol,omitempty"`
-	RangeTableSample          *RangeTableSample          `json:"RangeTableSample,omitempty"`
-	XmlSerialize              *XmlSerialize              `json:"XmlSerialize,omitempty"`
-	Integer                   *Integer                   `json:"Integer,omitempty"`
-	Float                     *Float                     `json:"Float,omitempty"`
-	Boolean                   *Boolean                   `json:"Boolean,omitempty"`
-	String_                   *String                    `json:"String,omitempty"`
-	BitString                 *BitString                 `json:"BitString,omitempty"`
-	List                      *List                      `json:"List,omitempty"`
-	AConst                    *A_Const                   `json:"A_Const,omitempty"`
-	RawStmt                   *RawStmt                   `json:"RawStmt,omitempty"`
-	JsonFormat                *JsonFormat                `json:"JsonFormat,omitempty"`
-	JsonReturning             *JsonReturning             `json:"JsonReturning,omitempty"`
-	JsonValueExpr             *JsonValueExpr             `json:"JsonValueExpr,omitempty"`
-	JsonIsPredicate           *JsonIsPredicate           `json:"JsonIsPredicate,omitempty"`
-	JsonBehavior              *JsonBehavior              `json:"JsonBehavior,omitempty"`
-	JsonOutput                *JsonOutput                `json:"JsonOutput,omitempty"`
-	JsonArgument              *JsonArgument              `json:"JsonArgument,omitempty"`
-	JsonFuncExpr              *JsonFuncExpr              `json:"JsonFuncExpr,omitempty"`
-	JsonTablePathSpec         *JsonTablePathSpec         `json:"JsonTablePathSpec,omitempty"`
-	JsonTable                 *JsonTable                 `json:"JsonTable,omitempty"`
-	JsonTableColumn           *JsonTableColumn           `json:"JsonTableColumn,omitempty"`
-	JsonKeyValue              *JsonKeyValue              `json:"JsonKeyValue,omitempty"`
-	JsonParseExpr             *JsonParseExpr             `json:"JsonParseExpr,omitempty"`
-	JsonScalarExpr            *JsonScalarExpr            `json:"JsonScalarExpr,omitempty"`
-	JsonSerializeExpr         *JsonSerializeExpr         `json:"JsonSerializeExpr,omitempty"`
-	JsonObjectConstructor     *JsonObjectConstructor     `json:"JsonObjectConstructor,omitempty"`
-	JsonArrayConstructor      *JsonArrayConstructor      `json:"JsonArrayConstructor,omitempty"`
-	JsonArrayQueryConstructor *JsonArrayQueryConstructor `json:"JsonArrayQueryConstructor,omitempty"`
-	JsonAggConstructor        *JsonAggConstructor        `json:"JsonAggConstructor,omitempty"`
-	JsonObjectAgg             *JsonObjectAgg             `json:"JsonObjectAgg,omitempty"`
-	JsonArrayAgg              *JsonArrayAgg              `json:"JsonArrayAgg,omitempty"`
-	IntoClause                *IntoClause                `json:"IntoClause,omitempty"`
-	ResTarget                 *ResTarget                 `json:"ResTarget,omitempty"`
-	SortBy                    *SortBy                    `json:"SortBy,omitempty"`
-	WindowDef                 *WindowDef                 `json:"WindowDef,omitempty"`
-	LockingClause             *LockingClause             `json:"LockingClause,omitempty"`
-	GroupingSet               *GroupingSet               `json:"GroupingSet,omitempty"`
-	WithClause                *WithClause                `json:"WithClause,omitempty"`
-	CtesearchClause           *CTESearchClause           `json:"CTESearchClause,omitempty"`
-	CtecycleClause            *CTECycleClause            `json:"CTECycleClause,omitempty"`
-	CommonTableExpr           *CommonTableExpr           `json:"CommonTableExpr,omitempty"`
-	SelectStmt                *SelectStmt                `json:"SelectStmt,omitempty"`
-	GrantStmt                 *GrantStmt                 `json:"GrantStmt,omitempty"`
-	VariableSetStmt           *VariableSetStmt           `json:"VariableSetStmt,omitempty"`
-	DefineStmt                *DefineStmt                `json:"DefineStmt,omitempty"`
-	CommentStmt               *CommentStmt               `json:"CommentStmt,omitempty"`
-	CreateFunctionStmt        *CreateFunctionStmt        `json:"CreateFunctionStmt,omitempty"`
-	RenameStmt                *RenameStmt                `json:"RenameStmt,omitempty"`
-	CompositeTypeStmt         *CompositeTypeStmt         `json:"CompositeTypeStmt,omitempty"`
-	CreateEnumStmt            *CreateEnumStmt            `json:"CreateEnumStmt,omitempty"`
-	ViewStmt                  *ViewStmt                  `json:"ViewStmt,omitempty"`
-	CreateTableAsStmt         *CreateTableAsStmt         `json:"CreateTableAsStmt,omitempty"`
-}
-
-type nodePlain Node
-
-// MarshalJSON writes x as libpg_query does, with the set variant of Node as one more key.
-func (x *Node) MarshalJSON() ([]byte, error) {
-	j := nodeJSON{nodePlain: (*nodePlain)(x)}
-	switch o := x.Node.(type) {
-	case *Node_ColumnDef:
-		j.ColumnDef = o.ColumnDef
-	case *Node_TableLikeClause:
-		j.TableLikeClause = o.TableLikeClause
-	case *Node_IndexElem:
-		j.IndexElem = o.IndexElem
-	case *Node_DefElem:
-		j.DefElem = o.DefElem
-	case *Node_PartitionElem:
-		j.PartitionElem = o.PartitionElem
-	case *Node_PartitionSpec:
-		j.PartitionSpec = o.PartitionSpec
-	case *Node_PartitionBoundSpec:
-		j.PartitionBoundSpec = o.PartitionBoundSpec
-	case *Node_PartitionCmd:
-		j.PartitionCmd = o.PartitionCmd
-	case *Node_AlterTableStmt:
-		j.AlterTableStmt = o.AlterTableStmt
-	case *Node_ReplicaIdentityStmt:
-		j.ReplicaIdentityStmt = o.ReplicaIdentityStmt
-	case *Node_AlterTableCmd:
-		j.AlterTableCmd = o.AlterTableCmd
-	case *Node_CreateStmt:
-		j.CreateStmt = o.CreateStmt
-	case *Node_Constraint:
-		j.Constraint = o.Constraint
-	case *Node_CreateForeignTableStmt:
-		j.CreateForeignTableStmt = o.CreateForeignTableStmt
-	case *Node_IndexStmt:
-		j.IndexStmt = o.IndexStmt
-	case *Node_Alias:
-		j.Alias = o.Alias
-	case *Node_RangeVar:
-		j.RangeVar = o.RangeVar
-	case *Node_GroupingFunc:
-		j.GroupingFunc = o.GroupingFunc
-	case *Node_MergeSupportFunc:
-		j.MergeSupportFunc = o.MergeSupportFunc
-	case *Node_NamedArgExpr:
-		j.NamedArgExpr = o.NamedArgExpr
-	case *Node_NullIfExpr:
-		j.NullIfExpr = o.NullIfExpr
-	case *Node_BoolExpr:
-		j.BoolExpr = o.BoolExpr
-	case *Node_SubLink:
-		j.SubLink = o.SubLink
-	case *Node_CaseExpr:
-		j.CaseExpr = o.CaseExpr
-	case *Node_CaseWhen:
-		j.CaseWhen = o.CaseWhen
-	case *Node_RowExpr:
-		j.RowExpr = o.RowExpr
-	case *Node_CoalesceExpr:
-		j.CoalesceExpr = o.CoalesceExpr
-	case *Node_MinMaxExpr:
-		j.MinMaxExpr = o.MinMaxExpr
-	case *Node_SqlvalueFunction:
-		j.SqlvalueFunction = o.SqlvalueFunction
-	case *Node_XmlExpr:
-		j.XmlExpr = o.XmlExpr
-	case *Node_NullTest:
-		j.NullTest = o.NullTest
-	case *Node_BooleanTest:
-		j.BooleanTest = o.BooleanTest
-	case *Node_SetToDefault:
-		j.SetToDefault = o.SetToDefault
-	case *Node_JoinExpr:
-		j.JoinExpr = o.JoinExpr
-	case *Node_TypeName:
-		j.TypeName = o.TypeName
-	case *Node_ColumnRef:
-		j.ColumnRef = o.ColumnRef
-	case *Node_ParamRef:
-		j.ParamRef = o.ParamRef
-	case *Node_AExpr:
-		j.AExpr = o.AExpr
-	case *Node_TypeCast:
-		j.TypeCast = o.TypeCast
-	case *Node_CollateClause:
-		j.CollateClause = o.CollateClause
-	case *Node_RoleSpec:
-		j.RoleSpec = o.RoleSpec
-	case *Node_FuncCall:
-		j.FuncCall = o.FuncCall
-	case *Node_AStar:
-		j.AStar = o.AStar
-	case *Node_AIndices:
-		j.AIndices = o.AIndices
-	case *Node_AIndirection:
-		j.AIndirection = o.AIndirection
-	case *Node_AArrayExpr:
-		j.AArrayExpr = o.AArrayExpr
-	case *Node_RangeSubselect:
-		j.RangeSubselect = o.RangeSubselect
-	case *Node_RangeFunction:
-		j.RangeFunction = o.RangeFunction
-	case *Node_RangeTableFunc:
-		j.RangeTableFunc = o.RangeTableFunc
-	case *Node_RangeTableFuncCol:
-		j.RangeTableFuncCol = o.RangeTableFuncCol
-	case *Node_RangeTableSample:
-		j.RangeTableSample = o.RangeTableSample
-	case *Node_XmlSerialize:
-		j.XmlSerialize = o.XmlSerialize
-	case *Node_Integer:
-		j.Integer = o.Integer
-	case *Node_Float:
-		j.Float = o.Float
-	case *Node_Boolean:
-		j.Boolean = o.Boolean
-	case *Node_String_:
-		j.String_ = o.String_
-	case *Node_BitString:
-		j.BitString = o.BitString
-	case *Node_List:
-		j.List = o.List
-	case *Node_AConst:
-		j.AConst = o.AConst
-	case *Node_RawStmt:
-		j.RawStmt = o.RawStmt
-	case *Node_JsonFormat:
-		j.JsonFormat = o.JsonFormat
-	case *Node_JsonReturning:
-		j.JsonReturning = o.JsonReturning
-	case *Node_JsonValueExpr:
-		j.JsonValueExpr = o.JsonValueExpr
-	case *Node_JsonIsPredicate:
-		j.JsonIsPredicate = o.JsonIsPredicate
-	case *Node_JsonBehavior:
-		j.JsonBehavior = o.JsonBehavior
-	case *Node_JsonOutput:
-		j.JsonOutput = o.JsonOutput
-	case *Node_JsonArgument:
-		j.JsonArgument = o.JsonArgument
-	case *Node_JsonFuncExpr:
-		j.JsonFuncExpr = o.JsonFuncExpr
-	case *Node_JsonTablePathSpec:
-		j.JsonTablePathSpec = o.JsonTablePathSpec
-	case *Node_JsonTable:
-		j.JsonTable = o.JsonTable
-	case *Node_JsonTableColumn:
-		j.JsonTableColumn = o.JsonTableColumn
-	case *Node_JsonKeyValue:
-		j.JsonKeyValue = o.JsonKeyValue
-	case *Node_JsonParseExpr:
-		j.JsonParseExpr = o.JsonParseExpr
-	case *Node_JsonScalarExpr:
-		j.JsonScalarExpr = o.JsonScalarExpr
-	case *Node_JsonSerializeExpr:
-		j.JsonSerializeExpr = o.JsonSerializeExpr
-	case *Node_JsonObjectConstructor:
-		j.JsonObjectConstructor = o.JsonObjectConstructor
-	case *Node_JsonArrayConstructor:
-		j.JsonArrayConstructor = o.JsonArrayConstructor
-	case *Node_JsonArrayQueryConstructor:
-		j.JsonArrayQueryConstructor = o.JsonArrayQueryConstructor
-	case *Node_JsonAggConstructor:
-		j.JsonAggConstructor = o.JsonAggConstructor
-	case *Node_JsonObjectAgg:
-		j.JsonObjectAgg = o.JsonObjectAgg
-	case *Node_JsonArrayAgg:
-		j.JsonArrayAgg = o.JsonArrayAgg
-	case *Node_IntoClause:
-		j.IntoClause = o.IntoClause
-	case *Node_ResTarget:
-		j.ResTarget = o.ResTarget
-	case *Node_SortBy:
-		j.SortBy = o.SortBy
-	case *Node_WindowDef:
-		j.WindowDef = o.WindowDef
-	case *Node_LockingClause:
-		j.LockingClause = o.LockingClause
-	case *Node_GroupingSet:
-		j.GroupingSet = o.GroupingSet
-	case *Node_WithClause:
-		j.WithClause = o.WithClause
-	case *Node_CtesearchClause:
-		j.CtesearchClause = o.CtesearchClause
-	case *Node_CtecycleClause:
-		j.CtecycleClause = o.CtecycleClause
-	case *Node_CommonTableExpr:
-		j.CommonTableExpr = o.CommonTableExpr
-	case *Node_SelectStmt:
-		j.SelectStmt = o.SelectStmt
-	case *Node_GrantStmt:
-		j.GrantStmt = o.GrantStmt
-	case *Node_VariableSetStmt:
-		j.VariableSetStmt = o.VariableSetStmt
-	case *Node_DefineStmt:
-		j.DefineStmt = o.DefineStmt
-	case *Node_CommentStmt:
-		j.CommentStmt = o.CommentStmt
-	case *Node_CreateFunctionStmt:
-		j.CreateFunctionStmt = o.CreateFunctionStmt
-	case *Node_RenameStmt:
-		j.RenameStmt = o.RenameStmt
-	case *Node_CompositeTypeStmt:
-		j.CompositeTypeStmt = o.CompositeTypeStmt
-	case *Node_CreateEnumStmt:
-		j.CreateEnumStmt = o.CreateEnumStmt
-	case *Node_ViewStmt:
-		j.ViewStmt = o.ViewStmt
-	case *Node_CreateTableAsStmt:
-		j.CreateTableAsStmt = o.CreateTableAsStmt
-	}
-	return json.Marshal(j)
-}
-
-// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
-func (x *Node) UnmarshalJSON(data []byte) error {
-	*x = Node{}
-	j := nodeJSON{nodePlain: (*nodePlain)(x)}
-	if err := decodeStrict(data, &j); err != nil {
-		return err
-	}
-	set := 0
-	if j.ColumnDef != nil {
-		x.Node = &Node_ColumnDef{ColumnDef: j.ColumnDef}
-		set++
-	}
-	if j.TableLikeClause != nil {
-		x.Node = &Node_TableLikeClause{TableLikeClause: j.TableLikeClause}
-		set++
-	}
-	if j.IndexElem != nil {
-		x.Node = &Node_IndexElem{IndexElem: j.IndexElem}
-		set++
-	}
-	if j.DefElem != nil {
-		x.Node = &Node_DefElem{DefElem: j.DefElem}
-		set++
-	}
-	if j.PartitionElem != nil {
-		x.Node = &Node_PartitionElem{PartitionElem: j.PartitionElem}
-		set++
-	}
-	if j.PartitionSpec != nil {
-		x.Node = &Node_PartitionSpec{PartitionSpec: j.PartitionSpec}
-		set++
-	}
-	if j.PartitionBoundSpec != nil {
-		x.Node = &Node_PartitionBoundSpec{PartitionBoundSpec: j.PartitionBoundSpec}
-		set++
-	}
-	if j.PartitionCmd != nil {
-		x.Node = &Node_PartitionCmd{PartitionCmd: j.PartitionCmd}
-		set++
-	}
-	if j.AlterTableStmt != nil {
-		x.Node = &Node_AlterTableStmt{AlterTableStmt: j.AlterTableStmt}
-		set++
-	}
-	if j.ReplicaIdentityStmt != nil {
-		x.Node = &Node_ReplicaIdentityStmt{ReplicaIdentityStmt: j.ReplicaIdentityStmt}
-		set++
-	}
-	if j.AlterTableCmd != nil {
-		x.Node = &Node_AlterTableCmd{AlterTableCmd: j.AlterTableCmd}
-		set++
-	}
-	if j.CreateStmt != nil {
-		x.Node = &Node_CreateStmt{CreateStmt: j.CreateStmt}
-		set++
-	}
-	if j.Constraint != nil {
-		x.Node = &Node_Constraint{Constraint: j.Constraint}
-		set++
-	}
-	if j.CreateForeignTableStmt != nil {
-		x.Node = &Node_CreateForeignTableStmt{CreateForeignTableStmt: j.CreateForeignTableStmt}
-		set++
-	}
-	if j.IndexStmt != nil {
-		x.Node = &Node_IndexStmt{IndexStmt: j.IndexStmt}
-		set++
-	}
-	if j.Alias != nil {
-		x.Node = &Node_Alias{Alias: j.Alias}
-		set++
-	}
-	if j.RangeVar != nil {
-		x.Node = &Node_RangeVar{RangeVar: j.RangeVar}
-		set++
-	}
-	if j.GroupingFunc != nil {
-		x.Node = &Node_GroupingFunc{GroupingFunc: j.GroupingFunc}
-		set++
-	}
-	if j.MergeSupportFunc != nil {
-		x.Node = &Node_MergeSupportFunc{MergeSupportFunc: j.MergeSupportFunc}
-		set++
-	}
-	if j.NamedArgExpr != nil {
-		x.Node = &Node_NamedArgExpr{NamedArgExpr: j.NamedArgExpr}
-		set++
-	}
-	if j.NullIfExpr != nil {
-		x.Node = &Node_NullIfExpr{NullIfExpr: j.NullIfExpr}
-		set++
-	}
-	if j.BoolExpr != nil {
-		x.Node = &Node_BoolExpr{BoolExpr: j.BoolExpr}
-		set++
-	}
-	if j.SubLink != nil {
-		x.Node = &Node_SubLink{SubLink: j.SubLink}
-		set++
-	}
-	if j.CaseExpr != nil {
-		x.Node = &Node_CaseExpr{CaseExpr: j.CaseExpr}
-		set++
-	}
-	if j.CaseWhen != nil {
-		x.Node = &Node_CaseWhen{CaseWhen: j.CaseWhen}
-		set++
-	}
-	if j.RowExpr != nil {
-		x.Node = &Node_RowExpr{RowExpr: j.RowExpr}
-		set++
-	}
-	if j.CoalesceExpr != nil {
-		x.Node = &Node_CoalesceExpr{CoalesceExpr: j.CoalesceExpr}
-		set++
-	}
-	if j.MinMaxExpr != nil {
-		x.Node = &Node_MinMaxExpr{MinMaxExpr: j.MinMaxExpr}
-		set++
-	}
-	if j.SqlvalueFunction != nil {
-		x.Node = &Node_SqlvalueFunction{SqlvalueFunction: j.SqlvalueFunction}
-		set++
-	}
-	if j.XmlExpr != nil {
-		x.Node = &Node_XmlExpr{XmlExpr: j.XmlExpr}
-		set++
-	}
-	if j.NullTest != nil {
-		x.Node = &Node_NullTest{NullTest: j.NullTest}
-		set++
-	}
-	if j.BooleanTest != nil {
-		x.Node = &Node_BooleanTest{BooleanTest: j.BooleanTest}
-		set++
-	}
-	if j.SetToDefault != nil {
-		x.Node = &Node_SetToDefault{SetToDefault: j.SetToDefault}
-		set++
-	}
-	if j.JoinExpr != nil {
-		x.Node = &Node_JoinExpr{JoinExpr: j.JoinExpr}
-		set++
-	}
-	if j.TypeName != nil {
-		x.Node = &Node_TypeName{TypeName: j.TypeName}
-		set++
-	}
-	if j.ColumnRef != nil {
-		x.Node = &Node_ColumnRef{ColumnRef: j.ColumnRef}
-		set++
-	}
-	if j.ParamRef != nil {
-		x.Node = &Node_ParamRef{ParamRef: j.ParamRef}
-		set++
-	}
-	if j.AExpr != nil {
-		x.Node = &Node_AExpr{AExpr: j.AExpr}
-		set++
-	}
-	if j.TypeCast != nil {
-		x.Node = &Node_TypeCast{TypeCast: j.TypeCast}
-		set++
-	}
-	if j.CollateClause != nil {
-		x.Node = &Node_CollateClause{CollateClause: j.CollateClause}
-		set++
-	}
-	if j.RoleSpec != nil {
-		x.Node = &Node_RoleSpec{RoleSpec: j.RoleSpec}
-		set++
-	}
-	if j.FuncCall != nil {
-		x.Node = &Node_FuncCall{FuncCall: j.FuncCall}
-		set++
-	}
-	if j.AStar != nil {
-		x.Node = &Node_AStar{AStar: j.AStar}
-		set++
-	}
-	if j.AIndices != nil {
-		x.Node = &Node_AIndices{AIndices: j.AIndices}
-		set++
-	}
-	if j.AIndirection != nil {
-		x.Node = &Node_AIndirection{AIndirection: j.AIndirection}
-		set++
-	}
-	if j.AArrayExpr != nil {
-		x.Node = &Node_AArrayExpr{AArrayExpr: j.AArrayExpr}
-		set++
-	}
-	if j.RangeSubselect != nil {
-		x.Node = &Node_RangeSubselect{RangeSubselect: j.RangeSubselect}
-		set++
-	}
-	if j.RangeFunction != nil {
-		x.Node = &Node_RangeFunction{RangeFunction: j.RangeFunction}
-		set++
-	}
-	if j.RangeTableFunc != nil {
-		x.Node = &Node_RangeTableFunc{RangeTableFunc: j.RangeTableFunc}
-		set++
-	}
-	if j.RangeTableFuncCol != nil {
-		x.Node = &Node_RangeTableFuncCol{RangeTableFuncCol: j.RangeTableFuncCol}
-		set++
-	}
-	if j.RangeTableSample != nil {
-		x.Node = &Node_RangeTableSample{RangeTableSample: j.RangeTableSample}
-		set++
-	}
-	if j.XmlSerialize != nil {
-		x.Node = &Node_XmlSerialize{XmlSerialize: j.XmlSerialize}
-		set++
-	}
-	if j.Integer != nil {
-		x.Node = &Node_Integer{Integer: j.Integer}
-		set++
-	}
-	if j.Float != nil {
-		x.Node = &Node_Float{Float: j.Float}
-		set++
-	}
-	if j.Boolean != nil {
-		x.Node = &Node_Boolean{Boolean: j.Boolean}
-		set++
-	}
-	if j.String_ != nil {
-		x.Node = &Node_String_{String_: j.String_}
-		set++
-	}
-	if j.BitString != nil {
-		x.Node = &Node_BitString{BitString: j.BitString}
-		set++
-	}
-	if j.List != nil {
-		x.Node = &Node_List{List: j.List}
-		set++
-	}
-	if j.AConst != nil {
-		x.Node = &Node_AConst{AConst: j.AConst}
-		set++
-	}
-	if j.RawStmt != nil {
-		x.Node = &Node_RawStmt{RawStmt: j.RawStmt}
-		set++
-	}
-	if j.JsonFormat != nil {
-		x.Node = &Node_JsonFormat{JsonFormat: j.JsonFormat}
-		set++
-	}
-	if j.JsonReturning != nil {
-		x.Node = &Node_JsonReturning{JsonReturning: j.JsonReturning}
-		set++
-	}
-	if j.JsonValueExpr != nil {
-		x.Node = &Node_JsonValueExpr{JsonValueExpr: j.JsonValueExpr}
-		set++
-	}
-	if j.JsonIsPredicate != nil {
-		x.Node = &Node_JsonIsPredicate{JsonIsPredicate: j.JsonIsPredicate}
-		set++
-	}
-	if j.JsonBehavior != nil {
-		x.Node = &Node_JsonBehavior{JsonBehavior: j.JsonBehavior}
-		set++
-	}
-	if j.JsonOutput != nil {
-		x.Node = &Node_JsonOutput{JsonOutput: j.JsonOutput}
-		set++
-	}
-	if j.JsonArgument != nil {
-		x.Node = &Node_JsonArgument{JsonArgument: j.JsonArgument}
-		set++
-	}
-	if j.JsonFuncExpr != nil {
-		x.Node = &Node_JsonFuncExpr{JsonFuncExpr: j.JsonFuncExpr}
-		set++
-	}
-	if j.JsonTablePathSpec != nil {
-		x.Node = &Node_JsonTablePathSpec{JsonTablePathSpec: j.JsonTablePathSpec}
-		set++
-	}
-	if j.JsonTable != nil {
-		x.Node = &Node_JsonTable{JsonTable: j.JsonTable}
-		set++
-	}
-	if j.JsonTableColumn != nil {
-		x.Node = &Node_JsonTableColumn{JsonTableColumn: j.JsonTableColumn}
-		set++
-	}
-	if j.JsonKeyValue != nil {
-		x.Node = &Node_JsonKeyValue{JsonKeyValue: j.JsonKeyValue}
-		set++
-	}
-	if j.JsonParseExpr != nil {
-		x.Node = &Node_JsonParseExpr{JsonParseExpr: j.JsonParseExpr}
-		set++
-	}
-	if j.JsonScalarExpr != nil {
-		x.Node = &Node_JsonScalarExpr{JsonScalarExpr: j.JsonScalarExpr}
-		set++
-	}
-	if j.JsonSerializeExpr != nil {
-		x.Node = &Node_JsonSerializeExpr{JsonSerializeExpr: j.JsonSerializeExpr}
-		set++
-	}
-	if j.JsonObjectConstructor != nil {
-		x.Node = &Node_JsonObjectConstructor{JsonObjectConstructor: j.JsonObjectConstructor}
-		set++
-	}
-	if j.JsonArrayConstructor != nil {
-		x.Node = &Node_JsonArrayConstructor{JsonArrayConstructor: j.JsonArrayConstructor}
-		set++
-	}
-	if j.JsonArrayQueryConstructor != nil {
-		x.Node = &Node_JsonArrayQueryConstructor{JsonArrayQueryConstructor: j.JsonArrayQueryConstructor}
-		set++
-	}
-	if j.JsonAggConstructor != nil {
-		x.Node = &Node_JsonAggConstructor{JsonAggConstructor: j.JsonAggConstructor}
-		set++
-	}
-	if j.JsonObjectAgg != nil {
-		x.Node = &Node_JsonObjectAgg{JsonObjectAgg: j.JsonObjectAgg}
-		set++
-	}
-	if j.JsonArrayAgg != nil {
-		x.Node = &Node_JsonArrayAgg{JsonArrayAgg: j.JsonArrayAgg}
-		set++
-	}
-	if j.IntoClause != nil {
-		x.Node = &Node_IntoClause{IntoClause: j.IntoClause}
-		set++
-	}
-	if j.ResTarget != nil {
-		x.Node = &Node_ResTarget{ResTarget: j.ResTarget}
-		set++
-	}
-	if j.SortBy != nil {
-		x.Node = &Node_SortBy{SortBy: j.SortBy}
-		set++
-	}
-	if j.WindowDef != nil {
-		x.Node = &Node_WindowDef{WindowDef: j.WindowDef}
-		set++
-	}
-	if j.LockingClause != nil {
-		x.Node = &Node_LockingClause{LockingClause: j.LockingClause}
-		set++
-	}
-	if j.GroupingSet != nil {
-		x.Node = &Node_GroupingSet{GroupingSet: j.GroupingSet}
-		set++
-	}
-	if j.WithClause != nil {
-		x.Node = &Node_WithClause{WithClause: j.WithClause}
-		set++
-	}
-	if j.CtesearchClause != nil {
-		x.Node = &Node_CtesearchClause{CtesearchClause: j.CtesearchClause}
-		set++
-	}
-	if j.CtecycleClause != nil {
-		x.Node = &Node_CtecycleClause{CtecycleClause: j.CtecycleClause}
-		set++
-	}
-	if j.CommonTableExpr != nil {
-		x.Node = &Node_CommonTableExpr{CommonTableExpr: j.CommonTableExpr}
-		set++
-	}
-	if j.SelectStmt != nil {
-		x.Node = &Node_SelectStmt{SelectStmt: j.SelectStmt}
-		set++
-	}
-	if j.GrantStmt != nil {
-		x.Node = &Node_GrantStmt{GrantStmt: j.GrantStmt}
-		set++
-	}
-	if j.VariableSetStmt != nil {
-		x.Node = &Node_VariableSetStmt{VariableSetStmt: j.VariableSetStmt}
-		set++
-	}
-	if j.DefineStmt != nil {
-		x.Node = &Node_DefineStmt{DefineStmt: j.DefineStmt}
-		set++
-	}
-	if j.CommentStmt != nil {
-		x.Node = &Node_CommentStmt{CommentStmt: j.CommentStmt}
-		set++
-	}
-	if j.CreateFunctionStmt != nil {
-		x.Node = &Node_CreateFunctionStmt{CreateFunctionStmt: j.CreateFunctionStmt}
-		set++
-	}
-	if j.RenameStmt != nil {
-		x.Node = &Node_RenameStmt{RenameStmt: j.RenameStmt}
-		set++
-	}
-	if j.CompositeTypeStmt != nil {
-		x.Node = &Node_CompositeTypeStmt{CompositeTypeStmt: j.CompositeTypeStmt}
-		set++
-	}
-	if j.CreateEnumStmt != nil {
-		x.Node = &Node_CreateEnumStmt{CreateEnumStmt: j.CreateEnumStmt}
-		set++
-	}
-	if j.ViewStmt != nil {
-		x.Node = &Node_ViewStmt{ViewStmt: j.ViewStmt}
-		set++
-	}
-	if j.CreateTableAsStmt != nil {
-		x.Node = &Node_CreateTableAsStmt{CreateTableAsStmt: j.CreateTableAsStmt}
-		set++
-	}
-	if set > 1 {
-		return &oneofError{"Node"}
+// newNode returns a new node of the struct named name, or nil when there
+// is no such struct.
+func newNode(name string) Node {
+	switch name {
+	case "ColumnDef":
+		return new(ColumnDef)
+	case "TableLikeClause":
+		return new(TableLikeClause)
+	case "IndexElem":
+		return new(IndexElem)
+	case "DefElem":
+		return new(DefElem)
+	case "PartitionElem":
+		return new(PartitionElem)
+	case "PartitionSpec":
+		return new(PartitionSpec)
+	case "PartitionBoundSpec":
+		return new(PartitionBoundSpec)
+	case "PartitionCmd":
+		return new(PartitionCmd)
+	case "AlterTableStmt":
+		return new(AlterTableStmt)
+	case "ReplicaIdentityStmt":
+		return new(ReplicaIdentityStmt)
+	case "AlterTableCmd":
+		return new(AlterTableCmd)
+	case "CreateStmt":
+		return new(CreateStmt)
+	case "Constraint":
+		return new(Constraint)
+	case "CreateForeignTableStmt":
+		return new(CreateForeignTableStmt)
+	case "IndexStmt":
+		return new(IndexStmt)
+	case "Alias":
+		return new(Alias)
+	case "RangeVar":
+		return new(RangeVar)
+	case "GroupingFunc":
+		return new(GroupingFunc)
+	case "MergeSupportFunc":
+		return new(MergeSupportFunc)
+	case "NamedArgExpr":
+		return new(NamedArgExpr)
+	case "NullIfExpr":
+		return new(NullIfExpr)
+	case "BoolExpr":
+		return new(BoolExpr)
+	case "SubLink":
+		return new(SubLink)
+	case "CaseExpr":
+		return new(CaseExpr)
+	case "CaseWhen":
+		return new(CaseWhen)
+	case "RowExpr":
+		return new(RowExpr)
+	case "CoalesceExpr":
+		return new(CoalesceExpr)
+	case "MinMaxExpr":
+		return new(MinMaxExpr)
+	case "SQLValueFunction":
+		return new(SQLValueFunction)
+	case "XmlExpr":
+		return new(XmlExpr)
+	case "NullTest":
+		return new(NullTest)
+	case "BooleanTest":
+		return new(BooleanTest)
+	case "SetToDefault":
+		return new(SetToDefault)
+	case "JoinExpr":
+		return new(JoinExpr)
+	case "TypeName":
+		return new(TypeName)
+	case "ColumnRef":
+		return new(ColumnRef)
+	case "ParamRef":
+		return new(ParamRef)
+	case "A_Expr":
+		return new(A_Expr)
+	case "TypeCast":
+		return new(TypeCast)
+	case "CollateClause":
+		return new(CollateClause)
+	case "RoleSpec":
+		return new(RoleSpec)
+	case "FuncCall":
+		return new(FuncCall)
+	case "A_Star":
+		return new(A_Star)
+	case "A_Indices":
+		return new(A_Indices)
+	case "A_Indirection":
+		return new(A_Indirection)
+	case "A_ArrayExpr":
+		return new(A_ArrayExpr)
+	case "RangeSubselect":
+		return new(RangeSubselect)
+	case "RangeFunction":
+		return new(RangeFunction)
+	case "RangeTableFunc":
+		return new(RangeTableFunc)
+	case "RangeTableFuncCol":
+		return new(RangeTableFuncCol)
+	case "RangeTableSample":
+		return new(RangeTableSample)
+	case "XmlSerialize":
+		return new(XmlSerialize)
+	case "ParseResult":
+		return new(ParseResult)
+	case "Integer":
+		return new(Integer)
+	case "Float":
+		return new(Float)
+	case "Boolean":
+		return new(Boolean)
+	case "String":
+		return new(String)
+	case "BitString":
+		return new(BitString)
+	case "List":
+		return new(List)
+	case "A_Const":
+		return new(A_Const)
+	case "RawStmt":
+		return new(RawStmt)
+	case "JsonFormat":
+		return new(JsonFormat)
+	case "JsonReturning":
+		return new(JsonReturning)
+	case "JsonValueExpr":
+		return new(JsonValueExpr)
+	case "JsonIsPredicate":
+		return new(JsonIsPredicate)
+	case "JsonBehavior":
+		return new(JsonBehavior)
+	case "JsonOutput":
+		return new(JsonOutput)
+	case "JsonArgument":
+		return new(JsonArgument)
+	case "JsonFuncExpr":
+		return new(JsonFuncExpr)
+	case "JsonTablePathSpec":
+		return new(JsonTablePathSpec)
+	case "JsonTable":
+		return new(JsonTable)
+	case "JsonTableColumn":
+		return new(JsonTableColumn)
+	case "JsonKeyValue":
+		return new(JsonKeyValue)
+	case "JsonParseExpr":
+		return new(JsonParseExpr)
+	case "JsonScalarExpr":
+		return new(JsonScalarExpr)
+	case "JsonSerializeExpr":
+		return new(JsonSerializeExpr)
+	case "JsonObjectConstructor":
+		return new(JsonObjectConstructor)
+	case "JsonArrayConstructor":
+		return new(JsonArrayConstructor)
+	case "JsonArrayQueryConstructor":
+		return new(JsonArrayQueryConstructor)
+	case "JsonAggConstructor":
+		return new(JsonAggConstructor)
+	case "JsonObjectAgg":
+		return new(JsonObjectAgg)
+	case "JsonArrayAgg":
+		return new(JsonArrayAgg)
+	case "IntoClause":
+		return new(IntoClause)
+	case "ResTarget":
+		return new(ResTarget)
+	case "SortBy":
+		return new(SortBy)
+	case "WindowDef":
+		return new(WindowDef)
+	case "LockingClause":
+		return new(LockingClause)
+	case "GroupingSet":
+		return new(GroupingSet)
+	case "WithClause":
+		return new(WithClause)
+	case "CTESearchClause":
+		return new(CTESearchClause)
+	case "CTECycleClause":
+		return new(CTECycleClause)
+	case "CommonTableExpr":
+		return new(CommonTableExpr)
+	case "SelectStmt":
+		return new(SelectStmt)
+	case "GrantStmt":
+		return new(GrantStmt)
+	case "VariableSetStmt":
+		return new(VariableSetStmt)
+	case "DefineStmt":
+		return new(DefineStmt)
+	case "CommentStmt":
+		return new(CommentStmt)
+	case "CreateFunctionStmt":
+		return new(CreateFunctionStmt)
+	case "RenameStmt":
+		return new(RenameStmt)
+	case "CompositeTypeStmt":
+		return new(CompositeTypeStmt)
+	case "CreateEnumStmt":
+		return new(CreateEnumStmt)
+	case "ViewStmt":
+		return new(ViewStmt)
+	case "CreateTableAsStmt":
+		return new(CreateTableAsStmt)
 	}
 	return nil
 }
 
-type a_ConstJSON struct {
-	*a_ConstPlain
-	Ival    *Integer   `json:"ival,omitempty"`
-	Fval    *Float     `json:"fval,omitempty"`
-	Boolval *Boolean   `json:"boolval,omitempty"`
-	Sval    *String    `json:"sval,omitempty"`
-	Bsval   *BitString `json:"bsval,omitempty"`
+type columnDefJSON struct {
+	Colname          string         `json:"colname,omitempty"`
+	TypeName         *TypeName      `json:"typeName,omitempty"`
+	Compression      string         `json:"compression,omitempty"`
+	Inhcount         int32          `json:"inhcount,omitempty"`
+	IsLocal          bool           `json:"is_local,omitempty"`
+	IsNotNull        bool           `json:"is_not_null,omitempty"`
+	IsFromType       bool           `json:"is_from_type,omitempty"`
+	Storage          string         `json:"storage,omitempty"`
+	StorageName      string         `json:"storage_name,omitempty"`
+	RawDefault       jsonNode       `json:"raw_default,omitzero"`
+	CookedDefault    jsonNode       `json:"cooked_default,omitzero"`
+	Identity         string         `json:"identity,omitempty"`
+	IdentitySequence *RangeVar      `json:"identitySequence,omitempty"`
+	Generated        string         `json:"generated,omitempty"`
+	CollClause       *CollateClause `json:"collClause,omitempty"`
+	CollOid          uint32         `json:"collOid,omitempty"`
+	Constraints      []jsonNode     `json:"constraints,omitempty"`
+	Fdwoptions       []jsonNode     `json:"fdwoptions,omitempty"`
+	Location         int32          `json:"location,omitempty"`
 }
 
-type a_ConstPlain A_Const
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *ColumnDef) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&columnDefJSON{
+		Colname:          x.Colname,
+		TypeName:         x.TypeName,
+		Compression:      x.Compression,
+		Inhcount:         x.Inhcount,
+		IsLocal:          x.IsLocal,
+		IsNotNull:        x.IsNotNull,
+		IsFromType:       x.IsFromType,
+		Storage:          x.Storage,
+		StorageName:      x.StorageName,
+		RawDefault:       jsonNode{x.RawDefault},
+		CookedDefault:    jsonNode{x.CookedDefault},
+		Identity:         x.Identity,
+		IdentitySequence: x.IdentitySequence,
+		Generated:        x.Generated,
+		CollClause:       x.CollClause,
+		CollOid:          x.CollOid,
+		Constraints:      wrapNodes(x.Constraints),
+		Fdwoptions:       wrapNodes(x.Fdwoptions),
+		Location:         x.Location,
+	})
+}
 
 // UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
-func (x *A_Const) UnmarshalJSON(data []byte) error {
-	*x = A_Const{}
-	j := a_ConstJSON{a_ConstPlain: (*a_ConstPlain)(x)}
+func (x *ColumnDef) UnmarshalJSON(data []byte) error {
+	var j columnDefJSON
 	if err := decodeStrict(data, &j); err != nil {
 		return err
 	}
-	set := 0
-	if j.Ival != nil {
-		x.Val = &A_Const_Ival{Ival: j.Ival}
-		set++
+	*x = ColumnDef{
+		Colname:          j.Colname,
+		TypeName:         j.TypeName,
+		Compression:      j.Compression,
+		Inhcount:         j.Inhcount,
+		IsLocal:          j.IsLocal,
+		IsNotNull:        j.IsNotNull,
+		IsFromType:       j.IsFromType,
+		Storage:          j.Storage,
+		StorageName:      j.StorageName,
+		RawDefault:       j.RawDefault.n,
+		CookedDefault:    j.CookedDefault.n,
+		Identity:         j.Identity,
+		IdentitySequence: j.IdentitySequence,
+		Generated:        j.Generated,
+		CollClause:       j.CollClause,
+		CollOid:          j.CollOid,
+		Constraints:      unwrapNodes(j.Constraints),
+		Fdwoptions:       unwrapNodes(j.Fdwoptions),
+		Location:         j.Location,
 	}
-	if j.Fval != nil {
-		x.Val = &A_Const_Fval{Fval: j.Fval}
-		set++
+	return nil
+}
+
+type indexElemJSON struct {
+	Name          string      `json:"name,omitempty"`
+	Expr          jsonNode    `json:"expr,omitzero"`
+	Indexcolname  string      `json:"indexcolname,omitempty"`
+	Collation     []jsonNode  `json:"collation,omitempty"`
+	Opclass       []jsonNode  `json:"opclass,omitempty"`
+	Opclassopts   []jsonNode  `json:"opclassopts,omitempty"`
+	Ordering      SortByDir   `json:"ordering"`
+	NullsOrdering SortByNulls `json:"nulls_ordering"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *IndexElem) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&indexElemJSON{
+		Name:          x.Name,
+		Expr:          jsonNode{x.Expr},
+		Indexcolname:  x.Indexcolname,
+		Collation:     wrapNodes(x.Collation),
+		Opclass:       wrapNodes(x.Opclass),
+		Opclassopts:   wrapNodes(x.Opclassopts),
+		Ordering:      x.Ordering,
+		NullsOrdering: x.NullsOrdering,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *IndexElem) UnmarshalJSON(data []byte) error {
+	var j indexElemJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
 	}
-	if j.Boolval != nil {
-		x.Val = &A_Const_Boolval{Boolval: j.Boolval}
-		set++
+	*x = IndexElem{
+		Name:          j.Name,
+		Expr:          j.Expr.n,
+		Indexcolname:  j.Indexcolname,
+		Collation:     unwrapNodes(j.Collation),
+		Opclass:       unwrapNodes(j.Opclass),
+		Opclassopts:   unwrapNodes(j.Opclassopts),
+		Ordering:      j.Ordering,
+		NullsOrdering: j.NullsOrdering,
 	}
-	if j.Sval != nil {
-		x.Val = &A_Const_Sval{Sval: j.Sval}
-		set++
+	return nil
+}
+
+type defElemJSON struct {
+	Defnamespace string        `json:"defnamespace,omitempty"`
+	Defname      string        `json:"defname,omitempty"`
+	Arg          jsonNode      `json:"arg,omitzero"`
+	Defaction    DefElemAction `json:"defaction"`
+	Location     int32         `json:"location,omitempty"`
+	ArgLocation  int32         `json:"arg_location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *DefElem) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&defElemJSON{
+		Defnamespace: x.Defnamespace,
+		Defname:      x.Defname,
+		Arg:          jsonNode{x.Arg},
+		Defaction:    x.Defaction,
+		Location:     x.Location,
+		ArgLocation:  x.ArgLocation,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *DefElem) UnmarshalJSON(data []byte) error {
+	var j defElemJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
 	}
-	if j.Bsval != nil {
-		x.Val = &A_Const_Bsval{Bsval: j.Bsval}
-		set++
+	*x = DefElem{
+		Defnamespace: j.Defnamespace,
+		Defname:      j.Defname,
+		Arg:          j.Arg.n,
+		Defaction:    j.Defaction,
+		Location:     j.Location,
+		ArgLocation:  j.ArgLocation,
 	}
-	if set > 1 {
-		return &oneofError{"A_Const"}
+	return nil
+}
+
+type partitionElemJSON struct {
+	Name      string     `json:"name,omitempty"`
+	Expr      jsonNode   `json:"expr,omitzero"`
+	Collation []jsonNode `json:"collation,omitempty"`
+	Opclass   []jsonNode `json:"opclass,omitempty"`
+	Location  int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *PartitionElem) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&partitionElemJSON{
+		Name:      x.Name,
+		Expr:      jsonNode{x.Expr},
+		Collation: wrapNodes(x.Collation),
+		Opclass:   wrapNodes(x.Opclass),
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *PartitionElem) UnmarshalJSON(data []byte) error {
+	var j partitionElemJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = PartitionElem{
+		Name:      j.Name,
+		Expr:      j.Expr.n,
+		Collation: unwrapNodes(j.Collation),
+		Opclass:   unwrapNodes(j.Opclass),
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type partitionSpecJSON struct {
+	Strategy   PartitionStrategy `json:"strategy"`
+	PartParams []jsonNode        `json:"partParams,omitempty"`
+	Location   int32             `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *PartitionSpec) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&partitionSpecJSON{
+		Strategy:   x.Strategy,
+		PartParams: wrapNodes(x.PartParams),
+		Location:   x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *PartitionSpec) UnmarshalJSON(data []byte) error {
+	var j partitionSpecJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = PartitionSpec{
+		Strategy:   j.Strategy,
+		PartParams: unwrapNodes(j.PartParams),
+		Location:   j.Location,
+	}
+	return nil
+}
+
+type partitionBoundSpecJSON struct {
+	Strategy    string     `json:"strategy,omitempty"`
+	IsDefault   bool       `json:"is_default,omitempty"`
+	Modulus     int32      `json:"modulus,omitempty"`
+	Remainder   int32      `json:"remainder,omitempty"`
+	Listdatums  []jsonNode `json:"listdatums,omitempty"`
+	Lowerdatums []jsonNode `json:"lowerdatums,omitempty"`
+	Upperdatums []jsonNode `json:"upperdatums,omitempty"`
+	Location    int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *PartitionBoundSpec) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&partitionBoundSpecJSON{
+		Strategy:    x.Strategy,
+		IsDefault:   x.IsDefault,
+		Modulus:     x.Modulus,
+		Remainder:   x.Remainder,
+		Listdatums:  wrapNodes(x.Listdatums),
+		Lowerdatums: wrapNodes(x.Lowerdatums),
+		Upperdatums: wrapNodes(x.Upperdatums),
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *PartitionBoundSpec) UnmarshalJSON(data []byte) error {
+	var j partitionBoundSpecJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = PartitionBoundSpec{
+		Strategy:    j.Strategy,
+		IsDefault:   j.IsDefault,
+		Modulus:     j.Modulus,
+		Remainder:   j.Remainder,
+		Listdatums:  unwrapNodes(j.Listdatums),
+		Lowerdatums: unwrapNodes(j.Lowerdatums),
+		Upperdatums: unwrapNodes(j.Upperdatums),
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type alterTableStmtJSON struct {
+	Relation  *RangeVar  `json:"relation,omitempty"`
+	Cmds      []jsonNode `json:"cmds,omitempty"`
+	Objtype   ObjectType `json:"objtype"`
+	MissingOk bool       `json:"missing_ok,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *AlterTableStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&alterTableStmtJSON{
+		Relation:  x.Relation,
+		Cmds:      wrapNodes(x.Cmds),
+		Objtype:   x.Objtype,
+		MissingOk: x.MissingOk,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *AlterTableStmt) UnmarshalJSON(data []byte) error {
+	var j alterTableStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = AlterTableStmt{
+		Relation:  j.Relation,
+		Cmds:      unwrapNodes(j.Cmds),
+		Objtype:   j.Objtype,
+		MissingOk: j.MissingOk,
+	}
+	return nil
+}
+
+type alterTableCmdJSON struct {
+	Subtype   AlterTableType `json:"subtype"`
+	Name      string         `json:"name,omitempty"`
+	Num       int32          `json:"num,omitempty"`
+	Newowner  *RoleSpec      `json:"newowner,omitempty"`
+	Def       jsonNode       `json:"def,omitzero"`
+	Behavior  DropBehavior   `json:"behavior"`
+	MissingOk bool           `json:"missing_ok,omitempty"`
+	Recurse   bool           `json:"recurse,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *AlterTableCmd) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&alterTableCmdJSON{
+		Subtype:   x.Subtype,
+		Name:      x.Name,
+		Num:       x.Num,
+		Newowner:  x.Newowner,
+		Def:       jsonNode{x.Def},
+		Behavior:  x.Behavior,
+		MissingOk: x.MissingOk,
+		Recurse:   x.Recurse,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *AlterTableCmd) UnmarshalJSON(data []byte) error {
+	var j alterTableCmdJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = AlterTableCmd{
+		Subtype:   j.Subtype,
+		Name:      j.Name,
+		Num:       j.Num,
+		Newowner:  j.Newowner,
+		Def:       j.Def.n,
+		Behavior:  j.Behavior,
+		MissingOk: j.MissingOk,
+		Recurse:   j.Recurse,
+	}
+	return nil
+}
+
+type createStmtJSON struct {
+	Relation       *RangeVar           `json:"relation,omitempty"`
+	TableElts      []jsonNode          `json:"tableElts,omitempty"`
+	InhRelations   []jsonNode          `json:"inhRelations,omitempty"`
+	Partbound      *PartitionBoundSpec `json:"partbound,omitempty"`
+	Partspec       *PartitionSpec      `json:"partspec,omitempty"`
+	OfTypename     *TypeName           `json:"ofTypename,omitempty"`
+	Constraints    []jsonNode          `json:"constraints,omitempty"`
+	Options        []jsonNode          `json:"options,omitempty"`
+	Oncommit       OnCommitAction      `json:"oncommit"`
+	Tablespacename string              `json:"tablespacename,omitempty"`
+	AccessMethod   string              `json:"accessMethod,omitempty"`
+	IfNotExists    bool                `json:"if_not_exists,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CreateStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&createStmtJSON{
+		Relation:       x.Relation,
+		TableElts:      wrapNodes(x.TableElts),
+		InhRelations:   wrapNodes(x.InhRelations),
+		Partbound:      x.Partbound,
+		Partspec:       x.Partspec,
+		OfTypename:     x.OfTypename,
+		Constraints:    wrapNodes(x.Constraints),
+		Options:        wrapNodes(x.Options),
+		Oncommit:       x.Oncommit,
+		Tablespacename: x.Tablespacename,
+		AccessMethod:   x.AccessMethod,
+		IfNotExists:    x.IfNotExists,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CreateStmt) UnmarshalJSON(data []byte) error {
+	var j createStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CreateStmt{
+		Relation:       j.Relation,
+		TableElts:      unwrapNodes(j.TableElts),
+		InhRelations:   unwrapNodes(j.InhRelations),
+		Partbound:      j.Partbound,
+		Partspec:       j.Partspec,
+		OfTypename:     j.OfTypename,
+		Constraints:    unwrapNodes(j.Constraints),
+		Options:        unwrapNodes(j.Options),
+		Oncommit:       j.Oncommit,
+		Tablespacename: j.Tablespacename,
+		AccessMethod:   j.AccessMethod,
+		IfNotExists:    j.IfNotExists,
+	}
+	return nil
+}
+
+type constraintJSON struct {
+	Contype            ConstrType `json:"contype"`
+	Conname            string     `json:"conname,omitempty"`
+	Deferrable         bool       `json:"deferrable,omitempty"`
+	Initdeferred       bool       `json:"initdeferred,omitempty"`
+	SkipValidation     bool       `json:"skip_validation,omitempty"`
+	InitiallyValid     bool       `json:"initially_valid,omitempty"`
+	IsNoInherit        bool       `json:"is_no_inherit,omitempty"`
+	RawExpr            jsonNode   `json:"raw_expr,omitzero"`
+	CookedExpr         string     `json:"cooked_expr,omitempty"`
+	GeneratedWhen      string     `json:"generated_when,omitempty"`
+	Inhcount           int32      `json:"inhcount,omitempty"`
+	NullsNotDistinct   bool       `json:"nulls_not_distinct,omitempty"`
+	Keys               []jsonNode `json:"keys,omitempty"`
+	Including          []jsonNode `json:"including,omitempty"`
+	Exclusions         []jsonNode `json:"exclusions,omitempty"`
+	Options            []jsonNode `json:"options,omitempty"`
+	Indexname          string     `json:"indexname,omitempty"`
+	Indexspace         string     `json:"indexspace,omitempty"`
+	ResetDefaultTblspc bool       `json:"reset_default_tblspc,omitempty"`
+	AccessMethod       string     `json:"access_method,omitempty"`
+	WhereClause        jsonNode   `json:"where_clause,omitzero"`
+	Pktable            *RangeVar  `json:"pktable,omitempty"`
+	FkAttrs            []jsonNode `json:"fk_attrs,omitempty"`
+	PkAttrs            []jsonNode `json:"pk_attrs,omitempty"`
+	FkMatchtype        string     `json:"fk_matchtype,omitempty"`
+	FkUpdAction        string     `json:"fk_upd_action,omitempty"`
+	FkDelAction        string     `json:"fk_del_action,omitempty"`
+	FkDelSetCols       []jsonNode `json:"fk_del_set_cols,omitempty"`
+	OldConpfeqop       []jsonNode `json:"old_conpfeqop,omitempty"`
+	OldPktableOid      uint32     `json:"old_pktable_oid,omitempty"`
+	Location           int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *Constraint) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&constraintJSON{
+		Contype:            x.Contype,
+		Conname:            x.Conname,
+		Deferrable:         x.Deferrable,
+		Initdeferred:       x.Initdeferred,
+		SkipValidation:     x.SkipValidation,
+		InitiallyValid:     x.InitiallyValid,
+		IsNoInherit:        x.IsNoInherit,
+		RawExpr:            jsonNode{x.RawExpr},
+		CookedExpr:         x.CookedExpr,
+		GeneratedWhen:      x.GeneratedWhen,
+		Inhcount:           x.Inhcount,
+		NullsNotDistinct:   x.NullsNotDistinct,
+		Keys:               wrapNodes(x.Keys),
+		Including:          wrapNodes(x.Including),
+		Exclusions:         wrapNodes(x.Exclusions),
+		Options:            wrapNodes(x.Options),
+		Indexname:          x.Indexname,
+		Indexspace:         x.Indexspace,
+		ResetDefaultTblspc: x.ResetDefaultTblspc,
+		AccessMethod:       x.AccessMethod,
+		WhereClause:        jsonNode{x.WhereClause},
+		Pktable:            x.Pktable,
+		FkAttrs:            wrapNodes(x.FkAttrs),
+		PkAttrs:            wrapNodes(x.PkAttrs),
+		FkMatchtype:        x.FkMatchtype,
+		FkUpdAction:        x.FkUpdAction,
+		FkDelAction:        x.FkDelAction,
+		FkDelSetCols:       wrapNodes(x.FkDelSetCols),
+		OldConpfeqop:       wrapNodes(x.OldConpfeqop),
+		OldPktableOid:      x.OldPktableOid,
+		Location:           x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *Constraint) UnmarshalJSON(data []byte) error {
+	var j constraintJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = Constraint{
+		Contype:            j.Contype,
+		Conname:            j.Conname,
+		Deferrable:         j.Deferrable,
+		Initdeferred:       j.Initdeferred,
+		SkipValidation:     j.SkipValidation,
+		InitiallyValid:     j.InitiallyValid,
+		IsNoInherit:        j.IsNoInherit,
+		RawExpr:            j.RawExpr.n,
+		CookedExpr:         j.CookedExpr,
+		GeneratedWhen:      j.GeneratedWhen,
+		Inhcount:           j.Inhcount,
+		NullsNotDistinct:   j.NullsNotDistinct,
+		Keys:               unwrapNodes(j.Keys),
+		Including:          unwrapNodes(j.Including),
+		Exclusions:         unwrapNodes(j.Exclusions),
+		Options:            unwrapNodes(j.Options),
+		Indexname:          j.Indexname,
+		Indexspace:         j.Indexspace,
+		ResetDefaultTblspc: j.ResetDefaultTblspc,
+		AccessMethod:       j.AccessMethod,
+		WhereClause:        j.WhereClause.n,
+		Pktable:            j.Pktable,
+		FkAttrs:            unwrapNodes(j.FkAttrs),
+		PkAttrs:            unwrapNodes(j.PkAttrs),
+		FkMatchtype:        j.FkMatchtype,
+		FkUpdAction:        j.FkUpdAction,
+		FkDelAction:        j.FkDelAction,
+		FkDelSetCols:       unwrapNodes(j.FkDelSetCols),
+		OldConpfeqop:       unwrapNodes(j.OldConpfeqop),
+		OldPktableOid:      j.OldPktableOid,
+		Location:           j.Location,
+	}
+	return nil
+}
+
+type createForeignTableStmtJSON struct {
+	BaseStmt   *CreateStmt `json:"base,omitempty"`
+	Servername string      `json:"servername,omitempty"`
+	Options    []jsonNode  `json:"options,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CreateForeignTableStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&createForeignTableStmtJSON{
+		BaseStmt:   x.BaseStmt,
+		Servername: x.Servername,
+		Options:    wrapNodes(x.Options),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CreateForeignTableStmt) UnmarshalJSON(data []byte) error {
+	var j createForeignTableStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CreateForeignTableStmt{
+		BaseStmt:   j.BaseStmt,
+		Servername: j.Servername,
+		Options:    unwrapNodes(j.Options),
+	}
+	return nil
+}
+
+type indexStmtJSON struct {
+	Idxname                     string     `json:"idxname,omitempty"`
+	Relation                    *RangeVar  `json:"relation,omitempty"`
+	AccessMethod                string     `json:"accessMethod,omitempty"`
+	TableSpace                  string     `json:"tableSpace,omitempty"`
+	IndexParams                 []jsonNode `json:"indexParams,omitempty"`
+	IndexIncludingParams        []jsonNode `json:"indexIncludingParams,omitempty"`
+	Options                     []jsonNode `json:"options,omitempty"`
+	WhereClause                 jsonNode   `json:"whereClause,omitzero"`
+	ExcludeOpNames              []jsonNode `json:"excludeOpNames,omitempty"`
+	Idxcomment                  string     `json:"idxcomment,omitempty"`
+	IndexOid                    uint32     `json:"indexOid,omitempty"`
+	OldNumber                   uint32     `json:"oldNumber,omitempty"`
+	OldCreateSubid              uint32     `json:"oldCreateSubid,omitempty"`
+	OldFirstRelfilelocatorSubid uint32     `json:"oldFirstRelfilelocatorSubid,omitempty"`
+	Unique                      bool       `json:"unique,omitempty"`
+	NullsNotDistinct            bool       `json:"nulls_not_distinct,omitempty"`
+	Primary                     bool       `json:"primary,omitempty"`
+	Isconstraint                bool       `json:"isconstraint,omitempty"`
+	Deferrable                  bool       `json:"deferrable,omitempty"`
+	Initdeferred                bool       `json:"initdeferred,omitempty"`
+	Transformed                 bool       `json:"transformed,omitempty"`
+	Concurrent                  bool       `json:"concurrent,omitempty"`
+	IfNotExists                 bool       `json:"if_not_exists,omitempty"`
+	ResetDefaultTblspc          bool       `json:"reset_default_tblspc,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *IndexStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&indexStmtJSON{
+		Idxname:                     x.Idxname,
+		Relation:                    x.Relation,
+		AccessMethod:                x.AccessMethod,
+		TableSpace:                  x.TableSpace,
+		IndexParams:                 wrapNodes(x.IndexParams),
+		IndexIncludingParams:        wrapNodes(x.IndexIncludingParams),
+		Options:                     wrapNodes(x.Options),
+		WhereClause:                 jsonNode{x.WhereClause},
+		ExcludeOpNames:              wrapNodes(x.ExcludeOpNames),
+		Idxcomment:                  x.Idxcomment,
+		IndexOid:                    x.IndexOid,
+		OldNumber:                   x.OldNumber,
+		OldCreateSubid:              x.OldCreateSubid,
+		OldFirstRelfilelocatorSubid: x.OldFirstRelfilelocatorSubid,
+		Unique:                      x.Unique,
+		NullsNotDistinct:            x.NullsNotDistinct,
+		Primary:                     x.Primary,
+		Isconstraint:                x.Isconstraint,
+		Deferrable:                  x.Deferrable,
+		Initdeferred:                x.Initdeferred,
+		Transformed:                 x.Transformed,
+		Concurrent:                  x.Concurrent,
+		IfNotExists:                 x.IfNotExists,
+		ResetDefaultTblspc:          x.ResetDefaultTblspc,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *IndexStmt) UnmarshalJSON(data []byte) error {
+	var j indexStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = IndexStmt{
+		Idxname:                     j.Idxname,
+		Relation:                    j.Relation,
+		AccessMethod:                j.AccessMethod,
+		TableSpace:                  j.TableSpace,
+		IndexParams:                 unwrapNodes(j.IndexParams),
+		IndexIncludingParams:        unwrapNodes(j.IndexIncludingParams),
+		Options:                     unwrapNodes(j.Options),
+		WhereClause:                 j.WhereClause.n,
+		ExcludeOpNames:              unwrapNodes(j.ExcludeOpNames),
+		Idxcomment:                  j.Idxcomment,
+		IndexOid:                    j.IndexOid,
+		OldNumber:                   j.OldNumber,
+		OldCreateSubid:              j.OldCreateSubid,
+		OldFirstRelfilelocatorSubid: j.OldFirstRelfilelocatorSubid,
+		Unique:                      j.Unique,
+		NullsNotDistinct:            j.NullsNotDistinct,
+		Primary:                     j.Primary,
+		Isconstraint:                j.Isconstraint,
+		Deferrable:                  j.Deferrable,
+		Initdeferred:                j.Initdeferred,
+		Transformed:                 j.Transformed,
+		Concurrent:                  j.Concurrent,
+		IfNotExists:                 j.IfNotExists,
+		ResetDefaultTblspc:          j.ResetDefaultTblspc,
+	}
+	return nil
+}
+
+type aliasJSON struct {
+	Aliasname string     `json:"aliasname,omitempty"`
+	Colnames  []jsonNode `json:"colnames,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *Alias) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&aliasJSON{
+		Aliasname: x.Aliasname,
+		Colnames:  wrapNodes(x.Colnames),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *Alias) UnmarshalJSON(data []byte) error {
+	var j aliasJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = Alias{
+		Aliasname: j.Aliasname,
+		Colnames:  unwrapNodes(j.Colnames),
+	}
+	return nil
+}
+
+type groupingFuncJSON struct {
+	Xpr         jsonNode   `json:"xpr,omitzero"`
+	Args        []jsonNode `json:"args,omitempty"`
+	Refs        []jsonNode `json:"refs,omitempty"`
+	Agglevelsup uint32     `json:"agglevelsup,omitempty"`
+	Location    int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *GroupingFunc) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&groupingFuncJSON{
+		Xpr:         jsonNode{x.Xpr},
+		Args:        wrapNodes(x.Args),
+		Refs:        wrapNodes(x.Refs),
+		Agglevelsup: x.Agglevelsup,
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *GroupingFunc) UnmarshalJSON(data []byte) error {
+	var j groupingFuncJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = GroupingFunc{
+		Xpr:         j.Xpr.n,
+		Args:        unwrapNodes(j.Args),
+		Refs:        unwrapNodes(j.Refs),
+		Agglevelsup: j.Agglevelsup,
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type mergeSupportFuncJSON struct {
+	Xpr       jsonNode `json:"xpr,omitzero"`
+	Msftype   uint32   `json:"msftype,omitempty"`
+	Msfcollid uint32   `json:"msfcollid,omitempty"`
+	Location  int32    `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *MergeSupportFunc) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&mergeSupportFuncJSON{
+		Xpr:       jsonNode{x.Xpr},
+		Msftype:   x.Msftype,
+		Msfcollid: x.Msfcollid,
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *MergeSupportFunc) UnmarshalJSON(data []byte) error {
+	var j mergeSupportFuncJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = MergeSupportFunc{
+		Xpr:       j.Xpr.n,
+		Msftype:   j.Msftype,
+		Msfcollid: j.Msfcollid,
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type namedArgExprJSON struct {
+	Xpr       jsonNode `json:"xpr,omitzero"`
+	Arg       jsonNode `json:"arg,omitzero"`
+	Name      string   `json:"name,omitempty"`
+	Argnumber int32    `json:"argnumber,omitempty"`
+	Location  int32    `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *NamedArgExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&namedArgExprJSON{
+		Xpr:       jsonNode{x.Xpr},
+		Arg:       jsonNode{x.Arg},
+		Name:      x.Name,
+		Argnumber: x.Argnumber,
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *NamedArgExpr) UnmarshalJSON(data []byte) error {
+	var j namedArgExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = NamedArgExpr{
+		Xpr:       j.Xpr.n,
+		Arg:       j.Arg.n,
+		Name:      j.Name,
+		Argnumber: j.Argnumber,
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type nullIfExprJSON struct {
+	Xpr          jsonNode   `json:"xpr,omitzero"`
+	Opno         uint32     `json:"opno,omitempty"`
+	Opresulttype uint32     `json:"opresulttype,omitempty"`
+	Opretset     bool       `json:"opretset,omitempty"`
+	Opcollid     uint32     `json:"opcollid,omitempty"`
+	Inputcollid  uint32     `json:"inputcollid,omitempty"`
+	Args         []jsonNode `json:"args,omitempty"`
+	Location     int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *NullIfExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&nullIfExprJSON{
+		Xpr:          jsonNode{x.Xpr},
+		Opno:         x.Opno,
+		Opresulttype: x.Opresulttype,
+		Opretset:     x.Opretset,
+		Opcollid:     x.Opcollid,
+		Inputcollid:  x.Inputcollid,
+		Args:         wrapNodes(x.Args),
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *NullIfExpr) UnmarshalJSON(data []byte) error {
+	var j nullIfExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = NullIfExpr{
+		Xpr:          j.Xpr.n,
+		Opno:         j.Opno,
+		Opresulttype: j.Opresulttype,
+		Opretset:     j.Opretset,
+		Opcollid:     j.Opcollid,
+		Inputcollid:  j.Inputcollid,
+		Args:         unwrapNodes(j.Args),
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type boolExprJSON struct {
+	Xpr      jsonNode     `json:"xpr,omitzero"`
+	Boolop   BoolExprType `json:"boolop"`
+	Args     []jsonNode   `json:"args,omitempty"`
+	Location int32        `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *BoolExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&boolExprJSON{
+		Xpr:      jsonNode{x.Xpr},
+		Boolop:   x.Boolop,
+		Args:     wrapNodes(x.Args),
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *BoolExpr) UnmarshalJSON(data []byte) error {
+	var j boolExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = BoolExpr{
+		Xpr:      j.Xpr.n,
+		Boolop:   j.Boolop,
+		Args:     unwrapNodes(j.Args),
+		Location: j.Location,
+	}
+	return nil
+}
+
+type subLinkJSON struct {
+	Xpr         jsonNode    `json:"xpr,omitzero"`
+	SubLinkType SubLinkType `json:"subLinkType"`
+	SubLinkId   int32       `json:"subLinkId,omitempty"`
+	Testexpr    jsonNode    `json:"testexpr,omitzero"`
+	OperName    []jsonNode  `json:"operName,omitempty"`
+	Subselect   jsonNode    `json:"subselect,omitzero"`
+	Location    int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *SubLink) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&subLinkJSON{
+		Xpr:         jsonNode{x.Xpr},
+		SubLinkType: x.SubLinkType,
+		SubLinkId:   x.SubLinkId,
+		Testexpr:    jsonNode{x.Testexpr},
+		OperName:    wrapNodes(x.OperName),
+		Subselect:   jsonNode{x.Subselect},
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *SubLink) UnmarshalJSON(data []byte) error {
+	var j subLinkJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = SubLink{
+		Xpr:         j.Xpr.n,
+		SubLinkType: j.SubLinkType,
+		SubLinkId:   j.SubLinkId,
+		Testexpr:    j.Testexpr.n,
+		OperName:    unwrapNodes(j.OperName),
+		Subselect:   j.Subselect.n,
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type caseExprJSON struct {
+	Xpr        jsonNode   `json:"xpr,omitzero"`
+	Casetype   uint32     `json:"casetype,omitempty"`
+	Casecollid uint32     `json:"casecollid,omitempty"`
+	Arg        jsonNode   `json:"arg,omitzero"`
+	Args       []jsonNode `json:"args,omitempty"`
+	Defresult  jsonNode   `json:"defresult,omitzero"`
+	Location   int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CaseExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&caseExprJSON{
+		Xpr:        jsonNode{x.Xpr},
+		Casetype:   x.Casetype,
+		Casecollid: x.Casecollid,
+		Arg:        jsonNode{x.Arg},
+		Args:       wrapNodes(x.Args),
+		Defresult:  jsonNode{x.Defresult},
+		Location:   x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CaseExpr) UnmarshalJSON(data []byte) error {
+	var j caseExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CaseExpr{
+		Xpr:        j.Xpr.n,
+		Casetype:   j.Casetype,
+		Casecollid: j.Casecollid,
+		Arg:        j.Arg.n,
+		Args:       unwrapNodes(j.Args),
+		Defresult:  j.Defresult.n,
+		Location:   j.Location,
+	}
+	return nil
+}
+
+type caseWhenJSON struct {
+	Xpr      jsonNode `json:"xpr,omitzero"`
+	Expr     jsonNode `json:"expr,omitzero"`
+	Result   jsonNode `json:"result,omitzero"`
+	Location int32    `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CaseWhen) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&caseWhenJSON{
+		Xpr:      jsonNode{x.Xpr},
+		Expr:     jsonNode{x.Expr},
+		Result:   jsonNode{x.Result},
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CaseWhen) UnmarshalJSON(data []byte) error {
+	var j caseWhenJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CaseWhen{
+		Xpr:      j.Xpr.n,
+		Expr:     j.Expr.n,
+		Result:   j.Result.n,
+		Location: j.Location,
+	}
+	return nil
+}
+
+type rowExprJSON struct {
+	Xpr       jsonNode     `json:"xpr,omitzero"`
+	Args      []jsonNode   `json:"args,omitempty"`
+	RowTypeid uint32       `json:"row_typeid,omitempty"`
+	RowFormat CoercionForm `json:"row_format"`
+	Colnames  []jsonNode   `json:"colnames,omitempty"`
+	Location  int32        `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RowExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&rowExprJSON{
+		Xpr:       jsonNode{x.Xpr},
+		Args:      wrapNodes(x.Args),
+		RowTypeid: x.RowTypeid,
+		RowFormat: x.RowFormat,
+		Colnames:  wrapNodes(x.Colnames),
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RowExpr) UnmarshalJSON(data []byte) error {
+	var j rowExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RowExpr{
+		Xpr:       j.Xpr.n,
+		Args:      unwrapNodes(j.Args),
+		RowTypeid: j.RowTypeid,
+		RowFormat: j.RowFormat,
+		Colnames:  unwrapNodes(j.Colnames),
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type coalesceExprJSON struct {
+	Xpr            jsonNode   `json:"xpr,omitzero"`
+	Coalescetype   uint32     `json:"coalescetype,omitempty"`
+	Coalescecollid uint32     `json:"coalescecollid,omitempty"`
+	Args           []jsonNode `json:"args,omitempty"`
+	Location       int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CoalesceExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&coalesceExprJSON{
+		Xpr:            jsonNode{x.Xpr},
+		Coalescetype:   x.Coalescetype,
+		Coalescecollid: x.Coalescecollid,
+		Args:           wrapNodes(x.Args),
+		Location:       x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CoalesceExpr) UnmarshalJSON(data []byte) error {
+	var j coalesceExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CoalesceExpr{
+		Xpr:            j.Xpr.n,
+		Coalescetype:   j.Coalescetype,
+		Coalescecollid: j.Coalescecollid,
+		Args:           unwrapNodes(j.Args),
+		Location:       j.Location,
+	}
+	return nil
+}
+
+type minMaxExprJSON struct {
+	Xpr          jsonNode   `json:"xpr,omitzero"`
+	Minmaxtype   uint32     `json:"minmaxtype,omitempty"`
+	Minmaxcollid uint32     `json:"minmaxcollid,omitempty"`
+	Inputcollid  uint32     `json:"inputcollid,omitempty"`
+	Op           MinMaxOp   `json:"op"`
+	Args         []jsonNode `json:"args,omitempty"`
+	Location     int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *MinMaxExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&minMaxExprJSON{
+		Xpr:          jsonNode{x.Xpr},
+		Minmaxtype:   x.Minmaxtype,
+		Minmaxcollid: x.Minmaxcollid,
+		Inputcollid:  x.Inputcollid,
+		Op:           x.Op,
+		Args:         wrapNodes(x.Args),
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *MinMaxExpr) UnmarshalJSON(data []byte) error {
+	var j minMaxExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = MinMaxExpr{
+		Xpr:          j.Xpr.n,
+		Minmaxtype:   j.Minmaxtype,
+		Minmaxcollid: j.Minmaxcollid,
+		Inputcollid:  j.Inputcollid,
+		Op:           j.Op,
+		Args:         unwrapNodes(j.Args),
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type sQLValueFunctionJSON struct {
+	Xpr      jsonNode           `json:"xpr,omitzero"`
+	Op       SQLValueFunctionOp `json:"op"`
+	Type     uint32             `json:"type,omitempty"`
+	Typmod   int32              `json:"typmod,omitempty"`
+	Location int32              `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *SQLValueFunction) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&sQLValueFunctionJSON{
+		Xpr:      jsonNode{x.Xpr},
+		Op:       x.Op,
+		Type:     x.Type,
+		Typmod:   x.Typmod,
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *SQLValueFunction) UnmarshalJSON(data []byte) error {
+	var j sQLValueFunctionJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = SQLValueFunction{
+		Xpr:      j.Xpr.n,
+		Op:       j.Op,
+		Type:     j.Type,
+		Typmod:   j.Typmod,
+		Location: j.Location,
+	}
+	return nil
+}
+
+type xmlExprJSON struct {
+	Xpr       jsonNode      `json:"xpr,omitzero"`
+	Op        XmlExprOp     `json:"op"`
+	Name      string        `json:"name,omitempty"`
+	NamedArgs []jsonNode    `json:"named_args,omitempty"`
+	ArgNames  []jsonNode    `json:"arg_names,omitempty"`
+	Args      []jsonNode    `json:"args,omitempty"`
+	Xmloption XmlOptionType `json:"xmloption"`
+	Indent    bool          `json:"indent,omitempty"`
+	Type      uint32        `json:"type,omitempty"`
+	Typmod    int32         `json:"typmod,omitempty"`
+	Location  int32         `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *XmlExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&xmlExprJSON{
+		Xpr:       jsonNode{x.Xpr},
+		Op:        x.Op,
+		Name:      x.Name,
+		NamedArgs: wrapNodes(x.NamedArgs),
+		ArgNames:  wrapNodes(x.ArgNames),
+		Args:      wrapNodes(x.Args),
+		Xmloption: x.Xmloption,
+		Indent:    x.Indent,
+		Type:      x.Type,
+		Typmod:    x.Typmod,
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *XmlExpr) UnmarshalJSON(data []byte) error {
+	var j xmlExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = XmlExpr{
+		Xpr:       j.Xpr.n,
+		Op:        j.Op,
+		Name:      j.Name,
+		NamedArgs: unwrapNodes(j.NamedArgs),
+		ArgNames:  unwrapNodes(j.ArgNames),
+		Args:      unwrapNodes(j.Args),
+		Xmloption: j.Xmloption,
+		Indent:    j.Indent,
+		Type:      j.Type,
+		Typmod:    j.Typmod,
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type nullTestJSON struct {
+	Xpr          jsonNode     `json:"xpr,omitzero"`
+	Arg          jsonNode     `json:"arg,omitzero"`
+	Nulltesttype NullTestType `json:"nulltesttype"`
+	Argisrow     bool         `json:"argisrow,omitempty"`
+	Location     int32        `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *NullTest) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&nullTestJSON{
+		Xpr:          jsonNode{x.Xpr},
+		Arg:          jsonNode{x.Arg},
+		Nulltesttype: x.Nulltesttype,
+		Argisrow:     x.Argisrow,
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *NullTest) UnmarshalJSON(data []byte) error {
+	var j nullTestJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = NullTest{
+		Xpr:          j.Xpr.n,
+		Arg:          j.Arg.n,
+		Nulltesttype: j.Nulltesttype,
+		Argisrow:     j.Argisrow,
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type booleanTestJSON struct {
+	Xpr          jsonNode     `json:"xpr,omitzero"`
+	Arg          jsonNode     `json:"arg,omitzero"`
+	Booltesttype BoolTestType `json:"booltesttype"`
+	Location     int32        `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *BooleanTest) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&booleanTestJSON{
+		Xpr:          jsonNode{x.Xpr},
+		Arg:          jsonNode{x.Arg},
+		Booltesttype: x.Booltesttype,
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *BooleanTest) UnmarshalJSON(data []byte) error {
+	var j booleanTestJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = BooleanTest{
+		Xpr:          j.Xpr.n,
+		Arg:          j.Arg.n,
+		Booltesttype: j.Booltesttype,
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type setToDefaultJSON struct {
+	Xpr       jsonNode `json:"xpr,omitzero"`
+	TypeId    uint32   `json:"typeId,omitempty"`
+	TypeMod   int32    `json:"typeMod,omitempty"`
+	Collation uint32   `json:"collation,omitempty"`
+	Location  int32    `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *SetToDefault) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&setToDefaultJSON{
+		Xpr:       jsonNode{x.Xpr},
+		TypeId:    x.TypeId,
+		TypeMod:   x.TypeMod,
+		Collation: x.Collation,
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *SetToDefault) UnmarshalJSON(data []byte) error {
+	var j setToDefaultJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = SetToDefault{
+		Xpr:       j.Xpr.n,
+		TypeId:    j.TypeId,
+		TypeMod:   j.TypeMod,
+		Collation: j.Collation,
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type joinExprJSON struct {
+	Jointype       JoinType   `json:"jointype"`
+	IsNatural      bool       `json:"isNatural,omitempty"`
+	Larg           jsonNode   `json:"larg,omitzero"`
+	Rarg           jsonNode   `json:"rarg,omitzero"`
+	UsingClause    []jsonNode `json:"usingClause,omitempty"`
+	JoinUsingAlias *Alias     `json:"join_using_alias,omitempty"`
+	Quals          jsonNode   `json:"quals,omitzero"`
+	Alias          *Alias     `json:"alias,omitempty"`
+	Rtindex        int32      `json:"rtindex,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JoinExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&joinExprJSON{
+		Jointype:       x.Jointype,
+		IsNatural:      x.IsNatural,
+		Larg:           jsonNode{x.Larg},
+		Rarg:           jsonNode{x.Rarg},
+		UsingClause:    wrapNodes(x.UsingClause),
+		JoinUsingAlias: x.JoinUsingAlias,
+		Quals:          jsonNode{x.Quals},
+		Alias:          x.Alias,
+		Rtindex:        x.Rtindex,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JoinExpr) UnmarshalJSON(data []byte) error {
+	var j joinExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JoinExpr{
+		Jointype:       j.Jointype,
+		IsNatural:      j.IsNatural,
+		Larg:           j.Larg.n,
+		Rarg:           j.Rarg.n,
+		UsingClause:    unwrapNodes(j.UsingClause),
+		JoinUsingAlias: j.JoinUsingAlias,
+		Quals:          j.Quals.n,
+		Alias:          j.Alias,
+		Rtindex:        j.Rtindex,
+	}
+	return nil
+}
+
+type typeNameJSON struct {
+	Names       []jsonNode `json:"names,omitempty"`
+	TypeOid     uint32     `json:"typeOid,omitempty"`
+	Setof       bool       `json:"setof,omitempty"`
+	PctType     bool       `json:"pct_type,omitempty"`
+	Typmods     []jsonNode `json:"typmods,omitempty"`
+	Typemod     int32      `json:"typemod,omitempty"`
+	ArrayBounds []jsonNode `json:"arrayBounds,omitempty"`
+	Location    int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *TypeName) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&typeNameJSON{
+		Names:       wrapNodes(x.Names),
+		TypeOid:     x.TypeOid,
+		Setof:       x.Setof,
+		PctType:     x.PctType,
+		Typmods:     wrapNodes(x.Typmods),
+		Typemod:     x.Typemod,
+		ArrayBounds: wrapNodes(x.ArrayBounds),
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *TypeName) UnmarshalJSON(data []byte) error {
+	var j typeNameJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = TypeName{
+		Names:       unwrapNodes(j.Names),
+		TypeOid:     j.TypeOid,
+		Setof:       j.Setof,
+		PctType:     j.PctType,
+		Typmods:     unwrapNodes(j.Typmods),
+		Typemod:     j.Typemod,
+		ArrayBounds: unwrapNodes(j.ArrayBounds),
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type columnRefJSON struct {
+	Fields   []jsonNode `json:"fields,omitempty"`
+	Location int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *ColumnRef) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&columnRefJSON{
+		Fields:   wrapNodes(x.Fields),
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *ColumnRef) UnmarshalJSON(data []byte) error {
+	var j columnRefJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = ColumnRef{
+		Fields:   unwrapNodes(j.Fields),
+		Location: j.Location,
+	}
+	return nil
+}
+
+type a_ExprJSON struct {
+	Kind     A_Expr_Kind `json:"kind"`
+	Name     []jsonNode  `json:"name,omitempty"`
+	Lexpr    jsonNode    `json:"lexpr,omitzero"`
+	Rexpr    jsonNode    `json:"rexpr,omitzero"`
+	Location int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *A_Expr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&a_ExprJSON{
+		Kind:     x.Kind,
+		Name:     wrapNodes(x.Name),
+		Lexpr:    jsonNode{x.Lexpr},
+		Rexpr:    jsonNode{x.Rexpr},
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *A_Expr) UnmarshalJSON(data []byte) error {
+	var j a_ExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = A_Expr{
+		Kind:     j.Kind,
+		Name:     unwrapNodes(j.Name),
+		Lexpr:    j.Lexpr.n,
+		Rexpr:    j.Rexpr.n,
+		Location: j.Location,
+	}
+	return nil
+}
+
+type typeCastJSON struct {
+	Arg      jsonNode  `json:"arg,omitzero"`
+	TypeName *TypeName `json:"typeName,omitempty"`
+	Location int32     `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *TypeCast) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&typeCastJSON{
+		Arg:      jsonNode{x.Arg},
+		TypeName: x.TypeName,
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *TypeCast) UnmarshalJSON(data []byte) error {
+	var j typeCastJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = TypeCast{
+		Arg:      j.Arg.n,
+		TypeName: j.TypeName,
+		Location: j.Location,
+	}
+	return nil
+}
+
+type collateClauseJSON struct {
+	Arg      jsonNode   `json:"arg,omitzero"`
+	Collname []jsonNode `json:"collname,omitempty"`
+	Location int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CollateClause) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&collateClauseJSON{
+		Arg:      jsonNode{x.Arg},
+		Collname: wrapNodes(x.Collname),
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CollateClause) UnmarshalJSON(data []byte) error {
+	var j collateClauseJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CollateClause{
+		Arg:      j.Arg.n,
+		Collname: unwrapNodes(j.Collname),
+		Location: j.Location,
+	}
+	return nil
+}
+
+type funcCallJSON struct {
+	Funcname       []jsonNode   `json:"funcname,omitempty"`
+	Args           []jsonNode   `json:"args,omitempty"`
+	AggOrder       []jsonNode   `json:"agg_order,omitempty"`
+	AggFilter      jsonNode     `json:"agg_filter,omitzero"`
+	Over           *WindowDef   `json:"over,omitempty"`
+	AggWithinGroup bool         `json:"agg_within_group,omitempty"`
+	AggStar        bool         `json:"agg_star,omitempty"`
+	AggDistinct    bool         `json:"agg_distinct,omitempty"`
+	FuncVariadic   bool         `json:"func_variadic,omitempty"`
+	Funcformat     CoercionForm `json:"funcformat"`
+	Location       int32        `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *FuncCall) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&funcCallJSON{
+		Funcname:       wrapNodes(x.Funcname),
+		Args:           wrapNodes(x.Args),
+		AggOrder:       wrapNodes(x.AggOrder),
+		AggFilter:      jsonNode{x.AggFilter},
+		Over:           x.Over,
+		AggWithinGroup: x.AggWithinGroup,
+		AggStar:        x.AggStar,
+		AggDistinct:    x.AggDistinct,
+		FuncVariadic:   x.FuncVariadic,
+		Funcformat:     x.Funcformat,
+		Location:       x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *FuncCall) UnmarshalJSON(data []byte) error {
+	var j funcCallJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = FuncCall{
+		Funcname:       unwrapNodes(j.Funcname),
+		Args:           unwrapNodes(j.Args),
+		AggOrder:       unwrapNodes(j.AggOrder),
+		AggFilter:      j.AggFilter.n,
+		Over:           j.Over,
+		AggWithinGroup: j.AggWithinGroup,
+		AggStar:        j.AggStar,
+		AggDistinct:    j.AggDistinct,
+		FuncVariadic:   j.FuncVariadic,
+		Funcformat:     j.Funcformat,
+		Location:       j.Location,
+	}
+	return nil
+}
+
+type a_IndicesJSON struct {
+	IsSlice bool     `json:"is_slice,omitempty"`
+	Lidx    jsonNode `json:"lidx,omitzero"`
+	Uidx    jsonNode `json:"uidx,omitzero"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *A_Indices) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&a_IndicesJSON{
+		IsSlice: x.IsSlice,
+		Lidx:    jsonNode{x.Lidx},
+		Uidx:    jsonNode{x.Uidx},
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *A_Indices) UnmarshalJSON(data []byte) error {
+	var j a_IndicesJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = A_Indices{
+		IsSlice: j.IsSlice,
+		Lidx:    j.Lidx.n,
+		Uidx:    j.Uidx.n,
+	}
+	return nil
+}
+
+type a_IndirectionJSON struct {
+	Arg         jsonNode   `json:"arg,omitzero"`
+	Indirection []jsonNode `json:"indirection,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *A_Indirection) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&a_IndirectionJSON{
+		Arg:         jsonNode{x.Arg},
+		Indirection: wrapNodes(x.Indirection),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *A_Indirection) UnmarshalJSON(data []byte) error {
+	var j a_IndirectionJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = A_Indirection{
+		Arg:         j.Arg.n,
+		Indirection: unwrapNodes(j.Indirection),
+	}
+	return nil
+}
+
+type a_ArrayExprJSON struct {
+	Elements []jsonNode `json:"elements,omitempty"`
+	Location int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *A_ArrayExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&a_ArrayExprJSON{
+		Elements: wrapNodes(x.Elements),
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *A_ArrayExpr) UnmarshalJSON(data []byte) error {
+	var j a_ArrayExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = A_ArrayExpr{
+		Elements: unwrapNodes(j.Elements),
+		Location: j.Location,
+	}
+	return nil
+}
+
+type rangeSubselectJSON struct {
+	Lateral  bool     `json:"lateral,omitempty"`
+	Subquery jsonNode `json:"subquery,omitzero"`
+	Alias    *Alias   `json:"alias,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RangeSubselect) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&rangeSubselectJSON{
+		Lateral:  x.Lateral,
+		Subquery: jsonNode{x.Subquery},
+		Alias:    x.Alias,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RangeSubselect) UnmarshalJSON(data []byte) error {
+	var j rangeSubselectJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RangeSubselect{
+		Lateral:  j.Lateral,
+		Subquery: j.Subquery.n,
+		Alias:    j.Alias,
+	}
+	return nil
+}
+
+type rangeFunctionJSON struct {
+	Lateral    bool       `json:"lateral,omitempty"`
+	Ordinality bool       `json:"ordinality,omitempty"`
+	IsRowsfrom bool       `json:"is_rowsfrom,omitempty"`
+	Functions  []jsonNode `json:"functions,omitempty"`
+	Alias      *Alias     `json:"alias,omitempty"`
+	Coldeflist []jsonNode `json:"coldeflist,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RangeFunction) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&rangeFunctionJSON{
+		Lateral:    x.Lateral,
+		Ordinality: x.Ordinality,
+		IsRowsfrom: x.IsRowsfrom,
+		Functions:  wrapNodes(x.Functions),
+		Alias:      x.Alias,
+		Coldeflist: wrapNodes(x.Coldeflist),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RangeFunction) UnmarshalJSON(data []byte) error {
+	var j rangeFunctionJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RangeFunction{
+		Lateral:    j.Lateral,
+		Ordinality: j.Ordinality,
+		IsRowsfrom: j.IsRowsfrom,
+		Functions:  unwrapNodes(j.Functions),
+		Alias:      j.Alias,
+		Coldeflist: unwrapNodes(j.Coldeflist),
+	}
+	return nil
+}
+
+type rangeTableFuncJSON struct {
+	Lateral    bool       `json:"lateral,omitempty"`
+	Docexpr    jsonNode   `json:"docexpr,omitzero"`
+	Rowexpr    jsonNode   `json:"rowexpr,omitzero"`
+	Namespaces []jsonNode `json:"namespaces,omitempty"`
+	Columns    []jsonNode `json:"columns,omitempty"`
+	Alias      *Alias     `json:"alias,omitempty"`
+	Location   int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RangeTableFunc) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&rangeTableFuncJSON{
+		Lateral:    x.Lateral,
+		Docexpr:    jsonNode{x.Docexpr},
+		Rowexpr:    jsonNode{x.Rowexpr},
+		Namespaces: wrapNodes(x.Namespaces),
+		Columns:    wrapNodes(x.Columns),
+		Alias:      x.Alias,
+		Location:   x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RangeTableFunc) UnmarshalJSON(data []byte) error {
+	var j rangeTableFuncJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RangeTableFunc{
+		Lateral:    j.Lateral,
+		Docexpr:    j.Docexpr.n,
+		Rowexpr:    j.Rowexpr.n,
+		Namespaces: unwrapNodes(j.Namespaces),
+		Columns:    unwrapNodes(j.Columns),
+		Alias:      j.Alias,
+		Location:   j.Location,
+	}
+	return nil
+}
+
+type rangeTableFuncColJSON struct {
+	Colname       string    `json:"colname,omitempty"`
+	TypeName      *TypeName `json:"typeName,omitempty"`
+	ForOrdinality bool      `json:"for_ordinality,omitempty"`
+	IsNotNull     bool      `json:"is_not_null,omitempty"`
+	Colexpr       jsonNode  `json:"colexpr,omitzero"`
+	Coldefexpr    jsonNode  `json:"coldefexpr,omitzero"`
+	Location      int32     `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RangeTableFuncCol) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&rangeTableFuncColJSON{
+		Colname:       x.Colname,
+		TypeName:      x.TypeName,
+		ForOrdinality: x.ForOrdinality,
+		IsNotNull:     x.IsNotNull,
+		Colexpr:       jsonNode{x.Colexpr},
+		Coldefexpr:    jsonNode{x.Coldefexpr},
+		Location:      x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RangeTableFuncCol) UnmarshalJSON(data []byte) error {
+	var j rangeTableFuncColJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RangeTableFuncCol{
+		Colname:       j.Colname,
+		TypeName:      j.TypeName,
+		ForOrdinality: j.ForOrdinality,
+		IsNotNull:     j.IsNotNull,
+		Colexpr:       j.Colexpr.n,
+		Coldefexpr:    j.Coldefexpr.n,
+		Location:      j.Location,
+	}
+	return nil
+}
+
+type rangeTableSampleJSON struct {
+	Relation   jsonNode   `json:"relation,omitzero"`
+	Method     []jsonNode `json:"method,omitempty"`
+	Args       []jsonNode `json:"args,omitempty"`
+	Repeatable jsonNode   `json:"repeatable,omitzero"`
+	Location   int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RangeTableSample) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&rangeTableSampleJSON{
+		Relation:   jsonNode{x.Relation},
+		Method:     wrapNodes(x.Method),
+		Args:       wrapNodes(x.Args),
+		Repeatable: jsonNode{x.Repeatable},
+		Location:   x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RangeTableSample) UnmarshalJSON(data []byte) error {
+	var j rangeTableSampleJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RangeTableSample{
+		Relation:   j.Relation.n,
+		Method:     unwrapNodes(j.Method),
+		Args:       unwrapNodes(j.Args),
+		Repeatable: j.Repeatable.n,
+		Location:   j.Location,
+	}
+	return nil
+}
+
+type xmlSerializeJSON struct {
+	Xmloption XmlOptionType `json:"xmloption"`
+	Expr      jsonNode      `json:"expr,omitzero"`
+	TypeName  *TypeName     `json:"typeName,omitempty"`
+	Indent    bool          `json:"indent,omitempty"`
+	Location  int32         `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *XmlSerialize) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&xmlSerializeJSON{
+		Xmloption: x.Xmloption,
+		Expr:      jsonNode{x.Expr},
+		TypeName:  x.TypeName,
+		Indent:    x.Indent,
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *XmlSerialize) UnmarshalJSON(data []byte) error {
+	var j xmlSerializeJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = XmlSerialize{
+		Xmloption: j.Xmloption,
+		Expr:      j.Expr.n,
+		TypeName:  j.TypeName,
+		Indent:    j.Indent,
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type listJSON struct {
+	Items []jsonNode `json:"items,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *List) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&listJSON{
+		Items: wrapNodes(x.Items),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *List) UnmarshalJSON(data []byte) error {
+	var j listJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = List{
+		Items: unwrapNodes(j.Items),
+	}
+	return nil
+}
+
+type rawStmtJSON struct {
+	Stmt         jsonNode `json:"stmt,omitzero"`
+	StmtLocation int32    `json:"stmt_location,omitempty"`
+	StmtLen      int32    `json:"stmt_len,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RawStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&rawStmtJSON{
+		Stmt:         jsonNode{x.Stmt},
+		StmtLocation: x.StmtLocation,
+		StmtLen:      x.StmtLen,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RawStmt) UnmarshalJSON(data []byte) error {
+	var j rawStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RawStmt{
+		Stmt:         j.Stmt.n,
+		StmtLocation: j.StmtLocation,
+		StmtLen:      j.StmtLen,
+	}
+	return nil
+}
+
+type jsonValueExprJSON struct {
+	RawExpr       jsonNode    `json:"raw_expr,omitzero"`
+	FormattedExpr jsonNode    `json:"formatted_expr,omitzero"`
+	Format        *JsonFormat `json:"format,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonValueExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonValueExprJSON{
+		RawExpr:       jsonNode{x.RawExpr},
+		FormattedExpr: jsonNode{x.FormattedExpr},
+		Format:        x.Format,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonValueExpr) UnmarshalJSON(data []byte) error {
+	var j jsonValueExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonValueExpr{
+		RawExpr:       j.RawExpr.n,
+		FormattedExpr: j.FormattedExpr.n,
+		Format:        j.Format,
+	}
+	return nil
+}
+
+type jsonIsPredicateJSON struct {
+	Expr       jsonNode      `json:"expr,omitzero"`
+	Format     *JsonFormat   `json:"format,omitempty"`
+	ItemType   JsonValueType `json:"item_type"`
+	UniqueKeys bool          `json:"unique_keys,omitempty"`
+	Location   int32         `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonIsPredicate) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonIsPredicateJSON{
+		Expr:       jsonNode{x.Expr},
+		Format:     x.Format,
+		ItemType:   x.ItemType,
+		UniqueKeys: x.UniqueKeys,
+		Location:   x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonIsPredicate) UnmarshalJSON(data []byte) error {
+	var j jsonIsPredicateJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonIsPredicate{
+		Expr:       j.Expr.n,
+		Format:     j.Format,
+		ItemType:   j.ItemType,
+		UniqueKeys: j.UniqueKeys,
+		Location:   j.Location,
+	}
+	return nil
+}
+
+type jsonBehaviorJSON struct {
+	Btype    JsonBehaviorType `json:"btype"`
+	Expr     jsonNode         `json:"expr,omitzero"`
+	Coerce   bool             `json:"coerce,omitempty"`
+	Location int32            `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonBehavior) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonBehaviorJSON{
+		Btype:    x.Btype,
+		Expr:     jsonNode{x.Expr},
+		Coerce:   x.Coerce,
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonBehavior) UnmarshalJSON(data []byte) error {
+	var j jsonBehaviorJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonBehavior{
+		Btype:    j.Btype,
+		Expr:     j.Expr.n,
+		Coerce:   j.Coerce,
+		Location: j.Location,
+	}
+	return nil
+}
+
+type jsonFuncExprJSON struct {
+	Op          JsonExprOp     `json:"op"`
+	ColumnName  string         `json:"column_name,omitempty"`
+	ContextItem *JsonValueExpr `json:"context_item,omitempty"`
+	Pathspec    jsonNode       `json:"pathspec,omitzero"`
+	Passing     []jsonNode     `json:"passing,omitempty"`
+	Output      *JsonOutput    `json:"output,omitempty"`
+	OnEmpty     *JsonBehavior  `json:"on_empty,omitempty"`
+	OnError     *JsonBehavior  `json:"on_error,omitempty"`
+	Wrapper     JsonWrapper    `json:"wrapper"`
+	Quotes      JsonQuotes     `json:"quotes"`
+	Location    int32          `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonFuncExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonFuncExprJSON{
+		Op:          x.Op,
+		ColumnName:  x.ColumnName,
+		ContextItem: x.ContextItem,
+		Pathspec:    jsonNode{x.Pathspec},
+		Passing:     wrapNodes(x.Passing),
+		Output:      x.Output,
+		OnEmpty:     x.OnEmpty,
+		OnError:     x.OnError,
+		Wrapper:     x.Wrapper,
+		Quotes:      x.Quotes,
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonFuncExpr) UnmarshalJSON(data []byte) error {
+	var j jsonFuncExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonFuncExpr{
+		Op:          j.Op,
+		ColumnName:  j.ColumnName,
+		ContextItem: j.ContextItem,
+		Pathspec:    j.Pathspec.n,
+		Passing:     unwrapNodes(j.Passing),
+		Output:      j.Output,
+		OnEmpty:     j.OnEmpty,
+		OnError:     j.OnError,
+		Wrapper:     j.Wrapper,
+		Quotes:      j.Quotes,
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type jsonTablePathSpecJSON struct {
+	String       jsonNode `json:"string,omitzero"`
+	Name         string   `json:"name,omitempty"`
+	NameLocation int32    `json:"name_location,omitempty"`
+	Location     int32    `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonTablePathSpec) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonTablePathSpecJSON{
+		String:       jsonNode{x.String},
+		Name:         x.Name,
+		NameLocation: x.NameLocation,
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonTablePathSpec) UnmarshalJSON(data []byte) error {
+	var j jsonTablePathSpecJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonTablePathSpec{
+		String:       j.String.n,
+		Name:         j.Name,
+		NameLocation: j.NameLocation,
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type jsonTableJSON struct {
+	ContextItem *JsonValueExpr     `json:"context_item,omitempty"`
+	Pathspec    *JsonTablePathSpec `json:"pathspec,omitempty"`
+	Passing     []jsonNode         `json:"passing,omitempty"`
+	Columns     []jsonNode         `json:"columns,omitempty"`
+	OnError     *JsonBehavior      `json:"on_error,omitempty"`
+	Alias       *Alias             `json:"alias,omitempty"`
+	Lateral     bool               `json:"lateral,omitempty"`
+	Location    int32              `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonTable) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonTableJSON{
+		ContextItem: x.ContextItem,
+		Pathspec:    x.Pathspec,
+		Passing:     wrapNodes(x.Passing),
+		Columns:     wrapNodes(x.Columns),
+		OnError:     x.OnError,
+		Alias:       x.Alias,
+		Lateral:     x.Lateral,
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonTable) UnmarshalJSON(data []byte) error {
+	var j jsonTableJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonTable{
+		ContextItem: j.ContextItem,
+		Pathspec:    j.Pathspec,
+		Passing:     unwrapNodes(j.Passing),
+		Columns:     unwrapNodes(j.Columns),
+		OnError:     j.OnError,
+		Alias:       j.Alias,
+		Lateral:     j.Lateral,
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type jsonTableColumnJSON struct {
+	Coltype  JsonTableColumnType `json:"coltype"`
+	Name     string              `json:"name,omitempty"`
+	TypeName *TypeName           `json:"typeName,omitempty"`
+	Pathspec *JsonTablePathSpec  `json:"pathspec,omitempty"`
+	Format   *JsonFormat         `json:"format,omitempty"`
+	Wrapper  JsonWrapper         `json:"wrapper"`
+	Quotes   JsonQuotes          `json:"quotes"`
+	Columns  []jsonNode          `json:"columns,omitempty"`
+	OnEmpty  *JsonBehavior       `json:"on_empty,omitempty"`
+	OnError  *JsonBehavior       `json:"on_error,omitempty"`
+	Location int32               `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonTableColumn) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonTableColumnJSON{
+		Coltype:  x.Coltype,
+		Name:     x.Name,
+		TypeName: x.TypeName,
+		Pathspec: x.Pathspec,
+		Format:   x.Format,
+		Wrapper:  x.Wrapper,
+		Quotes:   x.Quotes,
+		Columns:  wrapNodes(x.Columns),
+		OnEmpty:  x.OnEmpty,
+		OnError:  x.OnError,
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonTableColumn) UnmarshalJSON(data []byte) error {
+	var j jsonTableColumnJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonTableColumn{
+		Coltype:  j.Coltype,
+		Name:     j.Name,
+		TypeName: j.TypeName,
+		Pathspec: j.Pathspec,
+		Format:   j.Format,
+		Wrapper:  j.Wrapper,
+		Quotes:   j.Quotes,
+		Columns:  unwrapNodes(j.Columns),
+		OnEmpty:  j.OnEmpty,
+		OnError:  j.OnError,
+		Location: j.Location,
+	}
+	return nil
+}
+
+type jsonKeyValueJSON struct {
+	Key   jsonNode       `json:"key,omitzero"`
+	Value *JsonValueExpr `json:"value,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonKeyValue) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonKeyValueJSON{
+		Key:   jsonNode{x.Key},
+		Value: x.Value,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonKeyValue) UnmarshalJSON(data []byte) error {
+	var j jsonKeyValueJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonKeyValue{
+		Key:   j.Key.n,
+		Value: j.Value,
+	}
+	return nil
+}
+
+type jsonScalarExprJSON struct {
+	Expr     jsonNode    `json:"expr,omitzero"`
+	Output   *JsonOutput `json:"output,omitempty"`
+	Location int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonScalarExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonScalarExprJSON{
+		Expr:     jsonNode{x.Expr},
+		Output:   x.Output,
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonScalarExpr) UnmarshalJSON(data []byte) error {
+	var j jsonScalarExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonScalarExpr{
+		Expr:     j.Expr.n,
+		Output:   j.Output,
+		Location: j.Location,
+	}
+	return nil
+}
+
+type jsonObjectConstructorJSON struct {
+	Exprs        []jsonNode  `json:"exprs,omitempty"`
+	Output       *JsonOutput `json:"output,omitempty"`
+	AbsentOnNull bool        `json:"absent_on_null,omitempty"`
+	Unique       bool        `json:"unique,omitempty"`
+	Location     int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonObjectConstructor) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonObjectConstructorJSON{
+		Exprs:        wrapNodes(x.Exprs),
+		Output:       x.Output,
+		AbsentOnNull: x.AbsentOnNull,
+		Unique:       x.Unique,
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonObjectConstructor) UnmarshalJSON(data []byte) error {
+	var j jsonObjectConstructorJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonObjectConstructor{
+		Exprs:        unwrapNodes(j.Exprs),
+		Output:       j.Output,
+		AbsentOnNull: j.AbsentOnNull,
+		Unique:       j.Unique,
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type jsonArrayConstructorJSON struct {
+	Exprs        []jsonNode  `json:"exprs,omitempty"`
+	Output       *JsonOutput `json:"output,omitempty"`
+	AbsentOnNull bool        `json:"absent_on_null,omitempty"`
+	Location     int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonArrayConstructor) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonArrayConstructorJSON{
+		Exprs:        wrapNodes(x.Exprs),
+		Output:       x.Output,
+		AbsentOnNull: x.AbsentOnNull,
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonArrayConstructor) UnmarshalJSON(data []byte) error {
+	var j jsonArrayConstructorJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonArrayConstructor{
+		Exprs:        unwrapNodes(j.Exprs),
+		Output:       j.Output,
+		AbsentOnNull: j.AbsentOnNull,
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type jsonArrayQueryConstructorJSON struct {
+	Query        jsonNode    `json:"query,omitzero"`
+	Output       *JsonOutput `json:"output,omitempty"`
+	Format       *JsonFormat `json:"format,omitempty"`
+	AbsentOnNull bool        `json:"absent_on_null,omitempty"`
+	Location     int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonArrayQueryConstructor) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonArrayQueryConstructorJSON{
+		Query:        jsonNode{x.Query},
+		Output:       x.Output,
+		Format:       x.Format,
+		AbsentOnNull: x.AbsentOnNull,
+		Location:     x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonArrayQueryConstructor) UnmarshalJSON(data []byte) error {
+	var j jsonArrayQueryConstructorJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonArrayQueryConstructor{
+		Query:        j.Query.n,
+		Output:       j.Output,
+		Format:       j.Format,
+		AbsentOnNull: j.AbsentOnNull,
+		Location:     j.Location,
+	}
+	return nil
+}
+
+type jsonAggConstructorJSON struct {
+	Output    *JsonOutput `json:"output,omitempty"`
+	AggFilter jsonNode    `json:"agg_filter,omitzero"`
+	AggOrder  []jsonNode  `json:"agg_order,omitempty"`
+	Over      *WindowDef  `json:"over,omitempty"`
+	Location  int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *JsonAggConstructor) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&jsonAggConstructorJSON{
+		Output:    x.Output,
+		AggFilter: jsonNode{x.AggFilter},
+		AggOrder:  wrapNodes(x.AggOrder),
+		Over:      x.Over,
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *JsonAggConstructor) UnmarshalJSON(data []byte) error {
+	var j jsonAggConstructorJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = JsonAggConstructor{
+		Output:    j.Output,
+		AggFilter: j.AggFilter.n,
+		AggOrder:  unwrapNodes(j.AggOrder),
+		Over:      j.Over,
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type intoClauseJSON struct {
+	Rel            *RangeVar      `json:"rel,omitempty"`
+	ColNames       []jsonNode     `json:"colNames,omitempty"`
+	AccessMethod   string         `json:"accessMethod,omitempty"`
+	Options        []jsonNode     `json:"options,omitempty"`
+	OnCommit       OnCommitAction `json:"onCommit"`
+	TableSpaceName string         `json:"tableSpaceName,omitempty"`
+	ViewQuery      jsonNode       `json:"viewQuery,omitzero"`
+	SkipData       bool           `json:"skipData,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *IntoClause) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&intoClauseJSON{
+		Rel:            x.Rel,
+		ColNames:       wrapNodes(x.ColNames),
+		AccessMethod:   x.AccessMethod,
+		Options:        wrapNodes(x.Options),
+		OnCommit:       x.OnCommit,
+		TableSpaceName: x.TableSpaceName,
+		ViewQuery:      jsonNode{x.ViewQuery},
+		SkipData:       x.SkipData,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *IntoClause) UnmarshalJSON(data []byte) error {
+	var j intoClauseJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = IntoClause{
+		Rel:            j.Rel,
+		ColNames:       unwrapNodes(j.ColNames),
+		AccessMethod:   j.AccessMethod,
+		Options:        unwrapNodes(j.Options),
+		OnCommit:       j.OnCommit,
+		TableSpaceName: j.TableSpaceName,
+		ViewQuery:      j.ViewQuery.n,
+		SkipData:       j.SkipData,
+	}
+	return nil
+}
+
+type resTargetJSON struct {
+	Name        string     `json:"name,omitempty"`
+	Indirection []jsonNode `json:"indirection,omitempty"`
+	Val         jsonNode   `json:"val,omitzero"`
+	Location    int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *ResTarget) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&resTargetJSON{
+		Name:        x.Name,
+		Indirection: wrapNodes(x.Indirection),
+		Val:         jsonNode{x.Val},
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *ResTarget) UnmarshalJSON(data []byte) error {
+	var j resTargetJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = ResTarget{
+		Name:        j.Name,
+		Indirection: unwrapNodes(j.Indirection),
+		Val:         j.Val.n,
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type sortByJSON struct {
+	Node        jsonNode    `json:"node,omitzero"`
+	SortbyDir   SortByDir   `json:"sortby_dir"`
+	SortbyNulls SortByNulls `json:"sortby_nulls"`
+	UseOp       []jsonNode  `json:"useOp,omitempty"`
+	Location    int32       `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *SortBy) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&sortByJSON{
+		Node:        jsonNode{x.Node},
+		SortbyDir:   x.SortbyDir,
+		SortbyNulls: x.SortbyNulls,
+		UseOp:       wrapNodes(x.UseOp),
+		Location:    x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *SortBy) UnmarshalJSON(data []byte) error {
+	var j sortByJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = SortBy{
+		Node:        j.Node.n,
+		SortbyDir:   j.SortbyDir,
+		SortbyNulls: j.SortbyNulls,
+		UseOp:       unwrapNodes(j.UseOp),
+		Location:    j.Location,
+	}
+	return nil
+}
+
+type windowDefJSON struct {
+	Name            string     `json:"name,omitempty"`
+	Refname         string     `json:"refname,omitempty"`
+	PartitionClause []jsonNode `json:"partitionClause,omitempty"`
+	OrderClause     []jsonNode `json:"orderClause,omitempty"`
+	FrameOptions    int32      `json:"frameOptions,omitempty"`
+	StartOffset     jsonNode   `json:"startOffset,omitzero"`
+	EndOffset       jsonNode   `json:"endOffset,omitzero"`
+	Location        int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *WindowDef) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&windowDefJSON{
+		Name:            x.Name,
+		Refname:         x.Refname,
+		PartitionClause: wrapNodes(x.PartitionClause),
+		OrderClause:     wrapNodes(x.OrderClause),
+		FrameOptions:    x.FrameOptions,
+		StartOffset:     jsonNode{x.StartOffset},
+		EndOffset:       jsonNode{x.EndOffset},
+		Location:        x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *WindowDef) UnmarshalJSON(data []byte) error {
+	var j windowDefJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = WindowDef{
+		Name:            j.Name,
+		Refname:         j.Refname,
+		PartitionClause: unwrapNodes(j.PartitionClause),
+		OrderClause:     unwrapNodes(j.OrderClause),
+		FrameOptions:    j.FrameOptions,
+		StartOffset:     j.StartOffset.n,
+		EndOffset:       j.EndOffset.n,
+		Location:        j.Location,
+	}
+	return nil
+}
+
+type lockingClauseJSON struct {
+	LockedRels []jsonNode         `json:"lockedRels,omitempty"`
+	Strength   LockClauseStrength `json:"strength"`
+	WaitPolicy LockWaitPolicy     `json:"waitPolicy"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *LockingClause) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&lockingClauseJSON{
+		LockedRels: wrapNodes(x.LockedRels),
+		Strength:   x.Strength,
+		WaitPolicy: x.WaitPolicy,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *LockingClause) UnmarshalJSON(data []byte) error {
+	var j lockingClauseJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = LockingClause{
+		LockedRels: unwrapNodes(j.LockedRels),
+		Strength:   j.Strength,
+		WaitPolicy: j.WaitPolicy,
+	}
+	return nil
+}
+
+type groupingSetJSON struct {
+	Kind     GroupingSetKind `json:"kind"`
+	Content  []jsonNode      `json:"content,omitempty"`
+	Location int32           `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *GroupingSet) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&groupingSetJSON{
+		Kind:     x.Kind,
+		Content:  wrapNodes(x.Content),
+		Location: x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *GroupingSet) UnmarshalJSON(data []byte) error {
+	var j groupingSetJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = GroupingSet{
+		Kind:     j.Kind,
+		Content:  unwrapNodes(j.Content),
+		Location: j.Location,
+	}
+	return nil
+}
+
+type withClauseJSON struct {
+	Ctes      []jsonNode `json:"ctes,omitempty"`
+	Recursive bool       `json:"recursive,omitempty"`
+	Location  int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *WithClause) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&withClauseJSON{
+		Ctes:      wrapNodes(x.Ctes),
+		Recursive: x.Recursive,
+		Location:  x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *WithClause) UnmarshalJSON(data []byte) error {
+	var j withClauseJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = WithClause{
+		Ctes:      unwrapNodes(j.Ctes),
+		Recursive: j.Recursive,
+		Location:  j.Location,
+	}
+	return nil
+}
+
+type cTESearchClauseJSON struct {
+	SearchColList      []jsonNode `json:"search_col_list,omitempty"`
+	SearchBreadthFirst bool       `json:"search_breadth_first,omitempty"`
+	SearchSeqColumn    string     `json:"search_seq_column,omitempty"`
+	Location           int32      `json:"location,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CTESearchClause) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&cTESearchClauseJSON{
+		SearchColList:      wrapNodes(x.SearchColList),
+		SearchBreadthFirst: x.SearchBreadthFirst,
+		SearchSeqColumn:    x.SearchSeqColumn,
+		Location:           x.Location,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CTESearchClause) UnmarshalJSON(data []byte) error {
+	var j cTESearchClauseJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CTESearchClause{
+		SearchColList:      unwrapNodes(j.SearchColList),
+		SearchBreadthFirst: j.SearchBreadthFirst,
+		SearchSeqColumn:    j.SearchSeqColumn,
+		Location:           j.Location,
+	}
+	return nil
+}
+
+type cTECycleClauseJSON struct {
+	CycleColList       []jsonNode `json:"cycle_col_list,omitempty"`
+	CycleMarkColumn    string     `json:"cycle_mark_column,omitempty"`
+	CycleMarkValue     jsonNode   `json:"cycle_mark_value,omitzero"`
+	CycleMarkDefault   jsonNode   `json:"cycle_mark_default,omitzero"`
+	CyclePathColumn    string     `json:"cycle_path_column,omitempty"`
+	Location           int32      `json:"location,omitempty"`
+	CycleMarkType      uint32     `json:"cycle_mark_type,omitempty"`
+	CycleMarkTypmod    int32      `json:"cycle_mark_typmod,omitempty"`
+	CycleMarkCollation uint32     `json:"cycle_mark_collation,omitempty"`
+	CycleMarkNeop      uint32     `json:"cycle_mark_neop,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CTECycleClause) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&cTECycleClauseJSON{
+		CycleColList:       wrapNodes(x.CycleColList),
+		CycleMarkColumn:    x.CycleMarkColumn,
+		CycleMarkValue:     jsonNode{x.CycleMarkValue},
+		CycleMarkDefault:   jsonNode{x.CycleMarkDefault},
+		CyclePathColumn:    x.CyclePathColumn,
+		Location:           x.Location,
+		CycleMarkType:      x.CycleMarkType,
+		CycleMarkTypmod:    x.CycleMarkTypmod,
+		CycleMarkCollation: x.CycleMarkCollation,
+		CycleMarkNeop:      x.CycleMarkNeop,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CTECycleClause) UnmarshalJSON(data []byte) error {
+	var j cTECycleClauseJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CTECycleClause{
+		CycleColList:       unwrapNodes(j.CycleColList),
+		CycleMarkColumn:    j.CycleMarkColumn,
+		CycleMarkValue:     j.CycleMarkValue.n,
+		CycleMarkDefault:   j.CycleMarkDefault.n,
+		CyclePathColumn:    j.CyclePathColumn,
+		Location:           j.Location,
+		CycleMarkType:      j.CycleMarkType,
+		CycleMarkTypmod:    j.CycleMarkTypmod,
+		CycleMarkCollation: j.CycleMarkCollation,
+		CycleMarkNeop:      j.CycleMarkNeop,
+	}
+	return nil
+}
+
+type commonTableExprJSON struct {
+	Ctename          string           `json:"ctename,omitempty"`
+	Aliascolnames    []jsonNode       `json:"aliascolnames,omitempty"`
+	Ctematerialized  CTEMaterialize   `json:"ctematerialized"`
+	Ctequery         jsonNode         `json:"ctequery,omitzero"`
+	SearchClause     *CTESearchClause `json:"search_clause,omitempty"`
+	CycleClause      *CTECycleClause  `json:"cycle_clause,omitempty"`
+	Location         int32            `json:"location,omitempty"`
+	Cterecursive     bool             `json:"cterecursive,omitempty"`
+	Cterefcount      int32            `json:"cterefcount,omitempty"`
+	Ctecolnames      []jsonNode       `json:"ctecolnames,omitempty"`
+	Ctecoltypes      []jsonNode       `json:"ctecoltypes,omitempty"`
+	Ctecoltypmods    []jsonNode       `json:"ctecoltypmods,omitempty"`
+	Ctecolcollations []jsonNode       `json:"ctecolcollations,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CommonTableExpr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&commonTableExprJSON{
+		Ctename:          x.Ctename,
+		Aliascolnames:    wrapNodes(x.Aliascolnames),
+		Ctematerialized:  x.Ctematerialized,
+		Ctequery:         jsonNode{x.Ctequery},
+		SearchClause:     x.SearchClause,
+		CycleClause:      x.CycleClause,
+		Location:         x.Location,
+		Cterecursive:     x.Cterecursive,
+		Cterefcount:      x.Cterefcount,
+		Ctecolnames:      wrapNodes(x.Ctecolnames),
+		Ctecoltypes:      wrapNodes(x.Ctecoltypes),
+		Ctecoltypmods:    wrapNodes(x.Ctecoltypmods),
+		Ctecolcollations: wrapNodes(x.Ctecolcollations),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CommonTableExpr) UnmarshalJSON(data []byte) error {
+	var j commonTableExprJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CommonTableExpr{
+		Ctename:          j.Ctename,
+		Aliascolnames:    unwrapNodes(j.Aliascolnames),
+		Ctematerialized:  j.Ctematerialized,
+		Ctequery:         j.Ctequery.n,
+		SearchClause:     j.SearchClause,
+		CycleClause:      j.CycleClause,
+		Location:         j.Location,
+		Cterecursive:     j.Cterecursive,
+		Cterefcount:      j.Cterefcount,
+		Ctecolnames:      unwrapNodes(j.Ctecolnames),
+		Ctecoltypes:      unwrapNodes(j.Ctecoltypes),
+		Ctecoltypmods:    unwrapNodes(j.Ctecoltypmods),
+		Ctecolcollations: unwrapNodes(j.Ctecolcollations),
+	}
+	return nil
+}
+
+type selectStmtJSON struct {
+	DistinctClause []jsonNode   `json:"distinctClause,omitempty"`
+	IntoClause     *IntoClause  `json:"intoClause,omitempty"`
+	TargetList     []jsonNode   `json:"targetList,omitempty"`
+	FromClause     []jsonNode   `json:"fromClause,omitempty"`
+	WhereClause    jsonNode     `json:"whereClause,omitzero"`
+	GroupClause    []jsonNode   `json:"groupClause,omitempty"`
+	GroupDistinct  bool         `json:"groupDistinct,omitempty"`
+	HavingClause   jsonNode     `json:"havingClause,omitzero"`
+	WindowClause   []jsonNode   `json:"windowClause,omitempty"`
+	ValuesLists    []jsonNode   `json:"valuesLists,omitempty"`
+	SortClause     []jsonNode   `json:"sortClause,omitempty"`
+	LimitOffset    jsonNode     `json:"limitOffset,omitzero"`
+	LimitCount     jsonNode     `json:"limitCount,omitzero"`
+	LimitOption    LimitOption  `json:"limitOption"`
+	LockingClause  []jsonNode   `json:"lockingClause,omitempty"`
+	WithClause     *WithClause  `json:"withClause,omitempty"`
+	Op             SetOperation `json:"op"`
+	All            bool         `json:"all,omitempty"`
+	Larg           *SelectStmt  `json:"larg,omitempty"`
+	Rarg           *SelectStmt  `json:"rarg,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *SelectStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&selectStmtJSON{
+		DistinctClause: wrapNodes(x.DistinctClause),
+		IntoClause:     x.IntoClause,
+		TargetList:     wrapNodes(x.TargetList),
+		FromClause:     wrapNodes(x.FromClause),
+		WhereClause:    jsonNode{x.WhereClause},
+		GroupClause:    wrapNodes(x.GroupClause),
+		GroupDistinct:  x.GroupDistinct,
+		HavingClause:   jsonNode{x.HavingClause},
+		WindowClause:   wrapNodes(x.WindowClause),
+		ValuesLists:    wrapNodes(x.ValuesLists),
+		SortClause:     wrapNodes(x.SortClause),
+		LimitOffset:    jsonNode{x.LimitOffset},
+		LimitCount:     jsonNode{x.LimitCount},
+		LimitOption:    x.LimitOption,
+		LockingClause:  wrapNodes(x.LockingClause),
+		WithClause:     x.WithClause,
+		Op:             x.Op,
+		All:            x.All,
+		Larg:           x.Larg,
+		Rarg:           x.Rarg,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *SelectStmt) UnmarshalJSON(data []byte) error {
+	var j selectStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = SelectStmt{
+		DistinctClause: unwrapNodes(j.DistinctClause),
+		IntoClause:     j.IntoClause,
+		TargetList:     unwrapNodes(j.TargetList),
+		FromClause:     unwrapNodes(j.FromClause),
+		WhereClause:    j.WhereClause.n,
+		GroupClause:    unwrapNodes(j.GroupClause),
+		GroupDistinct:  j.GroupDistinct,
+		HavingClause:   j.HavingClause.n,
+		WindowClause:   unwrapNodes(j.WindowClause),
+		ValuesLists:    unwrapNodes(j.ValuesLists),
+		SortClause:     unwrapNodes(j.SortClause),
+		LimitOffset:    j.LimitOffset.n,
+		LimitCount:     j.LimitCount.n,
+		LimitOption:    j.LimitOption,
+		LockingClause:  unwrapNodes(j.LockingClause),
+		WithClause:     j.WithClause,
+		Op:             j.Op,
+		All:            j.All,
+		Larg:           j.Larg,
+		Rarg:           j.Rarg,
+	}
+	return nil
+}
+
+type grantStmtJSON struct {
+	IsGrant     bool            `json:"is_grant,omitempty"`
+	Targtype    GrantTargetType `json:"targtype"`
+	Objtype     ObjectType      `json:"objtype"`
+	Objects     []jsonNode      `json:"objects,omitempty"`
+	Privileges  []jsonNode      `json:"privileges,omitempty"`
+	Grantees    []jsonNode      `json:"grantees,omitempty"`
+	GrantOption bool            `json:"grant_option,omitempty"`
+	Grantor     *RoleSpec       `json:"grantor,omitempty"`
+	Behavior    DropBehavior    `json:"behavior"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *GrantStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&grantStmtJSON{
+		IsGrant:     x.IsGrant,
+		Targtype:    x.Targtype,
+		Objtype:     x.Objtype,
+		Objects:     wrapNodes(x.Objects),
+		Privileges:  wrapNodes(x.Privileges),
+		Grantees:    wrapNodes(x.Grantees),
+		GrantOption: x.GrantOption,
+		Grantor:     x.Grantor,
+		Behavior:    x.Behavior,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *GrantStmt) UnmarshalJSON(data []byte) error {
+	var j grantStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = GrantStmt{
+		IsGrant:     j.IsGrant,
+		Targtype:    j.Targtype,
+		Objtype:     j.Objtype,
+		Objects:     unwrapNodes(j.Objects),
+		Privileges:  unwrapNodes(j.Privileges),
+		Grantees:    unwrapNodes(j.Grantees),
+		GrantOption: j.GrantOption,
+		Grantor:     j.Grantor,
+		Behavior:    j.Behavior,
+	}
+	return nil
+}
+
+type variableSetStmtJSON struct {
+	Kind    VariableSetKind `json:"kind"`
+	Name    string          `json:"name,omitempty"`
+	Args    []jsonNode      `json:"args,omitempty"`
+	IsLocal bool            `json:"is_local,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *VariableSetStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&variableSetStmtJSON{
+		Kind:    x.Kind,
+		Name:    x.Name,
+		Args:    wrapNodes(x.Args),
+		IsLocal: x.IsLocal,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *VariableSetStmt) UnmarshalJSON(data []byte) error {
+	var j variableSetStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = VariableSetStmt{
+		Kind:    j.Kind,
+		Name:    j.Name,
+		Args:    unwrapNodes(j.Args),
+		IsLocal: j.IsLocal,
+	}
+	return nil
+}
+
+type defineStmtJSON struct {
+	Kind        ObjectType `json:"kind"`
+	Oldstyle    bool       `json:"oldstyle,omitempty"`
+	Defnames    []jsonNode `json:"defnames,omitempty"`
+	Args        []jsonNode `json:"args,omitempty"`
+	Definition  []jsonNode `json:"definition,omitempty"`
+	IfNotExists bool       `json:"if_not_exists,omitempty"`
+	Replace     bool       `json:"replace,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *DefineStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&defineStmtJSON{
+		Kind:        x.Kind,
+		Oldstyle:    x.Oldstyle,
+		Defnames:    wrapNodes(x.Defnames),
+		Args:        wrapNodes(x.Args),
+		Definition:  wrapNodes(x.Definition),
+		IfNotExists: x.IfNotExists,
+		Replace:     x.Replace,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *DefineStmt) UnmarshalJSON(data []byte) error {
+	var j defineStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = DefineStmt{
+		Kind:        j.Kind,
+		Oldstyle:    j.Oldstyle,
+		Defnames:    unwrapNodes(j.Defnames),
+		Args:        unwrapNodes(j.Args),
+		Definition:  unwrapNodes(j.Definition),
+		IfNotExists: j.IfNotExists,
+		Replace:     j.Replace,
+	}
+	return nil
+}
+
+type commentStmtJSON struct {
+	Objtype ObjectType `json:"objtype"`
+	Object  jsonNode   `json:"object,omitzero"`
+	Comment string     `json:"comment,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CommentStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&commentStmtJSON{
+		Objtype: x.Objtype,
+		Object:  jsonNode{x.Object},
+		Comment: x.Comment,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CommentStmt) UnmarshalJSON(data []byte) error {
+	var j commentStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CommentStmt{
+		Objtype: j.Objtype,
+		Object:  j.Object.n,
+		Comment: j.Comment,
+	}
+	return nil
+}
+
+type createFunctionStmtJSON struct {
+	IsProcedure bool       `json:"is_procedure,omitempty"`
+	Replace     bool       `json:"replace,omitempty"`
+	Funcname    []jsonNode `json:"funcname,omitempty"`
+	Parameters  []jsonNode `json:"parameters,omitempty"`
+	ReturnType  *TypeName  `json:"returnType,omitempty"`
+	Options     []jsonNode `json:"options,omitempty"`
+	SqlBody     jsonNode   `json:"sql_body,omitzero"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CreateFunctionStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&createFunctionStmtJSON{
+		IsProcedure: x.IsProcedure,
+		Replace:     x.Replace,
+		Funcname:    wrapNodes(x.Funcname),
+		Parameters:  wrapNodes(x.Parameters),
+		ReturnType:  x.ReturnType,
+		Options:     wrapNodes(x.Options),
+		SqlBody:     jsonNode{x.SqlBody},
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CreateFunctionStmt) UnmarshalJSON(data []byte) error {
+	var j createFunctionStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CreateFunctionStmt{
+		IsProcedure: j.IsProcedure,
+		Replace:     j.Replace,
+		Funcname:    unwrapNodes(j.Funcname),
+		Parameters:  unwrapNodes(j.Parameters),
+		ReturnType:  j.ReturnType,
+		Options:     unwrapNodes(j.Options),
+		SqlBody:     j.SqlBody.n,
+	}
+	return nil
+}
+
+type renameStmtJSON struct {
+	RenameType   ObjectType   `json:"renameType"`
+	RelationType ObjectType   `json:"relationType"`
+	Relation     *RangeVar    `json:"relation,omitempty"`
+	Object       jsonNode     `json:"object,omitzero"`
+	Subname      string       `json:"subname,omitempty"`
+	Newname      string       `json:"newname,omitempty"`
+	Behavior     DropBehavior `json:"behavior"`
+	MissingOk    bool         `json:"missing_ok,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *RenameStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&renameStmtJSON{
+		RenameType:   x.RenameType,
+		RelationType: x.RelationType,
+		Relation:     x.Relation,
+		Object:       jsonNode{x.Object},
+		Subname:      x.Subname,
+		Newname:      x.Newname,
+		Behavior:     x.Behavior,
+		MissingOk:    x.MissingOk,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *RenameStmt) UnmarshalJSON(data []byte) error {
+	var j renameStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = RenameStmt{
+		RenameType:   j.RenameType,
+		RelationType: j.RelationType,
+		Relation:     j.Relation,
+		Object:       j.Object.n,
+		Subname:      j.Subname,
+		Newname:      j.Newname,
+		Behavior:     j.Behavior,
+		MissingOk:    j.MissingOk,
+	}
+	return nil
+}
+
+type compositeTypeStmtJSON struct {
+	Typevar    *RangeVar  `json:"typevar,omitempty"`
+	Coldeflist []jsonNode `json:"coldeflist,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CompositeTypeStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&compositeTypeStmtJSON{
+		Typevar:    x.Typevar,
+		Coldeflist: wrapNodes(x.Coldeflist),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CompositeTypeStmt) UnmarshalJSON(data []byte) error {
+	var j compositeTypeStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CompositeTypeStmt{
+		Typevar:    j.Typevar,
+		Coldeflist: unwrapNodes(j.Coldeflist),
+	}
+	return nil
+}
+
+type createEnumStmtJSON struct {
+	TypeName []jsonNode `json:"typeName,omitempty"`
+	Vals     []jsonNode `json:"vals,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CreateEnumStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&createEnumStmtJSON{
+		TypeName: wrapNodes(x.TypeName),
+		Vals:     wrapNodes(x.Vals),
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CreateEnumStmt) UnmarshalJSON(data []byte) error {
+	var j createEnumStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CreateEnumStmt{
+		TypeName: unwrapNodes(j.TypeName),
+		Vals:     unwrapNodes(j.Vals),
+	}
+	return nil
+}
+
+type viewStmtJSON struct {
+	View            *RangeVar       `json:"view,omitempty"`
+	Aliases         []jsonNode      `json:"aliases,omitempty"`
+	Query           jsonNode        `json:"query,omitzero"`
+	Replace         bool            `json:"replace,omitempty"`
+	Options         []jsonNode      `json:"options,omitempty"`
+	WithCheckOption ViewCheckOption `json:"withCheckOption"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *ViewStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&viewStmtJSON{
+		View:            x.View,
+		Aliases:         wrapNodes(x.Aliases),
+		Query:           jsonNode{x.Query},
+		Replace:         x.Replace,
+		Options:         wrapNodes(x.Options),
+		WithCheckOption: x.WithCheckOption,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *ViewStmt) UnmarshalJSON(data []byte) error {
+	var j viewStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = ViewStmt{
+		View:            j.View,
+		Aliases:         unwrapNodes(j.Aliases),
+		Query:           j.Query.n,
+		Replace:         j.Replace,
+		Options:         unwrapNodes(j.Options),
+		WithCheckOption: j.WithCheckOption,
+	}
+	return nil
+}
+
+type createTableAsStmtJSON struct {
+	Query        jsonNode    `json:"query,omitzero"`
+	Into         *IntoClause `json:"into,omitempty"`
+	Objtype      ObjectType  `json:"objtype"`
+	IsSelectInto bool        `json:"is_select_into,omitempty"`
+	IfNotExists  bool        `json:"if_not_exists,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *CreateTableAsStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&createTableAsStmtJSON{
+		Query:        jsonNode{x.Query},
+		Into:         x.Into,
+		Objtype:      x.Objtype,
+		IsSelectInto: x.IsSelectInto,
+		IfNotExists:  x.IfNotExists,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *CreateTableAsStmt) UnmarshalJSON(data []byte) error {
+	var j createTableAsStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = CreateTableAsStmt{
+		Query:        j.Query.n,
+		Into:         j.Into,
+		Objtype:      j.Objtype,
+		IsSelectInto: j.IsSelectInto,
+		IfNotExists:  j.IfNotExists,
 	}
 	return nil
 }

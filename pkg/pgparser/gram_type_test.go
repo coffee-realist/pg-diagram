@@ -137,8 +137,8 @@ func TestGramTypeName(t *testing.T) {
 // oracleTypeName digs the type out of a recorded CREATE TABLE or cast.
 func oracleTypeName(res *pgast.ParseResult) *pgast.TypeName {
 	n := res.GetStmts()[0].GetStmt()
-	if cs := n.GetCreateStmt(); cs != nil {
-		return cs.GetTableElts()[0].GetColumnDef().GetTypeName()
+	if cs := as[*pgast.CreateStmt](n); cs != nil {
+		return as[*pgast.ColumnDef](cs.GetTableElts()[0]).GetTypeName()
 	}
-	return n.GetSelectStmt().GetTargetList()[0].GetResTarget().GetVal().GetTypeCast().GetTypeName()
+	return as[*pgast.TypeCast](as[*pgast.ResTarget](as[*pgast.SelectStmt](n).GetTargetList()[0]).GetVal()).GetTypeName()
 }

@@ -26,7 +26,7 @@ func (g *gram) typeName() (*pgast.TypeName, error) {
 				return nil, err
 			}
 		}
-		tn.ArrayBounds = []*pgast.Node{pgast.MakeIntNode(bound)}
+		tn.ArrayBounds = []pgast.Node{makeInteger(bound)}
 		return tn, nil
 	}
 	for g.acceptSelf("[") {
@@ -38,7 +38,7 @@ func (g *gram) typeName() (*pgast.TypeName, error) {
 		if err := g.expectSelf("]"); err != nil {
 			return nil, err
 		}
-		tn.ArrayBounds = append(tn.ArrayBounds, pgast.MakeIntNode(bound))
+		tn.ArrayBounds = append(tn.ArrayBounds, makeInteger(bound))
 	}
 	return tn, nil
 }
@@ -127,11 +127,11 @@ func (g *gram) genericType() (*pgast.TypeName, error) {
 // optTypeModifiers parses opt_type_modifiers: '(' expr_list ')'. Constants
 // and plain names, the usual modifiers, are built here; anything else is
 // left to the expression parser.
-func (g *gram) optTypeModifiers() ([]*pgast.Node, error) {
+func (g *gram) optTypeModifiers() ([]pgast.Node, error) {
 	if !g.acceptSelf("(") {
 		return nil, nil
 	}
-	var mods []*pgast.Node
+	var mods []pgast.Node
 	for {
 		m, err := g.typeModifier()
 		if err != nil {
@@ -149,7 +149,7 @@ func (g *gram) optTypeModifiers() ([]*pgast.Node, error) {
 }
 
 // typeModifier parses one a_expr of a type modifier list.
-func (g *gram) typeModifier() (*pgast.Node, error) {
+func (g *gram) typeModifier() (pgast.Node, error) {
 	t := g.peek()
 	if after := g.peekAt(1); after.kind != tSelf || (after.str != "," && after.str != ")") {
 		return g.aExpr()
@@ -157,25 +157,22 @@ func (g *gram) typeModifier() (*pgast.Node, error) {
 	switch {
 	case t.kind == tInt:
 		g.next()
-		return pgast.MakeAConstIntNode(t.ival, loc(t)), nil
+		return makeIntConst(t.ival, loc(t)), nil
 	case t.kind == tFloat:
 		g.next()
-		return &pgast.Node{Node: &pgast.Node_AConst{AConst: &pgast.A_Const{
-			Val:      &pgast.A_Const_Fval{Fval: &pgast.Float{Fval: t.str}},
+		return &pgast.A_Const{
+			Val:      &pgast.Float{Fval: t.str},
 			Location: loc(t),
-		}}}, nil
+		}, nil
 	case t.kind == tString:
 		g.next()
-		return pgast.MakeAConstStrNode(t.str, loc(t)), nil
+		return makeStringConst(t.str, loc(t)), nil
 	case isColID(t):
 		g.next()
-		return pgast.MakeColumnRefNode([]*pgast.Node{pgast.MakeStrNode(t.str)}, loc(t)), nil
+		return makeColumnRefNode([]pgast.Node{makeString(t.str)}, loc(t)), nil
 	}
 	return g.aExpr()
 }
-
-// intConst is makeIntConst: an integer constant node at location at.
-func intConst(v int64, at int32) *pgast.Node { return pgast.MakeAConstIntNode(v, at) }
 
 // parenIconst parses '(' Iconst ')' and returns the constant token.
 func (g *gram) parenIconst() (token, error) {
@@ -226,7 +223,7 @@ func (g *gram) bitType(start token) (*pgast.TypeName, error) {
 		return tn, err
 	}
 	if !varying {
-		tn.Typmods = []*pgast.Node{intConst(1, -1)}
+		tn.Typmods = []pgast.Node{makeIntConst(1, -1)}
 	}
 	return tn, nil
 }
@@ -251,9 +248,9 @@ func (g *gram) characterType() (*pgast.TypeName, error) {
 		if err != nil {
 			return nil, err
 		}
-		tn.Typmods = []*pgast.Node{intConst(n.ival, loc(n))}
+		tn.Typmods = []pgast.Node{makeIntConst(n.ival, loc(n))}
 	} else if name == "bpchar" {
-		tn.Typmods = []*pgast.Node{intConst(1, -1)}
+		tn.Typmods = []pgast.Node{makeIntConst(1, -1)}
 	}
 	return tn, nil
 }
@@ -262,13 +259,13 @@ func (g *gram) characterType() (*pgast.TypeName, error) {
 // (precision) and an optional WITH or WITHOUT TIME ZONE.
 func (g *gram) datetimeType() (*pgast.TypeName, error) {
 	start := g.next()
-	var mods []*pgast.Node
+	var mods []pgast.Node
 	if g.isSelf("(") {
 		p, err := g.parenIconst()
 		if err != nil {
 			return nil, err
 		}
-		mods = []*pgast.Node{intConst(p.ival, loc(p))}
+		mods = []pgast.Node{makeIntConst(p.ival, loc(p))}
 	}
 	name := start.str
 	// WITH and WITHOUT start a time zone clause only before TIME, as the
@@ -297,7 +294,7 @@ func (g *gram) intervalType(start token) (*pgast.TypeName, error) {
 		if err != nil {
 			return nil, err
 		}
-		tn.Typmods = []*pgast.Node{intConst(pgast.IntervalFull, -1), intConst(p.ival, loc(p))}
+		tn.Typmods = []pgast.Node{makeIntConst(pgast.IntervalFull, -1), makeIntConst(p.ival, loc(p))}
 		return tn, nil
 	}
 	mods, err := g.optInterval()
@@ -308,7 +305,7 @@ func (g *gram) intervalType(start token) (*pgast.TypeName, error) {
 // optInterval parses opt_interval, the fields of an interval, into the
 // typmod list gram.y builds: the field mask and, for SECOND, an optional
 // precision.
-func (g *gram) optInterval() ([]*pgast.Node, error) {
+func (g *gram) optInterval() ([]pgast.Node, error) {
 	first := g.peek()
 	var mask int64
 	switch {
@@ -329,19 +326,19 @@ func (g *gram) optInterval() ([]*pgast.Node, error) {
 	}
 	g.next()
 	if !g.accept("to") {
-		return []*pgast.Node{intConst(mask, loc(first))}, nil
+		return []pgast.Node{makeIntConst(mask, loc(first))}, nil
 	}
 	switch {
 	case mask == pgast.IntervalYear && g.accept("month"):
-		return []*pgast.Node{intConst(pgast.IntervalYear|pgast.IntervalMonth, loc(first))}, nil
+		return []pgast.Node{makeIntConst(pgast.IntervalYear|pgast.IntervalMonth, loc(first))}, nil
 	case mask == pgast.IntervalDay && g.accept("hour"):
-		return []*pgast.Node{intConst(pgast.IntervalDay|pgast.IntervalHour, loc(first))}, nil
+		return []pgast.Node{makeIntConst(pgast.IntervalDay|pgast.IntervalHour, loc(first))}, nil
 	case mask == pgast.IntervalDay && g.accept("minute"):
-		return []*pgast.Node{intConst(pgast.IntervalDay|pgast.IntervalHour|pgast.IntervalMinute, loc(first))}, nil
+		return []pgast.Node{makeIntConst(pgast.IntervalDay|pgast.IntervalHour|pgast.IntervalMinute, loc(first))}, nil
 	case mask == pgast.IntervalDay && g.is("second"):
 		return g.intervalSecond(pgast.IntervalDay|pgast.IntervalHour|pgast.IntervalMinute, first)
 	case mask == pgast.IntervalHour && g.accept("minute"):
-		return []*pgast.Node{intConst(pgast.IntervalHour|pgast.IntervalMinute, loc(first))}, nil
+		return []pgast.Node{makeIntConst(pgast.IntervalHour|pgast.IntervalMinute, loc(first))}, nil
 	case mask == pgast.IntervalHour && g.is("second"):
 		return g.intervalSecond(pgast.IntervalHour|pgast.IntervalMinute, first)
 	case mask == pgast.IntervalMinute && g.is("second"):
@@ -352,15 +349,15 @@ func (g *gram) optInterval() ([]*pgast.Node, error) {
 
 // intervalSecond parses interval_second, SECOND [(precision)], ending a
 // field range whose other fields are in mask and which starts at first.
-func (g *gram) intervalSecond(mask int64, first token) ([]*pgast.Node, error) {
+func (g *gram) intervalSecond(mask int64, first token) ([]pgast.Node, error) {
 	g.next() // SECOND
-	mods := []*pgast.Node{intConst(mask|pgast.IntervalSecond, loc(first))}
+	mods := []pgast.Node{makeIntConst(mask|pgast.IntervalSecond, loc(first))}
 	if g.isSelf("(") {
 		p, err := g.parenIconst()
 		if err != nil {
 			return nil, err
 		}
-		mods = append(mods, intConst(p.ival, loc(p)))
+		mods = append(mods, makeIntConst(p.ival, loc(p)))
 	}
 	return mods, nil
 }

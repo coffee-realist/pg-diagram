@@ -8,47 +8,47 @@ import (
 )
 
 // expr is deparseExpr, the a_expr rule.
-func (d *deparser) expr(n *pgast.Node, ctx deparseCtx) {
+func (d *deparser) expr(n pgast.Node, ctx deparseCtx) {
 	if n == nil || !d.enter() {
 		d.leave()
 		return
 	}
 	defer d.leave()
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_ColumnRef, *pgast.Node_AConst, *pgast.Node_ParamRef, *pgast.Node_AIndirection,
-		*pgast.Node_CaseExpr, *pgast.Node_SubLink, *pgast.Node_AArrayExpr, *pgast.Node_RowExpr,
-		*pgast.Node_GroupingFunc:
+	switch v := n.(type) {
+	case *pgast.ColumnRef, *pgast.A_Const, *pgast.ParamRef, *pgast.A_Indirection,
+		*pgast.CaseExpr, *pgast.SubLink, *pgast.A_ArrayExpr, *pgast.RowExpr,
+		*pgast.GroupingFunc:
 		d.cExpr(n)
-	case *pgast.Node_TypeCast:
-		d.typeCast(v.TypeCast, ctxNone)
-	case *pgast.Node_CollateClause:
-		d.collateClause(v.CollateClause)
-	case *pgast.Node_AExpr:
-		d.aExpr(v.AExpr, ctxAExpr)
-	case *pgast.Node_BoolExpr:
-		d.boolExpr(v.BoolExpr)
-	case *pgast.Node_NullTest:
-		d.expr(v.NullTest.GetArg(), ctxAExpr)
-		if v.NullTest.GetNulltesttype() == pgast.NullTestType_IS_NOT_NULL {
+	case *pgast.TypeCast:
+		d.typeCast(v, ctxNone)
+	case *pgast.CollateClause:
+		d.collateClause(v)
+	case *pgast.A_Expr:
+		d.aExpr(v, ctxAExpr)
+	case *pgast.BoolExpr:
+		d.boolExpr(v)
+	case *pgast.NullTest:
+		d.expr(v.GetArg(), ctxAExpr)
+		if v.GetNulltesttype() == pgast.IsNotNull {
 			d.write(" IS NOT NULL")
 		} else {
 			d.write(" IS NULL")
 		}
-	case *pgast.Node_BooleanTest:
-		d.booleanTest(v.BooleanTest)
-	case *pgast.Node_JsonIsPredicate:
-		d.jsonIsPredicate(v.JsonIsPredicate)
-	case *pgast.Node_SetToDefault:
+	case *pgast.BooleanTest:
+		d.booleanTest(v)
+	case *pgast.JsonIsPredicate:
+		d.jsonIsPredicate(v)
+	case *pgast.SetToDefault:
 		d.write("DEFAULT")
-	case *pgast.Node_MergeSupportFunc:
+	case *pgast.MergeSupportFunc:
 		d.write("merge_action() ")
-	case *pgast.Node_JsonParseExpr, *pgast.Node_JsonScalarExpr, *pgast.Node_JsonSerializeExpr,
-		*pgast.Node_JsonFuncExpr:
+	case *pgast.JsonParseExpr, *pgast.JsonScalarExpr, *pgast.JsonSerializeExpr,
+		*pgast.JsonFuncExpr:
 		d.jsonExprNode(n)
-	case *pgast.Node_FuncCall, *pgast.Node_SqlvalueFunction, *pgast.Node_MinMaxExpr,
-		*pgast.Node_CoalesceExpr, *pgast.Node_XmlExpr, *pgast.Node_XmlSerialize,
-		*pgast.Node_JsonObjectAgg, *pgast.Node_JsonArrayAgg, *pgast.Node_JsonObjectConstructor,
-		*pgast.Node_JsonArrayConstructor, *pgast.Node_JsonArrayQueryConstructor:
+	case *pgast.FuncCall, *pgast.SQLValueFunction, *pgast.MinMaxExpr,
+		*pgast.CoalesceExpr, *pgast.XmlExpr, *pgast.XmlSerialize,
+		*pgast.JsonObjectAgg, *pgast.JsonArrayAgg, *pgast.JsonObjectConstructor,
+		*pgast.JsonArrayConstructor, *pgast.JsonArrayQueryConstructor:
 		d.funcExpr(n, ctx)
 	default:
 		d.fail()
@@ -57,19 +57,19 @@ func (d *deparser) expr(n *pgast.Node, ctx deparseCtx) {
 
 // bExpr is deparseBExpr: the nodes b_expr has print as they are, all others
 // go through c_expr, which puts them in parentheses.
-func (d *deparser) bExpr(n *pgast.Node) {
-	if a := n.GetAExpr(); a != nil {
+func (d *deparser) bExpr(n pgast.Node) {
+	if a := as[*pgast.A_Expr](n); a != nil {
 		switch a.GetKind() {
-		case pgast.A_Expr_Kind_AEXPR_OP, pgast.A_Expr_Kind_AEXPR_DISTINCT, pgast.A_Expr_Kind_AEXPR_NOT_DISTINCT:
+		case pgast.AExprOp, pgast.AExprDistinct, pgast.AExprNotDistinct:
 			d.aExpr(a, ctxNone)
 			return
 		}
 	}
-	if b := n.GetBoolExpr(); b != nil && b.GetBoolop() == pgast.BoolExprType_NOT_EXPR {
+	if b := as[*pgast.BoolExpr](n); b != nil && b.GetBoolop() == pgast.NotExpr {
 		d.boolExpr(b)
 		return
 	}
-	if x := n.GetXmlExpr(); x != nil {
+	if x := as[*pgast.XmlExpr](n); x != nil {
 		d.funcExpr(n, ctxNone)
 		return
 	}
@@ -77,49 +77,49 @@ func (d *deparser) bExpr(n *pgast.Node) {
 }
 
 // cExpr is deparseCExpr: nodes outside c_expr go into parentheses.
-func (d *deparser) cExpr(n *pgast.Node) {
+func (d *deparser) cExpr(n pgast.Node) {
 	if n == nil || !d.enter() {
 		d.leave()
 		d.fail()
 		return
 	}
 	defer d.leave()
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_ColumnRef:
-		d.columnRef(v.ColumnRef)
-	case *pgast.Node_AConst:
-		d.aConst(v.AConst)
-	case *pgast.Node_ParamRef:
-		d.paramRef(v.ParamRef)
-	case *pgast.Node_AIndirection:
-		d.aIndirection(v.AIndirection)
-	case *pgast.Node_CaseExpr:
-		d.caseExpr(v.CaseExpr)
-	case *pgast.Node_SubLink:
-		d.subLink(v.SubLink)
-	case *pgast.Node_AArrayExpr:
+	switch v := n.(type) {
+	case *pgast.ColumnRef:
+		d.columnRef(v)
+	case *pgast.A_Const:
+		d.aConst(v)
+	case *pgast.ParamRef:
+		d.paramRef(v)
+	case *pgast.A_Indirection:
+		d.aIndirection(v)
+	case *pgast.CaseExpr:
+		d.caseExpr(v)
+	case *pgast.SubLink:
+		d.subLink(v)
+	case *pgast.A_ArrayExpr:
 		d.write("ARRAY[")
-		d.exprList(v.AArrayExpr.GetElements())
+		d.exprList(v.GetElements())
 		d.writeByte(']')
-	case *pgast.Node_RowExpr:
-		switch v.RowExpr.GetRowFormat() {
-		case pgast.CoercionForm_COERCE_EXPLICIT_CALL:
+	case *pgast.RowExpr:
+		switch v.GetRowFormat() {
+		case pgast.CoerceExplicitCall:
 			d.write("ROW")
-		case pgast.CoercionForm_COERCE_IMPLICIT_CAST:
+		case pgast.CoerceImplicitCast:
 		default:
 			d.fail()
 		}
 		d.write("(")
-		d.exprList(v.RowExpr.GetArgs())
+		d.exprList(v.GetArgs())
 		d.writeByte(')')
-	case *pgast.Node_GroupingFunc:
+	case *pgast.GroupingFunc:
 		d.write("GROUPING(")
-		d.exprList(v.GroupingFunc.GetArgs())
+		d.exprList(v.GetArgs())
 		d.writeByte(')')
-	case *pgast.Node_FuncCall, *pgast.Node_SqlvalueFunction, *pgast.Node_MinMaxExpr,
-		*pgast.Node_CoalesceExpr, *pgast.Node_XmlExpr, *pgast.Node_XmlSerialize,
-		*pgast.Node_JsonObjectAgg, *pgast.Node_JsonArrayAgg, *pgast.Node_JsonObjectConstructor,
-		*pgast.Node_JsonArrayConstructor, *pgast.Node_JsonArrayQueryConstructor:
+	case *pgast.FuncCall, *pgast.SQLValueFunction, *pgast.MinMaxExpr,
+		*pgast.CoalesceExpr, *pgast.XmlExpr, *pgast.XmlSerialize,
+		*pgast.JsonObjectAgg, *pgast.JsonArrayAgg, *pgast.JsonObjectConstructor,
+		*pgast.JsonArrayConstructor, *pgast.JsonArrayQueryConstructor:
 		d.funcExpr(n, ctxNone)
 	default:
 		d.writeByte('(')
@@ -129,30 +129,30 @@ func (d *deparser) cExpr(n *pgast.Node) {
 }
 
 // funcExpr is deparseFuncExpr, the func_expr rule.
-func (d *deparser) funcExpr(n *pgast.Node, ctx deparseCtx) {
-	switch v := n.GetNode().(type) {
-	case *pgast.Node_FuncCall:
-		d.funcCall(v.FuncCall, ctx)
-	case *pgast.Node_SqlvalueFunction:
-		d.sqlValueFunction(v.SqlvalueFunction)
-	case *pgast.Node_MinMaxExpr:
-		if v.MinMaxExpr.GetOp() == pgast.MinMaxOp_IS_LEAST {
+func (d *deparser) funcExpr(n pgast.Node, ctx deparseCtx) {
+	switch v := n.(type) {
+	case *pgast.FuncCall:
+		d.funcCall(v, ctx)
+	case *pgast.SQLValueFunction:
+		d.sqlValueFunction(v)
+	case *pgast.MinMaxExpr:
+		if v.GetOp() == pgast.IsLeast {
 			d.write("LEAST(")
 		} else {
 			d.write("GREATEST(")
 		}
-		d.exprList(v.MinMaxExpr.GetArgs())
+		d.exprList(v.GetArgs())
 		d.writeByte(')')
-	case *pgast.Node_CoalesceExpr:
+	case *pgast.CoalesceExpr:
 		d.write("COALESCE(")
-		d.exprList(v.CoalesceExpr.GetArgs())
+		d.exprList(v.GetArgs())
 		d.writeByte(')')
-	case *pgast.Node_XmlExpr:
-		d.xmlExpr(v.XmlExpr)
-	case *pgast.Node_XmlSerialize:
-		d.xmlSerialize(v.XmlSerialize)
-	case *pgast.Node_JsonObjectAgg, *pgast.Node_JsonArrayAgg, *pgast.Node_JsonObjectConstructor,
-		*pgast.Node_JsonArrayConstructor, *pgast.Node_JsonArrayQueryConstructor:
+	case *pgast.XmlExpr:
+		d.xmlExpr(v)
+	case *pgast.XmlSerialize:
+		d.xmlSerialize(v)
+	case *pgast.JsonObjectAgg, *pgast.JsonArrayAgg, *pgast.JsonObjectConstructor,
+		*pgast.JsonArrayConstructor, *pgast.JsonArrayQueryConstructor:
 		d.jsonFuncNode(n)
 	default:
 		d.fail()
@@ -160,7 +160,7 @@ func (d *deparser) funcExpr(n *pgast.Node, ctx deparseCtx) {
 }
 
 // exprList is deparseExprList.
-func (d *deparser) exprList(list []*pgast.Node) {
+func (d *deparser) exprList(list []pgast.Node) {
 	for i, n := range list {
 		if i > 0 {
 			d.write(", ")
@@ -176,35 +176,34 @@ func (d *deparser) columnRef(cr *pgast.ColumnRef) {
 		d.fail()
 		return
 	}
-	switch {
-	case fields[0].GetAStar() != nil:
+	switch f := fields[0].(type) {
+	case *pgast.A_Star:
 		d.writeByte('*')
-	case fields[0].GetString_() != nil:
-		d.write(quoteIdent(fields[0].GetString_().GetSval()))
+	case *pgast.String:
+		d.write(quoteIdent(f.GetSval()))
 	}
 	d.optIndirection(fields[1:])
 }
 
 // optIndirection is deparseOptIndirection.
-func (d *deparser) optIndirection(ind []*pgast.Node) {
+func (d *deparser) optIndirection(ind []pgast.Node) {
 	for _, n := range ind {
-		switch {
-		case n.GetString_() != nil:
+		switch n := n.(type) {
+		case *pgast.String:
 			d.writeByte('.')
-			d.write(quoteIdent(n.GetString_().GetSval()))
-		case n.GetAStar() != nil:
+			d.write(quoteIdent(n.GetSval()))
+		case *pgast.A_Star:
 			d.write(".*")
-		case n.GetAIndices() != nil:
-			ai := n.GetAIndices()
+		case *pgast.A_Indices:
 			d.writeByte('[')
-			if ai.GetLidx() != nil {
-				d.expr(ai.GetLidx(), ctxAExpr)
+			if n.GetLidx() != nil {
+				d.expr(n.GetLidx(), ctxAExpr)
 			}
-			if ai.GetIsSlice() {
+			if n.GetIsSlice() {
 				d.writeByte(':')
 			}
-			if ai.GetUidx() != nil {
-				d.expr(ai.GetUidx(), ctxAExpr)
+			if n.GetUidx() != nil {
+				d.expr(n.GetUidx(), ctxAExpr)
 			}
 			d.writeByte(']')
 		default:
@@ -221,12 +220,12 @@ func (d *deparser) aIndirection(ai *pgast.A_Indirection) {
 		return
 	}
 	var parens bool
-	switch arg.GetNode().(type) {
-	case *pgast.Node_AIndirection, *pgast.Node_FuncCall, *pgast.Node_AExpr, *pgast.Node_TypeCast,
-		*pgast.Node_RowExpr, *pgast.Node_AArrayExpr, *pgast.Node_JsonFuncExpr:
+	switch arg.(type) {
+	case *pgast.A_Indirection, *pgast.FuncCall, *pgast.A_Expr, *pgast.TypeCast,
+		*pgast.RowExpr, *pgast.A_ArrayExpr, *pgast.JsonFuncExpr:
 		parens = true
-	case *pgast.Node_ColumnRef:
-		parens = ind[0].GetAIndices() == nil
+	case *pgast.ColumnRef:
+		parens = as[*pgast.A_Indices](ind[0]) == nil
 	}
 	if parens {
 		d.writeByte('(')
@@ -259,24 +258,24 @@ func (d *deparser) aConst(c *pgast.A_Const) {
 // value is deparseValue for the value of a constant.
 func (d *deparser) value(c *pgast.A_Const, ctx deparseCtx) {
 	switch v := c.GetVal().(type) {
-	case *pgast.A_Const_Ival:
-		d.write(strconv.Itoa(int(v.Ival.GetIval())))
-	case *pgast.A_Const_Fval:
-		d.write(v.Fval.GetFval())
-	case *pgast.A_Const_Boolval:
-		if v.Boolval.GetBoolval() {
+	case *pgast.Integer:
+		d.write(strconv.Itoa(int(v.GetIval())))
+	case *pgast.Float:
+		d.write(v.GetFval())
+	case *pgast.Boolean:
+		if v.GetBoolval() {
 			d.write("true")
 		} else {
 			d.write("false")
 		}
-	case *pgast.A_Const_Sval:
+	case *pgast.String:
 		if ctx == ctxConstant {
-			d.stringLiteral(v.Sval.GetSval())
+			d.stringLiteral(v.GetSval())
 		} else {
-			d.write(v.Sval.GetSval())
+			d.write(v.GetSval())
 		}
-	case *pgast.A_Const_Bsval:
-		s := v.Bsval.GetBsval()
+	case *pgast.BitString:
+		s := v.GetBsval()
 		if s == "" || (s[0] != 'x' && s[0] != 'b') {
 			d.fail()
 			return
@@ -310,12 +309,13 @@ func (d *deparser) stringLiteral(s string) {
 
 // sqlValueFunction is deparseSQLValueFunction.
 func (d *deparser) sqlValueFunction(f *pgast.SQLValueFunction) {
-	name := sqlValueFunctionName(f.GetOp())
-	if f.GetOp() == pgast.SQLValueFunctionOp_SQLVALUE_FUNCTION_OP_UNDEFINED {
+	// The zero op is SVFOP_CURRENT_DATE: a nil node and an op without a
+	// name have no keyword.
+	if f == nil || !strings.HasPrefix(f.GetOp().String(), "SVFOP_") {
 		d.fail()
 		return
 	}
-	d.write(name)
+	d.write(sqlValueFunctionName(f.GetOp()))
 	if f.GetTypmod() != -1 {
 		d.write("(" + strconv.Itoa(int(f.GetTypmod())) + ")")
 	}
@@ -330,7 +330,7 @@ func (d *deparser) caseExpr(c *pgast.CaseExpr) {
 	}
 	d.increaseNesting()
 	for _, w := range c.GetArgs() {
-		cw := w.GetCaseWhen()
+		cw := as[*pgast.CaseWhen](w)
 		if cw == nil {
 			d.fail()
 			return
@@ -355,7 +355,7 @@ func (d *deparser) booleanTest(b *pgast.BooleanTest) {
 		d.fail()
 		return
 	}
-	parens := b.GetArg().GetBoolExpr() != nil
+	parens := as[*pgast.BoolExpr](b.GetArg()) != nil
 	if parens {
 		d.writeByte('(')
 	}
@@ -364,12 +364,12 @@ func (d *deparser) booleanTest(b *pgast.BooleanTest) {
 		d.writeByte(')')
 	}
 	s, ok := map[pgast.BoolTestType]string{
-		pgast.BoolTestType_IS_TRUE:        " IS TRUE",
-		pgast.BoolTestType_IS_NOT_TRUE:    " IS NOT TRUE",
-		pgast.BoolTestType_IS_FALSE:       " IS FALSE",
-		pgast.BoolTestType_IS_NOT_FALSE:   " IS NOT FALSE",
-		pgast.BoolTestType_IS_UNKNOWN:     " IS UNKNOWN",
-		pgast.BoolTestType_IS_NOT_UNKNOWN: " IS NOT UNKNOWN",
+		pgast.IsTrue:       " IS TRUE",
+		pgast.IsNotTrue:    " IS NOT TRUE",
+		pgast.IsFalse:      " IS FALSE",
+		pgast.IsNotFalse:   " IS NOT FALSE",
+		pgast.IsUnknown:    " IS UNKNOWN",
+		pgast.IsNotUnknown: " IS NOT UNKNOWN",
 	}[b.GetBooltesttype()]
 	if !ok {
 		d.fail()
@@ -380,15 +380,15 @@ func (d *deparser) booleanTest(b *pgast.BooleanTest) {
 // jsonIsPredicate is deparseJsonIsPredicate; the parser makes only the
 // default format, which prints nothing.
 func (d *deparser) jsonIsPredicate(j *pgast.JsonIsPredicate) {
-	if j.GetFormat().GetFormatType() != pgast.JsonFormatType_JS_FORMAT_DEFAULT {
+	if f := j.GetFormat(); f == nil || f.GetFormatType() != pgast.JSFormatDefault {
 		d.fail()
 		return
 	}
 	d.expr(j.GetExpr(), ctxAExpr)
 	d.write(" IS ")
 	s, ok := map[pgast.JsonValueType]string{
-		pgast.JsonValueType_JS_TYPE_ANY: "JSON ", pgast.JsonValueType_JS_TYPE_ARRAY: "JSON ARRAY ",
-		pgast.JsonValueType_JS_TYPE_OBJECT: "JSON OBJECT ", pgast.JsonValueType_JS_TYPE_SCALAR: "JSON SCALAR ",
+		pgast.JSTypeAny: "JSON ", pgast.JSTypeArray: "JSON ARRAY ",
+		pgast.JSTypeObject: "JSON OBJECT ", pgast.JSTypeScalar: "JSON SCALAR ",
 	}[j.GetItemType()]
 	if !ok {
 		d.fail()
@@ -403,7 +403,7 @@ func (d *deparser) jsonIsPredicate(j *pgast.JsonIsPredicate) {
 // collateClause is deparseCollateClause.
 func (d *deparser) collateClause(c *pgast.CollateClause) {
 	if arg := c.GetArg(); arg != nil {
-		parens := arg.GetAExpr() != nil
+		parens := as[*pgast.A_Expr](arg) != nil
 		if parens {
 			d.writeByte('(')
 		}
@@ -418,31 +418,31 @@ func (d *deparser) collateClause(c *pgast.CollateClause) {
 }
 
 // anyName is deparseAnyName: quoted names joined by dots.
-func (d *deparser) anyName(names []*pgast.Node) {
+func (d *deparser) anyName(names []pgast.Node) {
 	for i, n := range names {
-		if n.GetString_() == nil {
+		if as[*pgast.String](n) == nil {
 			d.fail()
 			return
 		}
 		if i > 0 {
 			d.writeByte('.')
 		}
-		d.write(quoteIdent(n.GetString_().GetSval()))
+		d.write(quoteIdent(as[*pgast.String](n).GetSval()))
 	}
 }
 
 // boolExpr is deparseBoolExpr.
 func (d *deparser) boolExpr(b *pgast.BoolExpr) {
-	isAndOr := func(n *pgast.Node) bool {
-		x := n.GetBoolExpr()
-		return x != nil && (x.GetBoolop() == pgast.BoolExprType_AND_EXPR || x.GetBoolop() == pgast.BoolExprType_OR_EXPR)
+	isAndOr := func(n pgast.Node) bool {
+		x := as[*pgast.BoolExpr](n)
+		return x != nil && (x.GetBoolop() == pgast.AndExpr || x.GetBoolop() == pgast.OrExpr)
 	}
 	args := b.GetArgs()
 	switch b.GetBoolop() {
-	case pgast.BoolExprType_AND_EXPR, pgast.BoolExprType_OR_EXPR:
+	case pgast.AndExpr, pgast.OrExpr:
 		for i, a := range args {
 			if i > 0 {
-				if b.GetBoolop() == pgast.BoolExprType_AND_EXPR {
+				if b.GetBoolop() == pgast.AndExpr {
 					d.appendPart(true)
 					d.write("AND ")
 				} else {
@@ -457,7 +457,7 @@ func (d *deparser) boolExpr(b *pgast.BoolExpr) {
 				d.expr(a, ctxAExpr)
 			}
 		}
-	case pgast.BoolExprType_NOT_EXPR:
+	case pgast.NotExpr:
 		if len(args) != 1 {
 			d.fail()
 			return
@@ -477,16 +477,16 @@ func (d *deparser) boolExpr(b *pgast.BoolExpr) {
 
 // needsParensAsBExpr reports whether n needs parentheses where gram.y wants
 // a b_expr.
-func needsParensAsBExpr(n *pgast.Node) bool {
-	switch n.GetNode().(type) {
-	case *pgast.Node_BoolExpr, *pgast.Node_BooleanTest, *pgast.Node_NullTest, *pgast.Node_AExpr:
+func needsParensAsBExpr(n pgast.Node) bool {
+	switch n.(type) {
+	case *pgast.BoolExpr, *pgast.BooleanTest, *pgast.NullTest, *pgast.A_Expr:
 		return true
 	}
 	return false
 }
 
 // parenExpr prints n, in parentheses if parens.
-func (d *deparser) parenExpr(n *pgast.Node, ctx deparseCtx, parens bool) {
+func (d *deparser) parenExpr(n pgast.Node, ctx deparseCtx, parens bool) {
 	if parens {
 		d.writeByte('(')
 	}
@@ -505,10 +505,10 @@ func (d *deparser) aExpr(a *pgast.A_Expr, ctx deparseCtx) {
 	l, r := a.GetLexpr(), a.GetRexpr()
 	name := ""
 	if names := a.GetName(); len(names) == 1 {
-		name = names[0].GetString_().GetSval()
+		name = as[*pgast.String](names[0]).GetSval()
 	}
 	switch a.GetKind() {
-	case pgast.A_Expr_Kind_AEXPR_OP:
+	case pgast.AExprOp:
 		if l != nil {
 			d.parenExpr(l, ctx, needsParensAsBExpr(l))
 			d.writeByte(' ')
@@ -516,32 +516,32 @@ func (d *deparser) aExpr(a *pgast.A_Expr, ctx deparseCtx) {
 		d.qualOp(a.GetName())
 		d.writeByte(' ')
 		d.parenExpr(r, ctx, needsParensAsBExpr(r))
-	case pgast.A_Expr_Kind_AEXPR_OP_ANY, pgast.A_Expr_Kind_AEXPR_OP_ALL:
+	case pgast.AExprOpAny, pgast.AExprOpAll:
 		d.expr(l, ctx)
 		d.writeByte(' ')
 		d.subqueryOp(a.GetName())
-		if a.GetKind() == pgast.A_Expr_Kind_AEXPR_OP_ANY {
+		if a.GetKind() == pgast.AExprOpAny {
 			d.write(" ANY(")
 		} else {
 			d.write(" ALL(")
 		}
 		d.expr(r, ctx)
 		d.writeByte(')')
-	case pgast.A_Expr_Kind_AEXPR_DISTINCT:
+	case pgast.AExprDistinct:
 		d.parenExpr(l, ctx, needsParensAsBExpr(l))
 		d.write(" IS DISTINCT FROM ")
 		d.parenExpr(r, ctx, needsParensAsBExpr(r))
-	case pgast.A_Expr_Kind_AEXPR_NOT_DISTINCT:
+	case pgast.AExprNotDistinct:
 		d.expr(l, ctx)
 		d.write(" IS NOT DISTINCT FROM ")
 		d.expr(r, ctx)
-	case pgast.A_Expr_Kind_AEXPR_NULLIF:
+	case pgast.AExprNullIf:
 		d.write("NULLIF(")
 		d.expr(l, ctx)
 		d.write(", ")
 		d.expr(r, ctx)
 		d.writeByte(')')
-	case pgast.A_Expr_Kind_AEXPR_IN:
+	case pgast.AExprIn:
 		d.expr(l, ctx)
 		d.writeByte(' ')
 		switch name {
@@ -553,13 +553,13 @@ func (d *deparser) aExpr(a *pgast.A_Expr, ctx deparseCtx) {
 			d.fail()
 		}
 		d.writeByte('(')
-		if r.GetSubLink() != nil {
-			d.subLink(r.GetSubLink())
+		if as[*pgast.SubLink](r) != nil {
+			d.subLink(as[*pgast.SubLink](r))
 		} else {
-			d.exprList(r.GetList().GetItems())
+			d.exprList(as[*pgast.List](r).GetItems())
 		}
 		d.writeByte(')')
-	case pgast.A_Expr_Kind_AEXPR_LIKE, pgast.A_Expr_Kind_AEXPR_ILIKE:
+	case pgast.AExprLike, pgast.AExprILike:
 		d.expr(l, ctx)
 		d.writeByte(' ')
 		s, ok := map[string]string{"~~": "LIKE ", "!~~": "NOT LIKE ", "~~*": "ILIKE ", "!~~*": "NOT ILIKE "}[name]
@@ -568,7 +568,7 @@ func (d *deparser) aExpr(a *pgast.A_Expr, ctx deparseCtx) {
 		}
 		d.write(s)
 		d.expr(r, ctx)
-	case pgast.A_Expr_Kind_AEXPR_SIMILAR:
+	case pgast.AExprSimilar:
 		d.expr(l, ctx)
 		d.writeByte(' ')
 		switch name {
@@ -579,7 +579,7 @@ func (d *deparser) aExpr(a *pgast.A_Expr, ctx deparseCtx) {
 		default:
 			d.fail()
 		}
-		args := r.GetFuncCall().GetArgs()
+		args := as[*pgast.FuncCall](r).GetArgs()
 		if len(args) != 1 && len(args) != 2 {
 			d.fail()
 			return
@@ -589,13 +589,13 @@ func (d *deparser) aExpr(a *pgast.A_Expr, ctx deparseCtx) {
 			d.write(" ESCAPE ")
 			d.expr(args[1], ctx)
 		}
-	case pgast.A_Expr_Kind_AEXPR_BETWEEN, pgast.A_Expr_Kind_AEXPR_NOT_BETWEEN,
-		pgast.A_Expr_Kind_AEXPR_BETWEEN_SYM, pgast.A_Expr_Kind_AEXPR_NOT_BETWEEN_SYM:
+	case pgast.AExprBetween, pgast.AExprNotBetween,
+		pgast.AExprBetweenSym, pgast.AExprNotBetweenSym:
 		d.expr(l, ctx)
 		d.writeByte(' ')
 		d.write(name)
 		d.writeByte(' ')
-		for i, n := range r.GetList().GetItems() {
+		for i, n := range as[*pgast.List](r).GetItems() {
 			if i > 0 {
 				d.write(" AND ")
 			}
@@ -620,23 +620,23 @@ func isOpName(s string) bool {
 }
 
 // anyOperator is deparseAnyOperator: [schema.]op.
-func (d *deparser) anyOperator(op []*pgast.Node) {
+func (d *deparser) anyOperator(op []pgast.Node) {
 	switch len(op) {
 	case 2:
-		d.write(quoteIdent(op[0].GetString_().GetSval()))
+		d.write(quoteIdent(as[*pgast.String](op[0]).GetSval()))
 		d.writeByte('.')
-		d.write(op[1].GetString_().GetSval())
+		d.write(as[*pgast.String](op[1]).GetSval())
 	case 1:
-		d.write(op[0].GetString_().GetSval())
+		d.write(as[*pgast.String](op[0]).GetSval())
 	default:
 		d.fail()
 	}
 }
 
 // qualOp is deparseQualOp.
-func (d *deparser) qualOp(op []*pgast.Node) {
-	if len(op) == 1 && isOpName(op[0].GetString_().GetSval()) {
-		d.write(op[0].GetString_().GetSval())
+func (d *deparser) qualOp(op []pgast.Node) {
+	if len(op) == 1 && isOpName(as[*pgast.String](op[0]).GetSval()) {
+		d.write(as[*pgast.String](op[0]).GetSval())
 		return
 	}
 	d.write("OPERATOR(")
@@ -645,9 +645,9 @@ func (d *deparser) qualOp(op []*pgast.Node) {
 }
 
 // subqueryOp is deparseSubqueryOp.
-func (d *deparser) subqueryOp(op []*pgast.Node) {
+func (d *deparser) subqueryOp(op []pgast.Node) {
 	if len(op) == 1 {
-		s := op[0].GetString_().GetSval()
+		s := as[*pgast.String](op[0]).GetSval()
 		if w, ok := map[string]string{"~~": "LIKE", "!~~": "NOT LIKE", "~~*": "ILIKE", "!~~*": "NOT ILIKE"}[s]; ok {
 			d.write(w)
 			return
@@ -658,20 +658,20 @@ func (d *deparser) subqueryOp(op []*pgast.Node) {
 
 // subLink is deparseSubLink; the subqueries go through selectStmt.
 func (d *deparser) subLink(s *pgast.SubLink) {
-	sel := s.GetSubselect().GetSelectStmt()
+	sel := as[*pgast.SelectStmt](s.GetSubselect())
 	if sel == nil {
 		d.fail()
 		return
 	}
 	switch s.GetSubLinkType() {
-	case pgast.SubLinkType_EXISTS_SUBLINK:
+	case pgast.ExistsSubLink:
 		d.write("EXISTS (")
-	case pgast.SubLinkType_ALL_SUBLINK:
+	case pgast.AllSubLink:
 		d.expr(s.GetTestexpr(), ctxAExpr)
 		d.writeByte(' ')
 		d.subqueryOp(s.GetOperName())
 		d.write(" ALL (")
-	case pgast.SubLinkType_ANY_SUBLINK:
+	case pgast.AnySubLink:
 		d.expr(s.GetTestexpr(), ctxAExpr)
 		if len(s.GetOperName()) > 0 {
 			d.writeByte(' ')
@@ -681,9 +681,9 @@ func (d *deparser) subLink(s *pgast.SubLink) {
 			d.write(" IN ")
 		}
 		d.writeByte('(')
-	case pgast.SubLinkType_EXPR_SUBLINK:
+	case pgast.ExprSubLink:
 		d.write("(")
-	case pgast.SubLinkType_ARRAY_SUBLINK:
+	case pgast.ArraySubLink:
 		d.write("ARRAY(")
 	default:
 		d.fail()

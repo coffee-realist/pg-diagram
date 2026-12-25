@@ -11,29 +11,28 @@ import (
 )
 
 // statement applies one parsed statement to the state.
-func (p *parser) statement(n *pgast.Node) {
-	switch {
-	case n.GetCreateStmt() != nil:
-		p.createTable(n.GetCreateStmt(), schema.KindTable)
-	case n.GetCreateForeignTableStmt() != nil:
-		p.createTable(n.GetCreateForeignTableStmt().GetBaseStmt(), schema.KindForeignTable)
-	case n.GetAlterTableStmt() != nil:
-		p.alterTable(n.GetAlterTableStmt())
-	case n.GetIndexStmt() != nil:
-		p.createIndex(n.GetIndexStmt())
-	case n.GetViewStmt() != nil:
-		v := n.GetViewStmt()
-		p.createView(v.GetView(), schema.KindView, v.GetAliases(), v.GetQuery(), v.GetReplace())
-	case n.GetCreateTableAsStmt() != nil:
-		p.createTableAs(n.GetCreateTableAsStmt())
-	case n.GetCommentStmt() != nil:
-		p.comment(n.GetCommentStmt())
-	case n.GetCreateEnumStmt() != nil:
-		p.createEnum(n.GetCreateEnumStmt())
-	case n.GetVariableSetStmt() != nil:
-		p.setVariable(n.GetVariableSetStmt())
-	case n.GetSelectStmt() != nil:
-		p.selectSetConfig(n.GetSelectStmt())
+func (p *parser) statement(n pgast.Node) {
+	switch n := n.(type) {
+	case *pgast.CreateStmt:
+		p.createTable(n, schema.KindTable)
+	case *pgast.CreateForeignTableStmt:
+		p.createTable(n.GetBaseStmt(), schema.KindForeignTable)
+	case *pgast.AlterTableStmt:
+		p.alterTable(n)
+	case *pgast.IndexStmt:
+		p.createIndex(n)
+	case *pgast.ViewStmt:
+		p.createView(n.GetView(), schema.KindView, n.GetAliases(), n.GetQuery(), n.GetReplace())
+	case *pgast.CreateTableAsStmt:
+		p.createTableAs(n)
+	case *pgast.CommentStmt:
+		p.comment(n)
+	case *pgast.CreateEnumStmt:
+		p.createEnum(n)
+	case *pgast.VariableSetStmt:
+		p.setVariable(n)
+	case *pgast.SelectStmt:
+		p.selectSetConfig(n)
 	}
 }
 
@@ -57,7 +56,7 @@ func (p *parser) createTable(cs *pgast.CreateStmt, kind schema.Kind) {
 
 	var parents []schema.Name
 	for _, inh := range cs.GetInhRelations() {
-		if rv := inh.GetRangeVar(); rv != nil {
+		if rv := as[*pgast.RangeVar](inh); rv != nil {
 			parents = append(parents, p.refName(rv))
 		}
 	}
@@ -77,20 +76,20 @@ func (p *parser) createTable(cs *pgast.CreateStmt, kind schema.Kind) {
 
 	p.rels[name] = r
 	for _, elt := range cs.GetTableElts() {
-		switch {
-		case elt.GetColumnDef() != nil:
-			p.addColumn(r, elt.GetColumnDef())
-		case elt.GetConstraint() != nil:
-			p.addConstraint(r, elt.GetConstraint())
-		case elt.GetTableLikeClause() != nil:
-			if src := p.rels[p.refName(elt.GetTableLikeClause().GetRelation())]; src != nil {
+		switch elt := elt.(type) {
+		case *pgast.ColumnDef:
+			p.addColumn(r, elt)
+		case *pgast.Constraint:
+			p.addConstraint(r, elt)
+		case *pgast.TableLikeClause:
+			if src := p.rels[p.refName(elt.GetRelation())]; src != nil {
 				p.copyColumns(r, src.Columns, false)
 			}
 		}
 	}
 	for _, c := range cs.GetConstraints() {
-		if c.GetConstraint() != nil {
-			p.addConstraint(r, c.GetConstraint())
+		if con := as[*pgast.Constraint](c); con != nil {
+			p.addConstraint(r, con)
 		}
 	}
 }
@@ -168,27 +167,27 @@ func (p *parser) addColumn(r *schema.Relation, cd *pgast.ColumnDef) {
 		col.Default = deparseExpr(cd.GetRawDefault())
 	}
 	for _, cn := range cd.GetConstraints() {
-		c := cn.GetConstraint()
+		c := as[*pgast.Constraint](cn)
 		if c == nil {
 			continue
 		}
 		col = &r.Columns[idx] // addConstraint may grow r.Columns
 		switch c.GetContype() {
-		case pgast.ConstrType_CONSTR_NOTNULL:
+		case pgast.ConstrNotNull:
 			col.NotNull = true
-		case pgast.ConstrType_CONSTR_NULL:
+		case pgast.ConstrNull:
 			col.NotNull = false
-		case pgast.ConstrType_CONSTR_DEFAULT:
+		case pgast.ConstrDefault:
 			col.Default = deparseExpr(c.GetRawExpr())
-		case pgast.ConstrType_CONSTR_IDENTITY:
+		case pgast.ConstrIdentity:
 			col.Generated = "identity"
 			col.NotNull = true
 			col.Default = ""
-		case pgast.ConstrType_CONSTR_GENERATED:
+		case pgast.ConstrGenerated:
 			col.Generated = deparseExpr(c.GetRawExpr())
-		case pgast.ConstrType_CONSTR_PRIMARY,
-			pgast.ConstrType_CONSTR_UNIQUE,
-			pgast.ConstrType_CONSTR_FOREIGN:
+		case pgast.ConstrPrimary,
+			pgast.ConstrUnique,
+			pgast.ConstrForeign:
 			p.addColumnConstraint(r, cd.GetColname(), c)
 		}
 	}
@@ -197,7 +196,7 @@ func (p *parser) addColumn(r *schema.Relation, cd *pgast.ColumnDef) {
 // addColumnConstraint turns an inline PRIMARY KEY, UNIQUE or REFERENCES into
 // the equivalent table constraint on that one column.
 func (p *parser) addColumnConstraint(r *schema.Relation, col string, c *pgast.Constraint) {
-	key := []*pgast.Node{pgast.MakeStrNode(col)}
+	key := []pgast.Node{&pgast.String{Sval: col}}
 	cc := &pgast.Constraint{
 		Contype:     c.GetContype(),
 		Conname:     c.GetConname(),
@@ -215,7 +214,7 @@ func (p *parser) addColumnConstraint(r *schema.Relation, col string, c *pgast.Co
 // not part of the model and are ignored.
 func (p *parser) addConstraint(r *schema.Relation, c *pgast.Constraint) {
 	switch c.GetContype() {
-	case pgast.ConstrType_CONSTR_PRIMARY:
+	case pgast.ConstrPrimary:
 		cols := strList(c.GetKeys())
 		if len(cols) == 0 {
 			return
@@ -226,7 +225,7 @@ func (p *parser) addConstraint(r *schema.Relation, c *pgast.Constraint) {
 				r.Columns[i].NotNull = true
 			}
 		}
-	case pgast.ConstrType_CONSTR_UNIQUE:
+	case pgast.ConstrUnique:
 		cols := strList(c.GetKeys())
 		if len(cols) == 0 {
 			return
@@ -236,7 +235,7 @@ func (p *parser) addConstraint(r *schema.Relation, c *pgast.Constraint) {
 			name = r.Name.Name + "_" + strings.Join(cols, "_") + "_key"
 		}
 		r.Uniques = append(r.Uniques, schema.Unique{Name: name, Columns: cols})
-	case pgast.ConstrType_CONSTR_FOREIGN:
+	case pgast.ConstrForeign:
 		cols := strList(c.GetFkAttrs())
 		if len(cols) == 0 || c.GetPktable() == nil {
 			return
@@ -294,20 +293,20 @@ func (p *parser) alterTable(at *pgast.AlterTableStmt) {
 		return
 	}
 	for _, cn := range at.GetCmds() {
-		cmd := cn.GetAlterTableCmd()
+		cmd := as[*pgast.AlterTableCmd](cn)
 		if cmd == nil {
 			continue
 		}
 		switch cmd.GetSubtype() {
-		case pgast.AlterTableType_AT_AddConstraint:
-			if c := cmd.GetDef().GetConstraint(); c != nil {
+		case pgast.ATAddConstraint:
+			if c := as[*pgast.Constraint](cmd.GetDef()); c != nil {
 				p.addConstraint(r, c)
 			}
-		case pgast.AlterTableType_AT_AddColumn:
-			if cd := cmd.GetDef().GetColumnDef(); cd != nil && r.Column(cd.GetColname()) < 0 {
+		case pgast.ATAddColumn:
+			if cd := as[*pgast.ColumnDef](cmd.GetDef()); cd != nil && r.Column(cd.GetColname()) < 0 {
 				p.addColumn(r, cd)
 			}
-		case pgast.AlterTableType_AT_ColumnDefault:
+		case pgast.ATColumnDefault:
 			if i := r.Column(cmd.GetName()); i >= 0 {
 				if cmd.GetDef() == nil {
 					r.Columns[i].Default = ""
@@ -315,21 +314,21 @@ func (p *parser) alterTable(at *pgast.AlterTableStmt) {
 					r.Columns[i].Default = deparseExpr(cmd.GetDef())
 				}
 			}
-		case pgast.AlterTableType_AT_SetNotNull:
+		case pgast.ATSetNotNull:
 			if i := r.Column(cmd.GetName()); i >= 0 {
 				r.Columns[i].NotNull = true
 			}
-		case pgast.AlterTableType_AT_DropNotNull:
+		case pgast.ATDropNotNull:
 			if i := r.Column(cmd.GetName()); i >= 0 {
 				r.Columns[i].NotNull = false
 			}
-		case pgast.AlterTableType_AT_AddIdentity:
+		case pgast.ATAddIdentity:
 			if i := r.Column(cmd.GetName()); i >= 0 {
 				r.Columns[i].Generated = "identity"
 				r.Columns[i].NotNull = true
 			}
-		case pgast.AlterTableType_AT_AttachPartition:
-			if pc := cmd.GetDef().GetPartitionCmd(); pc != nil && pc.GetName() != nil {
+		case pgast.ATAttachPartition:
+			if pc := as[*pgast.PartitionCmd](cmd.GetDef()); pc != nil && pc.GetName() != nil {
 				if child := p.rels[p.refName(pc.GetName())]; child != nil {
 					parent := r.Name
 					child.PartitionOf = &parent
@@ -361,7 +360,7 @@ func (p *parser) createIndex(is *pgast.IndexStmt) {
 		ix.Method = "btree"
 	}
 	for _, pn := range is.GetIndexParams() {
-		el := pn.GetIndexElem()
+		el := as[*pgast.IndexElem](pn)
 		if el == nil {
 			continue
 		}
@@ -372,7 +371,7 @@ func (p *parser) createIndex(is *pgast.IndexStmt) {
 		}
 	}
 	for _, pn := range is.GetIndexIncludingParams() {
-		if el := pn.GetIndexElem(); el != nil && el.GetName() != "" {
+		if el := as[*pgast.IndexElem](pn); el != nil && el.GetName() != "" {
 			ix.Include = append(ix.Include, el.GetName())
 		}
 	}
@@ -432,7 +431,7 @@ func (p *parser) createTableAs(ct *pgast.CreateTableAsStmt) {
 		return
 	}
 	kind := schema.KindTable
-	if ct.GetObjtype() == pgast.ObjectType_OBJECT_MATVIEW {
+	if ct.GetObjtype() == pgast.ObjectMatView {
 		kind = schema.KindMaterializedView
 	}
 	r := p.createView(into.GetRel(), kind, into.GetColNames(), ct.GetQuery(), false)
@@ -444,7 +443,7 @@ func (p *parser) createTableAs(ct *pgast.CreateTableAsStmt) {
 // createView records a view or materialized view: its columns (from the
 // explicit column list or the target list) and the relations it reads. It
 // returns the new relation, or nil when none was recorded.
-func (p *parser) createView(rv *pgast.RangeVar, kind schema.Kind, aliases []*pgast.Node, query *pgast.Node, replace bool) *schema.Relation {
+func (p *parser) createView(rv *pgast.RangeVar, kind schema.Kind, aliases []pgast.Node, query pgast.Node, replace bool) *schema.Relation {
 	if rv == nil || query == nil {
 		return nil
 	}
@@ -454,7 +453,7 @@ func (p *parser) createView(rv *pgast.RangeVar, kind schema.Kind, aliases []*pga
 		return nil
 	}
 	r := &schema.Relation{Name: name, Kind: kind, Columns: []schema.Column{}}
-	derived := p.viewColumns(query.GetSelectStmt())
+	derived := p.viewColumns(as[*pgast.SelectStmt](query))
 	for i, a := range strList(aliases) {
 		if i < len(derived) {
 			derived[i].Name = a
@@ -476,14 +475,14 @@ func (p *parser) createView(rv *pgast.RangeVar, kind schema.Kind, aliases []*pga
 // comment handles COMMENT ON TABLE / VIEW / MATERIALIZED VIEW / FOREIGN
 // TABLE / COLUMN.
 func (p *parser) comment(cs *pgast.CommentStmt) {
-	parts := strList(cs.GetObject().GetList().GetItems())
+	parts := strList(as[*pgast.List](cs.GetObject()).GetItems())
 	switch cs.GetObjtype() {
-	case pgast.ObjectType_OBJECT_TABLE, pgast.ObjectType_OBJECT_VIEW,
-		pgast.ObjectType_OBJECT_MATVIEW, pgast.ObjectType_OBJECT_FOREIGN_TABLE:
+	case pgast.ObjectTable, pgast.ObjectView,
+		pgast.ObjectMatView, pgast.ObjectForeignTable:
 		if r := p.qualifiedRel(parts); r != nil {
 			r.Comment = cs.GetComment()
 		}
-	case pgast.ObjectType_OBJECT_COLUMN:
+	case pgast.ObjectColumn:
 		if len(parts) < 2 {
 			return
 		}
@@ -531,7 +530,7 @@ func (p *parser) setVariable(vs *pgast.VariableSetStmt) {
 		return
 	}
 	switch vs.GetKind() {
-	case pgast.VariableSetKind_VAR_SET_VALUE:
+	case pgast.VarSetValue:
 		var path []string
 		for _, a := range vs.GetArgs() {
 			if s := constString(a); s != "" {
@@ -539,7 +538,7 @@ func (p *parser) setVariable(vs *pgast.VariableSetStmt) {
 			}
 		}
 		p.searchPath = path
-	case pgast.VariableSetKind_VAR_SET_DEFAULT, pgast.VariableSetKind_VAR_RESET:
+	case pgast.VarSetDefault, pgast.VarReset:
 		p.searchPath = []string{"$user", "public"}
 	}
 }
@@ -548,7 +547,7 @@ func (p *parser) setVariable(vs *pgast.VariableSetStmt) {
 // the form pg_dump writes.
 func (p *parser) selectSetConfig(sel *pgast.SelectStmt) {
 	for _, t := range sel.GetTargetList() {
-		fc := t.GetResTarget().GetVal().GetFuncCall()
+		fc := as[*pgast.FuncCall](as[*pgast.ResTarget](t).GetVal())
 		if fc == nil {
 			continue
 		}
@@ -581,10 +580,10 @@ func parseSearchPath(v string) []string {
 }
 
 // strList returns the String values of a node list, skipping other nodes.
-func strList(nodes []*pgast.Node) []string {
+func strList(nodes []pgast.Node) []string {
 	var out []string
 	for _, n := range nodes {
-		if s := n.GetString_(); s != nil {
+		if s := as[*pgast.String](n); s != nil {
 			out = append(out, s.GetSval())
 		}
 	}
@@ -592,9 +591,9 @@ func strList(nodes []*pgast.Node) []string {
 }
 
 // constString returns the text of a string constant, or "".
-func constString(n *pgast.Node) string {
-	if c := n.GetAConst(); c != nil {
+func constString(n pgast.Node) string {
+	if c := as[*pgast.A_Const](n); c != nil {
 		return c.GetSval().GetSval()
 	}
-	return n.GetString_().GetSval()
+	return as[*pgast.String](n).GetSval()
 }

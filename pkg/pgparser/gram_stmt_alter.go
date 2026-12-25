@@ -13,7 +13,7 @@ import (
 
 // alterStmt parses ALTER {TABLE | FOREIGN TABLE | VIEW | MATERIALIZED
 // VIEW} [IF EXISTS] name and its subcommands.
-func (g *gram) alterStmt() (*pgast.Node, error) {
+func (g *gram) alterStmt() (pgast.Node, error) {
 	start := g.i
 	g.next() // ALTER
 	t := g.peek()
@@ -24,13 +24,13 @@ func (g *gram) alterStmt() (*pgast.Node, error) {
 	}
 	switch {
 	case g.accept("table"):
-		at.Objtype = pgast.ObjectType_OBJECT_TABLE
+		at.Objtype = pgast.ObjectTable
 	case g.acceptSeq("foreign", "table"):
-		at.Objtype = pgast.ObjectType_OBJECT_FOREIGN_TABLE
+		at.Objtype = pgast.ObjectForeignTable
 	case g.accept("view"):
-		at.Objtype, only = pgast.ObjectType_OBJECT_VIEW, false
+		at.Objtype, only = pgast.ObjectView, false
 	case g.acceptSeq("materialized", "view"):
-		at.Objtype, only = pgast.ObjectType_OBJECT_MATVIEW, false
+		at.Objtype, only = pgast.ObjectMatView, false
 	case t.kind == tQIdent || !alterWords[t.str]:
 		return nil, g.syntaxError()
 	default:
@@ -58,25 +58,25 @@ func (g *gram) alterStmt() (*pgast.Node, error) {
 		g.i = start
 		return g.skipStatement()
 	}
-	if at.Objtype == pgast.ObjectType_OBJECT_TABLE && (g.is("attach") || g.is("detach")) {
+	if at.Objtype == pgast.ObjectTable && (g.is("attach") || g.is("detach")) {
 		cmd, err := g.partitionCmd()
 		if err != nil {
 			return nil, err
 		}
-		at.Cmds = []*pgast.Node{cmd}
+		at.Cmds = []pgast.Node{cmd}
 	} else {
 		for {
 			cmd, err := g.alterTableCmd()
 			if err != nil {
 				return nil, err
 			}
-			at.Cmds = append(at.Cmds, &pgast.Node{Node: &pgast.Node_AlterTableCmd{AlterTableCmd: cmd}})
+			at.Cmds = append(at.Cmds, cmd)
 			if !g.acceptSelf(",") {
 				break
 			}
 		}
 	}
-	return &pgast.Node{Node: &pgast.Node_AlterTableStmt{AlterTableStmt: at}}, nil
+	return at, nil
 }
 
 // alterWords are the words that can follow ALTER.
@@ -93,7 +93,7 @@ var alterWords = func() map[string]bool {
 
 // partitionCmd parses partition_cmd: ATTACH PARTITION name bound, or DETACH
 // PARTITION name [CONCURRENTLY | FINALIZE].
-func (g *gram) partitionCmd() (*pgast.Node, error) {
+func (g *gram) partitionCmd() (pgast.Node, error) {
 	attach := g.next().str == "attach"
 	if err := g.expect("partition"); err != nil {
 		return nil, err
@@ -103,24 +103,24 @@ func (g *gram) partitionCmd() (*pgast.Node, error) {
 		return nil, err
 	}
 	pc := &pgast.PartitionCmd{Name: name}
-	cmd := newAlterCmd(pgast.AlterTableType_AT_AttachPartition)
+	cmd := newAlterCmd(pgast.ATAttachPartition)
 	switch {
 	case attach:
 		if pc.Bound, err = g.partitionBoundSpec(); err != nil {
 			return nil, err
 		}
 	case g.accept("finalize"):
-		cmd.Subtype = pgast.AlterTableType_AT_DetachPartitionFinalize
+		cmd.Subtype = pgast.ATDetachPartitionFinalize
 	default:
-		cmd.Subtype = pgast.AlterTableType_AT_DetachPartition
+		cmd.Subtype = pgast.ATDetachPartition
 		pc.Concurrent = g.accept("concurrently")
 	}
-	cmd.Def = &pgast.Node{Node: &pgast.Node_PartitionCmd{PartitionCmd: pc}}
-	return &pgast.Node{Node: &pgast.Node_AlterTableCmd{AlterTableCmd: cmd}}, nil
+	cmd.Def = pc
+	return cmd, nil
 }
 
 func newAlterCmd(t pgast.AlterTableType) *pgast.AlterTableCmd {
-	return &pgast.AlterTableCmd{Subtype: t, Behavior: pgast.DropBehavior_DROP_RESTRICT}
+	return &pgast.AlterTableCmd{Subtype: t, Behavior: pgast.DropRestrict}
 }
 
 // simpleAlterCmds are the subcommands made of fixed words alone.
@@ -128,19 +128,19 @@ var simpleAlterCmds = []struct {
 	words []string
 	typ   pgast.AlterTableType
 }{
-	{[]string{"set", "without", "oids"}, pgast.AlterTableType_AT_DropOids},
-	{[]string{"set", "without", "cluster"}, pgast.AlterTableType_AT_DropCluster},
-	{[]string{"set", "logged"}, pgast.AlterTableType_AT_SetLogged},
-	{[]string{"set", "unlogged"}, pgast.AlterTableType_AT_SetUnLogged},
-	{[]string{"enable", "row", "level", "security"}, pgast.AlterTableType_AT_EnableRowSecurity},
-	{[]string{"disable", "row", "level", "security"}, pgast.AlterTableType_AT_DisableRowSecurity},
-	{[]string{"force", "row", "level", "security"}, pgast.AlterTableType_AT_ForceRowSecurity},
-	{[]string{"no", "force", "row", "level", "security"}, pgast.AlterTableType_AT_NoForceRowSecurity},
-	{[]string{"enable", "trigger", "all"}, pgast.AlterTableType_AT_EnableTrigAll},
-	{[]string{"enable", "trigger", "user"}, pgast.AlterTableType_AT_EnableTrigUser},
-	{[]string{"disable", "trigger", "all"}, pgast.AlterTableType_AT_DisableTrigAll},
-	{[]string{"disable", "trigger", "user"}, pgast.AlterTableType_AT_DisableTrigUser},
-	{[]string{"not", "of"}, pgast.AlterTableType_AT_DropOf},
+	{[]string{"set", "without", "oids"}, pgast.ATDropOids},
+	{[]string{"set", "without", "cluster"}, pgast.ATDropCluster},
+	{[]string{"set", "logged"}, pgast.ATSetLogged},
+	{[]string{"set", "unlogged"}, pgast.ATSetUnLogged},
+	{[]string{"enable", "row", "level", "security"}, pgast.ATEnableRowSecurity},
+	{[]string{"disable", "row", "level", "security"}, pgast.ATDisableRowSecurity},
+	{[]string{"force", "row", "level", "security"}, pgast.ATForceRowSecurity},
+	{[]string{"no", "force", "row", "level", "security"}, pgast.ATNoForceRowSecurity},
+	{[]string{"enable", "trigger", "all"}, pgast.ATEnableTrigAll},
+	{[]string{"enable", "trigger", "user"}, pgast.ATEnableTrigUser},
+	{[]string{"disable", "trigger", "all"}, pgast.ATDisableTrigAll},
+	{[]string{"disable", "trigger", "user"}, pgast.ATDisableTrigUser},
+	{[]string{"not", "of"}, pgast.ATDropOf},
 }
 
 // namedAlterCmds are the subcommands of fixed words followed by a name.
@@ -148,17 +148,17 @@ var namedAlterCmds = []struct {
 	words []string
 	typ   pgast.AlterTableType
 }{
-	{[]string{"validate", "constraint"}, pgast.AlterTableType_AT_ValidateConstraint},
-	{[]string{"cluster", "on"}, pgast.AlterTableType_AT_ClusterOn},
-	{[]string{"set", "tablespace"}, pgast.AlterTableType_AT_SetTableSpace},
-	{[]string{"enable", "trigger"}, pgast.AlterTableType_AT_EnableTrig},
-	{[]string{"enable", "always", "trigger"}, pgast.AlterTableType_AT_EnableAlwaysTrig},
-	{[]string{"enable", "replica", "trigger"}, pgast.AlterTableType_AT_EnableReplicaTrig},
-	{[]string{"disable", "trigger"}, pgast.AlterTableType_AT_DisableTrig},
-	{[]string{"enable", "rule"}, pgast.AlterTableType_AT_EnableRule},
-	{[]string{"enable", "always", "rule"}, pgast.AlterTableType_AT_EnableAlwaysRule},
-	{[]string{"enable", "replica", "rule"}, pgast.AlterTableType_AT_EnableReplicaRule},
-	{[]string{"disable", "rule"}, pgast.AlterTableType_AT_DisableRule},
+	{[]string{"validate", "constraint"}, pgast.ATValidateConstraint},
+	{[]string{"cluster", "on"}, pgast.ATClusterOn},
+	{[]string{"set", "tablespace"}, pgast.ATSetTableSpace},
+	{[]string{"enable", "trigger"}, pgast.ATEnableTrig},
+	{[]string{"enable", "always", "trigger"}, pgast.ATEnableAlwaysTrig},
+	{[]string{"enable", "replica", "trigger"}, pgast.ATEnableReplicaTrig},
+	{[]string{"disable", "trigger"}, pgast.ATDisableTrig},
+	{[]string{"enable", "rule"}, pgast.ATEnableRule},
+	{[]string{"enable", "always", "rule"}, pgast.ATEnableAlwaysRule},
+	{[]string{"enable", "replica", "rule"}, pgast.ATEnableReplicaRule},
+	{[]string{"disable", "rule"}, pgast.ATDisableRule},
 }
 
 // alterCmdPhrases start the alternatives of alter_table_cmd.
@@ -197,42 +197,42 @@ func (g *gram) alterTableCmd() (*pgast.AlterTableCmd, error) {
 		return g.alterAdd()
 	case g.is("alter") && g.isAt(1, "constraint"):
 		g.i += 2
-		cmd := newAlterCmd(pgast.AlterTableType_AT_AlterConstraint)
-		c := &pgast.Constraint{Contype: pgast.ConstrType_CONSTR_FOREIGN}
+		cmd := newAlterCmd(pgast.ATAlterConstraint)
+		c := &pgast.Constraint{Contype: pgast.ConstrForeign}
 		if c.Conname, err = g.colID(); err != nil {
 			return nil, err
 		}
-		cmd.Def = constraintNode(c)
+		cmd.Def = c
 		return cmd, g.constraintAttributes(c, "ALTER CONSTRAINT statement", nil, nil)
 	case g.accept("alter"):
 		return g.alterColumn()
 	case g.accept("drop"):
 		return g.alterDrop()
 	case g.acceptSeq("set", "access", "method"):
-		cmd := newAlterCmd(pgast.AlterTableType_AT_SetAccessMethod)
+		cmd := newAlterCmd(pgast.ATSetAccessMethod)
 		if !g.accept("default") {
 			cmd.Name, err = g.colID()
 		}
 		return cmd, err
 	case g.is("set") || g.is("reset"):
-		cmd := newAlterCmd(pgast.AlterTableType_AT_SetRelOptions)
+		cmd := newAlterCmd(pgast.ATSetRelOptions)
 		if g.next().str == "reset" {
-			cmd.Subtype = pgast.AlterTableType_AT_ResetRelOptions
+			cmd.Subtype = pgast.ATResetRelOptions
 		}
 		opts, err := g.reloptions()
 		cmd.Def = listNode(opts)
 		return cmd, err
 	case g.is("inherit"), g.is("no") && g.isAt(1, "inherit"):
-		cmd := newAlterCmd(pgast.AlterTableType_AT_AddInherit)
+		cmd := newAlterCmd(pgast.ATAddInherit)
 		if g.accept("no") {
-			cmd.Subtype = pgast.AlterTableType_AT_DropInherit
+			cmd.Subtype = pgast.ATDropInherit
 		}
 		g.next() // INHERIT
 		rv, err := g.qualifiedName()
 		if err != nil {
 			return nil, err
 		}
-		cmd.Def = rangeVarNode(rv)
+		cmd.Def = rv
 		return cmd, nil
 	case g.accept("of"):
 		start := g.peek()
@@ -240,17 +240,17 @@ func (g *gram) alterTableCmd() (*pgast.AlterTableCmd, error) {
 		if err != nil {
 			return nil, err
 		}
-		cmd := newAlterCmd(pgast.AlterTableType_AT_AddOf)
-		cmd.Def = typeNameNode(&pgast.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(start)})
+		cmd := newAlterCmd(pgast.ATAddOf)
+		cmd.Def = &pgast.TypeName{Names: strNodes(names), Typemod: -1, Location: loc(start)}
 		return cmd, nil
 	case g.acceptSeq("owner", "to"):
-		cmd := newAlterCmd(pgast.AlterTableType_AT_ChangeOwner)
+		cmd := newAlterCmd(pgast.ATChangeOwner)
 		cmd.Newowner, err = g.roleSpec()
 		return cmd, err
 	case g.acceptSeq("replica", "identity"):
 		return g.replicaIdentity()
 	case g.is("options"):
-		cmd := newAlterCmd(pgast.AlterTableType_AT_GenericOptions)
+		cmd := newAlterCmd(pgast.ATGenericOptions)
 		opts, err := g.alterGenericOptions()
 		cmd.Def = listNode(opts)
 		return cmd, err
@@ -266,12 +266,12 @@ func (g *gram) alterAdd() (*pgast.AlterTableCmd, error) {
 		if err != nil {
 			return nil, err
 		}
-		cmd := newAlterCmd(pgast.AlterTableType_AT_AddConstraint)
+		cmd := newAlterCmd(pgast.ATAddConstraint)
 		cmd.Def = c
 		return cmd, nil
 	}
 	g.accept("column")
-	cmd := newAlterCmd(pgast.AlterTableType_AT_AddColumn)
+	cmd := newAlterCmd(pgast.ATAddColumn)
 	var err error
 	if cmd.MissingOk, err = g.ifNotExists(); err != nil {
 		return nil, err
@@ -283,9 +283,9 @@ func (g *gram) alterAdd() (*pgast.AlterTableCmd, error) {
 // alterDrop parses the rest of DROP CONSTRAINT and DROP [COLUMN], with IF
 // EXISTS and CASCADE or RESTRICT.
 func (g *gram) alterDrop() (*pgast.AlterTableCmd, error) {
-	cmd := newAlterCmd(pgast.AlterTableType_AT_DropColumn)
+	cmd := newAlterCmd(pgast.ATDropColumn)
 	if g.accept("constraint") {
-		cmd.Subtype = pgast.AlterTableType_AT_DropConstraint
+		cmd.Subtype = pgast.ATDropConstraint
 	} else {
 		g.accept("column")
 	}
@@ -303,7 +303,7 @@ func (g *gram) alterDrop() (*pgast.AlterTableCmd, error) {
 // compression and type.
 func (g *gram) alterColumn() (*pgast.AlterTableCmd, error) {
 	g.accept("column")
-	cmd := newAlterCmd(pgast.AlterTableType_AT_ColumnDefault)
+	cmd := newAlterCmd(pgast.ATColumnDefault)
 	colTok := g.peek()
 	if colTok.kind == tInt {
 		g.next()
@@ -327,45 +327,45 @@ func (g *gram) alterColumn() (*pgast.AlterTableCmd, error) {
 		cmd.Def, err = g.aExpr()
 	case g.acceptSeq("drop", "default"):
 	case g.acceptSeq("drop", "not", "null"):
-		cmd.Subtype = pgast.AlterTableType_AT_DropNotNull
+		cmd.Subtype = pgast.ATDropNotNull
 	case g.acceptSeq("set", "not", "null"):
-		cmd.Subtype = pgast.AlterTableType_AT_SetNotNull
+		cmd.Subtype = pgast.ATSetNotNull
 	case g.acceptSeq("set", "expression", "as"):
-		cmd.Subtype = pgast.AlterTableType_AT_SetExpression
+		cmd.Subtype = pgast.ATSetExpression
 		cmd.Def, err = g.parenExpr()
 	case g.acceptSeq("drop", "expression"):
-		cmd.Subtype = pgast.AlterTableType_AT_DropExpression
+		cmd.Subtype = pgast.ATDropExpression
 		cmd.MissingOk, err = g.ifExistsAfter()
 	case g.acceptSeq("set", "statistics"):
-		cmd.Subtype = pgast.AlterTableType_AT_SetStatistics
+		cmd.Subtype = pgast.ATSetStatistics
 		if !g.accept("default") {
 			var v int64
 			v, err = g.signedIconst()
-			cmd.Def = pgast.MakeIntNode(v)
+			cmd.Def = makeInteger(v)
 		}
 	case g.acceptSeq("set", "storage"):
-		cmd.Subtype = pgast.AlterTableType_AT_SetStorage
+		cmd.Subtype = pgast.ATSetStorage
 		var s string
 		s, err = g.colIDOrDefault()
-		cmd.Def = pgast.MakeStrNode(s)
+		cmd.Def = makeString(s)
 	case g.acceptSeq("set", "compression"):
-		cmd.Subtype = pgast.AlterTableType_AT_SetCompression
+		cmd.Subtype = pgast.ATSetCompression
 		var s string
 		s, err = g.colIDOrDefault()
-		cmd.Def = pgast.MakeStrNode(s)
+		cmd.Def = makeString(s)
 	case g.is("set") && g.isSelfNext("("), g.is("reset") && g.isSelfNext("("):
-		cmd.Subtype = pgast.AlterTableType_AT_SetOptions
+		cmd.Subtype = pgast.ATSetOptions
 		if g.next().str == "reset" {
-			cmd.Subtype = pgast.AlterTableType_AT_ResetOptions
+			cmd.Subtype = pgast.ATResetOptions
 		}
-		var opts []*pgast.Node
+		var opts []pgast.Node
 		opts, err = g.reloptions()
 		cmd.Def = listNode(opts)
 	case g.is("add") && g.isAt(1, "generated"):
 		add := g.peekAt(1)
 		g.i += 2
-		cmd.Subtype = pgast.AlterTableType_AT_AddIdentity
-		c := &pgast.Constraint{Contype: pgast.ConstrType_CONSTR_IDENTITY, Location: loc(add)}
+		cmd.Subtype = pgast.ATAddIdentity
+		c := &pgast.Constraint{Contype: pgast.ConstrIdentity, Location: loc(add)}
 		if c.GeneratedWhen, err = g.generatedWhen(); err != nil {
 			return nil, err
 		}
@@ -373,21 +373,21 @@ func (g *gram) alterColumn() (*pgast.AlterTableCmd, error) {
 			return nil, err
 		}
 		c.Options, err = g.seqOptList()
-		cmd.Def = constraintNode(c)
+		cmd.Def = c
 	case g.acceptSeq("drop", "identity"):
-		cmd.Subtype = pgast.AlterTableType_AT_DropIdentity
+		cmd.Subtype = pgast.ATDropIdentity
 		cmd.MissingOk, err = g.ifExistsAfter()
 	case g.is("options"):
-		cmd.Subtype = pgast.AlterTableType_AT_AlterColumnGenericOptions
-		var opts []*pgast.Node
+		cmd.Subtype = pgast.ATAlterColumnGenericOptions
+		var opts []pgast.Node
 		opts, err = g.alterGenericOptions()
 		cmd.Def = listNode(opts)
 	case g.is("type") || g.is("set") && g.isAt(1, "data"):
-		cmd.Subtype = pgast.AlterTableType_AT_AlterColumnType
+		cmd.Subtype = pgast.ATAlterColumnType
 		cmd.Def, err = g.alterColumnType(colTok)
 	case g.is("set") || g.is("restart"):
-		cmd.Subtype = pgast.AlterTableType_AT_SetIdentity
-		var opts []*pgast.Node
+		cmd.Subtype = pgast.ATSetIdentity
+		var opts []pgast.Node
 		opts, err = g.alterIdentityOptions()
 		cmd.Def = listNode(opts)
 	default:
@@ -408,7 +408,7 @@ var alterColumnPhrases = words("set default", "drop default", "drop not null", "
 
 // alterColumnType parses [SET DATA] TYPE Typename [COLLATE name] [USING
 // expr] into the ColumnDef gram.y makes of it.
-func (g *gram) alterColumnType(col token) (*pgast.Node, error) {
+func (g *gram) alterColumnType(col token) (pgast.Node, error) {
 	g.acceptSeq("set", "data")
 	if err := g.expect("type"); err != nil {
 		return nil, err
@@ -430,17 +430,17 @@ func (g *gram) alterColumnType(col token) (*pgast.Node, error) {
 			return nil, err
 		}
 	}
-	return &pgast.Node{Node: &pgast.Node_ColumnDef{ColumnDef: cd}}, nil
+	return cd, nil
 }
 
 // alterIdentityOptions parses alter_identity_column_option_list: RESTART
 // [[WITH] n], SET GENERATED {ALWAYS | BY DEFAULT} and SET sequence
 // option.
-func (g *gram) alterIdentityOptions() ([]*pgast.Node, error) {
-	var opts []*pgast.Node
+func (g *gram) alterIdentityOptions() ([]pgast.Node, error) {
+	var opts []pgast.Node
 	for g.is("set") || g.is("restart") {
 		start := g.peek()
-		var o *pgast.Node
+		var o pgast.Node
 		var err error
 		switch {
 		case g.is("restart"):
@@ -448,7 +448,7 @@ func (g *gram) alterIdentityOptions() ([]*pgast.Node, error) {
 		case g.acceptSeq("set", "generated"):
 			var when string
 			if when, err = g.generatedWhen(); err == nil {
-				o = defElem("generated", pgast.MakeIntNode(int64(when[0])), loc(start))
+				o = defElem("generated", makeInteger(int64(when[0])), loc(start))
 			}
 		default:
 			g.next() // SET
@@ -485,8 +485,8 @@ func (g *gram) replicaIdentity() (*pgast.AlterTableCmd, error) {
 	default:
 		return nil, g.syntaxError()
 	}
-	cmd := newAlterCmd(pgast.AlterTableType_AT_ReplicaIdentity)
-	cmd.Def = &pgast.Node{Node: &pgast.Node_ReplicaIdentityStmt{ReplicaIdentityStmt: ri}}
+	cmd := newAlterCmd(pgast.ATReplicaIdentity)
+	cmd.Def = ri
 	return cmd, nil
 }
 

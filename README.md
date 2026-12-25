@@ -131,10 +131,12 @@ dependencies outside the standard library:
 
 - `pkg/pgast`: PostgreSQL parse trees as plain Go structs, `Walk` and
   `Inspect` in the manner of `go/ast`, and `encoding/json` support for
-  libpg_query's JSON. Node names, fields and enum names follow PostgreSQL's
-  parse nodes, so a tree can be compared with the one libpg_query gives for
-  the same SQL. It holds the nodes `pgparser` builds: 104 node types and 38
-  enums.
+  libpg_query's JSON. Node names and fields follow PostgreSQL's parse nodes
+  and enum values keep their PostgreSQL names in JSON, so a tree can be
+  compared with the one libpg_query gives for the same SQL. `Node` is an
+  interface, as in `go/ast`, and enum constants have Go names (`SortByAsc`
+  for `SORTBY_ASC`). It holds the nodes `pgparser` builds: 103 node types
+  and 38 enums.
 - `pkg/pgparser`: `Parse`, `Split`, `Deparse`, `DeparseSelect`,
   `QuoteIdent`. It parses the statements that describe a schema (CREATE
   TABLE, VIEW, INDEX, TYPE, ALTER TABLE, COMMENT, SET) and SELECT with every
@@ -146,7 +148,7 @@ if err != nil {
 	var se *pgparser.SyntaxError // message and offset as PostgreSQL reports them
 	...
 }
-pgast.Inspect(res, func(n any) bool {
+pgast.Inspect(res, func(n pgast.Node) bool {
 	if c, ok := n.(*pgast.Constraint); ok && c.GetRawExpr() != nil {
 		expr, _ := pgparser.Deparse(c.GetRawExpr()) // total >= 0
 	}
@@ -156,9 +158,9 @@ pgast.Inspect(res, func(n any) bool {
 
 The node types are written by hand in `pkg/pgast/schema_*.go`; each field's
 json tag holds its libpg_query key. `tools/pgastgen` (standard library only)
-generates the getters, `Node` wrappers, enum names, `Walk` and the JSON of
-oneofs from them: run `make pgast` after changing the schema, and a test
-fails if the generated files are stale.
+generates the getters, enum names, `Walk` and the JSON of node fields from
+them: run `make pgast` after changing the schema, and a test fails if the
+generated files are stale.
 
 pgdiagram itself has no dependencies outside the Go standard library either.
 The part of `golang.org/x/image/vector` it uses is copied into

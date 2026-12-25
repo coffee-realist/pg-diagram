@@ -9,7 +9,7 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 const defaultIndexType = "btree"
 
 // createIndex parses CREATE [UNIQUE] INDEX.
-func (g *gram) createIndex() (*pgast.Node, error) {
+func (g *gram) createIndex() (pgast.Node, error) {
 	is := &pgast.IndexStmt{Unique: g.accept("unique"), AccessMethod: defaultIndexType}
 	g.next() // INDEX
 	is.Concurrent = g.accept("concurrently")
@@ -59,7 +59,7 @@ func (g *gram) createIndex() (*pgast.Node, error) {
 			return nil, err
 		}
 	}
-	return &pgast.Node{Node: &pgast.Node_IndexStmt{IndexStmt: is}}, nil
+	return is, nil
 }
 
 // relationExpr parses relation_expr: qualified_name [*], ONLY
@@ -86,11 +86,11 @@ func (g *gram) relationExpr() (*pgast.RangeVar, error) {
 }
 
 // indexElems parses '(' index_elem, ... ')'.
-func (g *gram) indexElems() ([]*pgast.Node, error) {
+func (g *gram) indexElems() ([]pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var out []*pgast.Node
+	var out []pgast.Node
 	for {
 		el, err := g.indexElem()
 		if err != nil {
@@ -107,11 +107,11 @@ func (g *gram) indexElems() ([]*pgast.Node, error) {
 // indexElem parses index_elem: a column, function call or parenthesized
 // expression with COLLATE, an operator class with options, ASC or DESC
 // and NULLS FIRST or LAST.
-func (g *gram) indexElem() (*pgast.Node, error) {
+func (g *gram) indexElem() (pgast.Node, error) {
 	start := g.peek()
 	el := &pgast.IndexElem{
-		Ordering:      pgast.SortByDir_SORTBY_DEFAULT,
-		NullsOrdering: pgast.SortByNulls_SORTBY_NULLS_DEFAULT,
+		Ordering:      pgast.SortByDefault,
+		NullsOrdering: pgast.SortByNullsDefault,
 	}
 	var err error
 	if el.Expr, el.Name, err = g.elemKey(); err != nil {
@@ -137,30 +137,30 @@ func (g *gram) indexElem() (*pgast.Node, error) {
 	}
 	switch {
 	case g.accept("asc"):
-		el.Ordering = pgast.SortByDir_SORTBY_ASC
+		el.Ordering = pgast.SortByAsc
 	case g.accept("desc"):
-		el.Ordering = pgast.SortByDir_SORTBY_DESC
+		el.Ordering = pgast.SortByDesc
 	}
 	// NULLS before anything but FIRST or LAST is another token to
 	// PostgreSQL's lexer (NULLS_P, not NULLS_LA): the error is at NULLS.
 	switch {
 	case g.acceptSeq("nulls", "first"):
-		el.NullsOrdering = pgast.SortByNulls_SORTBY_NULLS_FIRST
+		el.NullsOrdering = pgast.SortByNullsFirst
 	case g.acceptSeq("nulls", "last"):
-		el.NullsOrdering = pgast.SortByNulls_SORTBY_NULLS_LAST
+		el.NullsOrdering = pgast.SortByNullsLast
 	}
-	return &pgast.Node{Node: &pgast.Node_IndexElem{IndexElem: el}}, nil
+	return el, nil
 }
 
 // createView parses [RECURSIVE] VIEW name [(columns)] [WITH (options)] AS
 // query [WITH [CASCADED | LOCAL] CHECK OPTION] after CREATE [OR REPLACE]
 // OptTemp.
-func (g *gram) createView(replace bool, persistence string) (*pgast.Node, error) {
+func (g *gram) createView(replace bool, persistence string) (pgast.Node, error) {
 	recursive := g.accept("recursive")
 	if err := g.expect("view"); err != nil {
 		return nil, err
 	}
-	vs := &pgast.ViewStmt{Replace: replace, WithCheckOption: pgast.ViewCheckOption_NO_CHECK_OPTION}
+	vs := &pgast.ViewStmt{Replace: replace, WithCheckOption: pgast.NoCheckOption}
 	var err error
 	if vs.View, err = g.qualifiedName(); err != nil {
 		return nil, err
@@ -191,50 +191,50 @@ func (g *gram) createView(replace bool, persistence string) (*pgast.Node, error)
 	}
 	switch {
 	case g.acceptSeq("with", "check", "option"), g.acceptSeq("with", "cascaded", "check", "option"):
-		vs.WithCheckOption = pgast.ViewCheckOption_CASCADED_CHECK_OPTION
+		vs.WithCheckOption = pgast.CascadedCheckOption
 	case g.acceptSeq("with", "local", "check", "option"):
-		vs.WithCheckOption = pgast.ViewCheckOption_LOCAL_CHECK_OPTION
+		vs.WithCheckOption = pgast.LocalCheckOption
 	}
 	if recursive {
-		if vs.WithCheckOption != pgast.ViewCheckOption_NO_CHECK_OPTION {
+		if vs.WithCheckOption != pgast.NoCheckOption {
 			return nil, g.errorAt(check, "WITH CHECK OPTION not supported on recursive views")
 		}
 		vs.Query = recursiveViewSelect(vs.View.GetRelname(), vs.Aliases, vs.Query)
 	}
-	return &pgast.Node{Node: &pgast.Node_ViewStmt{ViewStmt: vs}}, nil
+	return vs, nil
 }
 
 // recursiveViewSelect is makeRecursiveViewSelect: a recursive view is
 // WITH RECURSIVE name (columns) AS (query) SELECT columns FROM name.
-func recursiveViewSelect(name string, aliases []*pgast.Node, query *pgast.Node) *pgast.Node {
+func recursiveViewSelect(name string, aliases []pgast.Node, query pgast.Node) pgast.Node {
 	cte := &pgast.CommonTableExpr{
 		Ctename:         name,
 		Aliascolnames:   aliases,
-		Ctematerialized: pgast.CTEMaterialize_CTEMaterializeDefault,
+		Ctematerialized: pgast.CTEMaterializeDefault,
 		Ctequery:        query,
 		Location:        -1,
 	}
 	sel := &pgast.SelectStmt{
 		WithClause: &pgast.WithClause{
-			Ctes:      []*pgast.Node{{Node: &pgast.Node_CommonTableExpr{CommonTableExpr: cte}}},
+			Ctes:      []pgast.Node{cte},
 			Recursive: true,
 			Location:  -1,
 		},
-		FromClause:  []*pgast.Node{rangeVarNode(&pgast.RangeVar{Relname: name, Inh: true, Relpersistence: "p", Location: -1})},
-		LimitOption: pgast.LimitOption_LIMIT_OPTION_DEFAULT,
-		Op:          pgast.SetOperation_SETOP_NONE,
+		FromClause:  []pgast.Node{&pgast.RangeVar{Relname: name, Inh: true, Relpersistence: "p", Location: -1}},
+		LimitOption: pgast.LimitOptionDefault,
+		Op:          pgast.SetOpNone,
 	}
 	for _, a := range aliases {
-		col := pgast.MakeColumnRefNode([]*pgast.Node{pgast.MakeStrNode(a.GetString_().GetSval())}, -1)
-		sel.TargetList = append(sel.TargetList, pgast.MakeResTargetNodeWithVal(col, -1))
+		col := makeColumnRefNode([]pgast.Node{makeString(as[*pgast.String](a).GetSval())}, -1)
+		sel.TargetList = append(sel.TargetList, &pgast.ResTarget{Val: col, Location: -1})
 	}
-	return &pgast.Node{Node: &pgast.Node_SelectStmt{SelectStmt: sel}}
+	return sel
 }
 
 // createMatView parses MATERIALIZED VIEW [IF NOT EXISTS] name [(columns)]
 // [USING method] [WITH (options)] [TABLESPACE ts] AS query [WITH [NO]
 // DATA] after CREATE [UNLOGGED].
-func (g *gram) createMatView(persistence string) (*pgast.Node, error) {
+func (g *gram) createMatView(persistence string) (pgast.Node, error) {
 	if err := g.expect("materialized", "view"); err != nil {
 		return nil, err
 	}
@@ -247,7 +247,7 @@ func (g *gram) createMatView(persistence string) (*pgast.Node, error) {
 		return nil, err
 	}
 	rel.Relpersistence = persistence
-	into := &pgast.IntoClause{Rel: rel, OnCommit: pgast.OnCommitAction_ONCOMMIT_NOOP}
+	into := &pgast.IntoClause{Rel: rel, OnCommit: pgast.OnCommitNoop}
 	if into.ColNames, err = g.optColumnList(); err != nil {
 		return nil, err
 	}
@@ -264,5 +264,5 @@ func (g *gram) createMatView(persistence string) (*pgast.Node, error) {
 	if into.TableSpaceName, err = g.optTableSpace(); err != nil {
 		return nil, err
 	}
-	return g.createAsQuery(into, pgast.ObjectType_OBJECT_MATVIEW, ifNotExists)
+	return g.createAsQuery(into, pgast.ObjectMatView, ifNotExists)
 }

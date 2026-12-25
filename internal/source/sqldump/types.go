@@ -131,10 +131,10 @@ func withMods(mods []string) string {
 
 // typmods renders integer type modifiers; other modifier expressions, which
 // only user-defined types accept, are deparsed.
-func typmods(nodes []*pgast.Node) []string {
+func typmods(nodes []pgast.Node) []string {
 	out := make([]string, 0, len(nodes))
 	for _, n := range nodes {
-		if c := n.GetAConst(); c != nil && c.GetIval() != nil {
+		if c := as[*pgast.A_Const](n); c != nil && c.GetIval() != nil {
 			out = append(out, strconv.FormatInt(int64(c.GetIval().GetIval()), 10))
 			continue
 		}
@@ -161,10 +161,10 @@ var intervalFields = map[int32]string{
 
 // intervalType renders "interval", "interval day to second(3)" or
 // "interval(3)" from the parser's field mask and precision modifiers.
-func intervalType(mods []*pgast.Node) string {
+func intervalType(mods []pgast.Node) string {
 	ints := make([]int32, 0, len(mods))
 	for _, n := range mods {
-		c := n.GetAConst()
+		c := as[*pgast.A_Const](n)
 		if c == nil || c.GetIval() == nil {
 			return "interval"
 		}

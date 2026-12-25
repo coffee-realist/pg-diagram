@@ -11,7 +11,7 @@ import (
 // PostgreSQL's syntax errors; any other statement is skipped and ignored
 // (nil, nil): functions, sequences, grants, owners and the like do not
 // shape the diagram.
-func (g *gram) statement() (*pgast.Node, error) {
+func (g *gram) statement() (pgast.Node, error) {
 	if err := g.enter(); err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ var statementWords = func() map[string]bool {
 // actions in parentheses may hold semicolons, and so may function bodies
 // written as BEGIN ATOMIC ... END, so a CREATE FUNCTION or PROCEDURE runs
 // to the end of the text (the splitter has cut it).
-func (g *gram) skipStatement() (*pgast.Node, error) {
+func (g *gram) skipStatement() (pgast.Node, error) {
 	k := 1
 	if g.isAt(k, "or") && g.isAt(k+1, "replace") {
 		k += 2
@@ -88,7 +88,7 @@ func (g *gram) skipStatement() (*pgast.Node, error) {
 
 // createStmt parses the CREATE statements the interpreter reads and skips
 // the others.
-func (g *gram) createStmt() (*pgast.Node, error) {
+func (g *gram) createStmt() (pgast.Node, error) {
 	start := g.i
 	g.next() // CREATE
 	if t := g.peek(); t.kind == tQIdent || !createWords[t.str] {
@@ -172,7 +172,7 @@ func (g *gram) optTemp() (string, error) {
 
 // createType parses CREATE TYPE any_name AS ENUM ( [Sconst, ...] ), and
 // checks the syntax of the other CREATE TYPE forms, which are ignored.
-func (g *gram) createType() (*pgast.Node, error) {
+func (g *gram) createType() (pgast.Node, error) {
 	g.next() // TYPE
 	names, err := g.anyName()
 	if err != nil {
@@ -202,7 +202,7 @@ func (g *gram) createType() (*pgast.Node, error) {
 	if err := g.expectSelf("("); err != nil {
 		return nil, err
 	}
-	var vals []*pgast.Node
+	var vals []pgast.Node
 	for !g.isSelf(")") {
 		if len(vals) > 0 {
 			if err := g.expectSelf(","); err != nil {
@@ -214,10 +214,10 @@ func (g *gram) createType() (*pgast.Node, error) {
 			return nil, g.syntaxError()
 		}
 		g.next()
-		vals = append(vals, pgast.MakeStrNode(t.str))
+		vals = append(vals, makeString(t.str))
 	}
 	g.next()
-	return &pgast.Node{Node: &pgast.Node_CreateEnumStmt{CreateEnumStmt: &pgast.CreateEnumStmt{
+	return &pgast.CreateEnumStmt{
 		TypeName: strNodes(names), Vals: vals,
-	}}}, nil
+	}, nil
 }

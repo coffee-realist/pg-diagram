@@ -56,7 +56,7 @@ func Split(sql string) ([]string, error) {
 // Deparse prints an expression as libpg_query's deparser prints it in a
 // select list ("SELECT <expr>"). It fails for nodes the deparser does not
 // print.
-func Deparse(expr *pgast.Node) (string, error) {
+func Deparse(expr pgast.Node) (string, error) {
 	return deparseNode(expr)
 }
 

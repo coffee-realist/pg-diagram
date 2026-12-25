@@ -5,7 +5,7 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 // specialFunc parses the functions with SQL-standard syntax whose names are
 // column-name keywords (func_expr_common_subexpr in gram.y). ok is false
 // for a keyword that is not one of them.
-func (g *gram) specialFunc() (n *pgast.Node, ok bool, err error) {
+func (g *gram) specialFunc() (n pgast.Node, ok bool, err error) {
 	t := g.peek()
 	switch t.str {
 	case "coalesce", "greatest", "least", "xmlconcat":
@@ -16,21 +16,21 @@ func (g *gram) specialFunc() (n *pgast.Node, ok bool, err error) {
 		}
 		switch t.str {
 		case "coalesce":
-			return &pgast.Node{Node: &pgast.Node_CoalesceExpr{CoalesceExpr: &pgast.CoalesceExpr{
+			return &pgast.CoalesceExpr{
 				Args: args, Location: loc(t),
-			}}}, true, nil
+			}, true, nil
 		case "xmlconcat":
-			return &pgast.Node{Node: &pgast.Node_XmlExpr{XmlExpr: &pgast.XmlExpr{
-				Op: pgast.XmlExprOp_IS_XMLCONCAT, Args: args, Xmloption: pgast.XmlOptionType_XMLOPTION_DOCUMENT, Location: loc(t),
-			}}}, true, nil
+			return &pgast.XmlExpr{
+				Op: pgast.IsXMLConcat, Args: args, Xmloption: pgast.XMLOptionDocument, Location: loc(t),
+			}, true, nil
 		}
-		op := pgast.MinMaxOp_IS_GREATEST
+		op := pgast.IsGreatest
 		if t.str == "least" {
-			op = pgast.MinMaxOp_IS_LEAST
+			op = pgast.IsLeast
 		}
-		return &pgast.Node{Node: &pgast.Node_MinMaxExpr{MinMaxExpr: &pgast.MinMaxExpr{
+		return &pgast.MinMaxExpr{
 			Op: op, Args: args, Location: loc(t),
-		}}}, true, nil
+		}, true, nil
 	case "nullif":
 		// NULLIF '(' a_expr ',' a_expr ')': a missing or third argument
 		// fails at the token where the list breaks off.
@@ -52,7 +52,7 @@ func (g *gram) specialFunc() (n *pgast.Node, ok bool, err error) {
 		if err := g.expectSelf(")"); err != nil {
 			return nil, true, err
 		}
-		return makeSimpleAExpr(pgast.A_Expr_Kind_AEXPR_NULLIF, "=", a, b, loc(t)), true, nil
+		return makeSimpleAExpr(pgast.AExprNullIf, "=", a, b, loc(t)), true, nil
 	case "extract":
 		n, err := g.extractExpr()
 		return n, true, err
@@ -82,23 +82,23 @@ func (g *gram) specialFunc() (n *pgast.Node, ok bool, err error) {
 		if len(names) == 0 {
 			return nil, true, g.syntaxErrorAt(t)
 		}
-		fc := makeFuncCall(systemFuncName(names[len(names)-1].GetString_().GetSval()), []*pgast.Node{arg},
-			pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(t))
-		return funcCallNode(fc), true, g.expectSelf(")")
+		fc := makeFuncCall(systemFuncName(as[*pgast.String](names[len(names)-1]).GetSval()), []pgast.Node{arg},
+			pgast.CoerceExplicitCall, loc(t))
+		return fc, true, g.expectSelf(")")
 	case "normalize":
 		g.i += 2
 		arg, err := g.aExpr()
 		if err != nil {
 			return nil, true, err
 		}
-		args := []*pgast.Node{arg}
+		args := []pgast.Node{arg}
 		if g.acceptSelf(",") {
 			f := g.peek()
 			if !isWord(f, "nfc") && !isWord(f, "nfd") && !isWord(f, "nfkc") && !isWord(f, "nfkd") {
 				return nil, true, g.syntaxError()
 			}
 			g.next()
-			args = append(args, pgast.MakeAConstStrNode(upperASCII(f.str), loc(f)))
+			args = append(args, makeStringConst(upperASCII(f.str), loc(f)))
 		}
 		return sqlFuncCall("normalize", args, loc(t)), true, g.expectSelf(")")
 	}
@@ -109,7 +109,7 @@ func (g *gram) specialFunc() (n *pgast.Node, ok bool, err error) {
 }
 
 // extractExpr parses EXTRACT '(' field FROM a_expr ')'.
-func (g *gram) extractExpr() (*pgast.Node, error) {
+func (g *gram) extractExpr() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	f := g.peek()
@@ -124,12 +124,12 @@ func (g *gram) extractExpr() (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	args := []*pgast.Node{pgast.MakeAConstStrNode(f.str, loc(f)), e}
+	args := []pgast.Node{makeStringConst(f.str, loc(f)), e}
 	return sqlFuncCall("extract", args, loc(t)), g.expectSelf(")")
 }
 
 // positionExpr parses POSITION '(' b_expr IN b_expr ')'.
-func (g *gram) positionExpr() (*pgast.Node, error) {
+func (g *gram) positionExpr() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	sub, err := g.bExpr()
@@ -143,7 +143,7 @@ func (g *gram) positionExpr() (*pgast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return sqlFuncCall("position", []*pgast.Node{str, sub}, loc(t)), g.expectSelf(")")
+	return sqlFuncCall("position", []pgast.Node{str, sub}, loc(t)), g.expectSelf(")")
 }
 
 // isNamedArg reports whether a named argument (name => or name :=) starts
@@ -155,7 +155,7 @@ func (g *gram) isNamedArg() bool {
 
 // plainCall finishes a call of substring or overlay written with ordinary
 // arguments, after the first one.
-func (g *gram) plainCall(t token, args []*pgast.Node) (*pgast.Node, error) {
+func (g *gram) plainCall(t token, args []pgast.Node) (pgast.Node, error) {
 	if g.acceptSelf(",") {
 		if g.isSelf(")") { // "substring(x, )"
 			return nil, g.syntaxError()
@@ -168,16 +168,16 @@ func (g *gram) plainCall(t token, args []*pgast.Node) (*pgast.Node, error) {
 	} else if err := g.expectSelf(")"); err != nil {
 		return nil, err
 	}
-	return funcCallNode(makeFuncCall(strNodes([]string{t.str}), args, pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(t))), nil
+	return makeFuncCall(strNodes([]string{t.str}), args, pgast.CoerceExplicitCall, loc(t)), nil
 }
 
 // substringExpr parses SUBSTRING and OVERLAY: the SQL-standard forms with
 // FROM, FOR, SIMILAR and PLACING, or an ordinary argument list.
-func (g *gram) substringExpr() (*pgast.Node, error) {
+func (g *gram) substringExpr() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	if g.acceptSelf(")") {
-		return funcCallNode(makeFuncCall(strNodes([]string{t.str}), nil, pgast.CoercionForm_COERCE_EXPLICIT_CALL, loc(t))), nil
+		return makeFuncCall(strNodes([]string{t.str}), nil, pgast.CoerceExplicitCall, loc(t)), nil
 	}
 	if g.isNamedArg() {
 		return g.plainCall(t, nil)
@@ -188,9 +188,9 @@ func (g *gram) substringExpr() (*pgast.Node, error) {
 	}
 	if t.str == "overlay" {
 		if !g.accept("placing") {
-			return g.plainCall(t, []*pgast.Node{str})
+			return g.plainCall(t, []pgast.Node{str})
 		}
-		args := []*pgast.Node{str}
+		args := []pgast.Node{str}
 		for _, kw := range []string{"", "from", "for"} {
 			if kw != "" && !g.accept(kw) {
 				if kw == "for" {
@@ -206,14 +206,14 @@ func (g *gram) substringExpr() (*pgast.Node, error) {
 		}
 		return sqlFuncCall("overlay", args, loc(t)), g.expectSelf(")")
 	}
-	var args []*pgast.Node
+	var args []pgast.Node
 	switch {
 	case g.accept("from"):
 		from, err := g.aExpr()
 		if err != nil {
 			return nil, err
 		}
-		args = []*pgast.Node{str, from}
+		args = []pgast.Node{str, from}
 		if g.accept("for") {
 			n, err := g.aExpr()
 			if err != nil {
@@ -231,9 +231,9 @@ func (g *gram) substringExpr() (*pgast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			args = []*pgast.Node{str, from, n}
+			args = []pgast.Node{str, from, n}
 		} else {
-			args = []*pgast.Node{str, makeAConst(int64(1), -1), makeTypeCast(n, &pgast.TypeName{Names: strNodes([]string{"pg_catalog", "int4"}), Typemod: -1, Location: -1}, -1)}
+			args = []pgast.Node{str, makeAConst(int64(1), -1), makeTypeCast(n, &pgast.TypeName{Names: strNodes([]string{"pg_catalog", "int4"}), Typemod: -1, Location: -1}, -1)}
 		}
 	case g.accept("similar"):
 		pat, err := g.aExpr()
@@ -247,15 +247,15 @@ func (g *gram) substringExpr() (*pgast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		args = []*pgast.Node{str, pat, esc}
+		args = []pgast.Node{str, pat, esc}
 	default:
-		return g.plainCall(t, []*pgast.Node{str})
+		return g.plainCall(t, []pgast.Node{str})
 	}
 	return sqlFuncCall("substring", args, loc(t)), g.expectSelf(")")
 }
 
 // trimExpr parses TRIM '(' [BOTH | LEADING | TRAILING] trim_list ')'.
-func (g *gram) trimExpr() (*pgast.Node, error) {
+func (g *gram) trimExpr() (pgast.Node, error) {
 	t := g.next()
 	g.next() // (
 	fn := "btrim"
@@ -267,7 +267,7 @@ func (g *gram) trimExpr() (*pgast.Node, error) {
 	default:
 		g.accept("both")
 	}
-	var args []*pgast.Node
+	var args []pgast.Node
 	if g.accept("from") {
 		list, err := g.exprList()
 		if err != nil {
@@ -293,9 +293,9 @@ func (g *gram) trimExpr() (*pgast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			args = append([]*pgast.Node{e}, list...)
+			args = append([]pgast.Node{e}, list...)
 		default:
-			args = []*pgast.Node{e}
+			args = []pgast.Node{e}
 		}
 	}
 	return sqlFuncCall(fn, args, loc(t)), g.expectSelf(")")

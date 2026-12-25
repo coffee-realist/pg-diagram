@@ -4,1863 +4,2117 @@ package pgast
 
 import "strconv"
 
-var SortByDir_name = map[SortByDir]string{
-	0: "SORT_BY_DIR_UNDEFINED",
-	1: "SORTBY_DEFAULT",
-	2: "SORTBY_ASC",
-	3: "SORTBY_DESC",
-	4: "SORTBY_USING",
+var _SortByDir_names = [...]string{
+	SortByDefault: "SORTBY_DEFAULT",
+	SortByAsc:     "SORTBY_ASC",
+	SortByDesc:    "SORTBY_DESC",
+	SortByUsing:   "SORTBY_USING",
 }
 
-var SortByDir_value = map[string]SortByDir{
-	"SORT_BY_DIR_UNDEFINED": 0,
-	"SORTBY_DEFAULT":        1,
-	"SORTBY_ASC":            2,
-	"SORTBY_DESC":           3,
-	"SORTBY_USING":          4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// SortByDir(n) for a number n that is no value.
 func (x SortByDir) String() string {
-	if s, ok := SortByDir_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_SortByDir_names) {
+		return _SortByDir_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "SortByDir(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x SortByDir) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *SortByDir) UnmarshalText(b []byte) error {
-	if v, ok := SortByDir_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x SortByDir) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_SortByDir_names) {
+		return []byte(_SortByDir_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"SortByDir", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *SortByDir) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "SORTBY_DEFAULT":
+		*x = SortByDefault
+	case "SORTBY_ASC":
+		*x = SortByAsc
+	case "SORTBY_DESC":
+		*x = SortByDesc
+	case "SORTBY_USING":
+		*x = SortByUsing
+	default:
 		return &enumError{"SortByDir", string(b)}
 	}
-	*x = SortByDir(n)
 	return nil
 }
 
-var SortByNulls_name = map[SortByNulls]string{
-	0: "SORT_BY_NULLS_UNDEFINED",
-	1: "SORTBY_NULLS_DEFAULT",
-	2: "SORTBY_NULLS_FIRST",
-	3: "SORTBY_NULLS_LAST",
+var _SortByNulls_names = [...]string{
+	SortByNullsDefault: "SORTBY_NULLS_DEFAULT",
+	SortByNullsFirst:   "SORTBY_NULLS_FIRST",
+	SortByNullsLast:    "SORTBY_NULLS_LAST",
 }
 
-var SortByNulls_value = map[string]SortByNulls{
-	"SORT_BY_NULLS_UNDEFINED": 0,
-	"SORTBY_NULLS_DEFAULT":    1,
-	"SORTBY_NULLS_FIRST":      2,
-	"SORTBY_NULLS_LAST":       3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// SortByNulls(n) for a number n that is no value.
 func (x SortByNulls) String() string {
-	if s, ok := SortByNulls_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_SortByNulls_names) {
+		return _SortByNulls_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "SortByNulls(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x SortByNulls) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *SortByNulls) UnmarshalText(b []byte) error {
-	if v, ok := SortByNulls_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x SortByNulls) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_SortByNulls_names) {
+		return []byte(_SortByNulls_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"SortByNulls", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *SortByNulls) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "SORTBY_NULLS_DEFAULT":
+		*x = SortByNullsDefault
+	case "SORTBY_NULLS_FIRST":
+		*x = SortByNullsFirst
+	case "SORTBY_NULLS_LAST":
+		*x = SortByNullsLast
+	default:
 		return &enumError{"SortByNulls", string(b)}
 	}
-	*x = SortByNulls(n)
 	return nil
 }
 
-var A_Expr_Kind_name = map[A_Expr_Kind]string{
-	0:  "A_EXPR_KIND_UNDEFINED",
-	1:  "AEXPR_OP",
-	2:  "AEXPR_OP_ANY",
-	3:  "AEXPR_OP_ALL",
-	4:  "AEXPR_DISTINCT",
-	5:  "AEXPR_NOT_DISTINCT",
-	6:  "AEXPR_NULLIF",
-	7:  "AEXPR_IN",
-	8:  "AEXPR_LIKE",
-	9:  "AEXPR_ILIKE",
-	10: "AEXPR_SIMILAR",
-	11: "AEXPR_BETWEEN",
-	12: "AEXPR_NOT_BETWEEN",
-	13: "AEXPR_BETWEEN_SYM",
-	14: "AEXPR_NOT_BETWEEN_SYM",
+var _A_Expr_Kind_names = [...]string{
+	AExprOp:            "AEXPR_OP",
+	AExprOpAny:         "AEXPR_OP_ANY",
+	AExprOpAll:         "AEXPR_OP_ALL",
+	AExprDistinct:      "AEXPR_DISTINCT",
+	AExprNotDistinct:   "AEXPR_NOT_DISTINCT",
+	AExprNullIf:        "AEXPR_NULLIF",
+	AExprIn:            "AEXPR_IN",
+	AExprLike:          "AEXPR_LIKE",
+	AExprILike:         "AEXPR_ILIKE",
+	AExprSimilar:       "AEXPR_SIMILAR",
+	AExprBetween:       "AEXPR_BETWEEN",
+	AExprNotBetween:    "AEXPR_NOT_BETWEEN",
+	AExprBetweenSym:    "AEXPR_BETWEEN_SYM",
+	AExprNotBetweenSym: "AEXPR_NOT_BETWEEN_SYM",
 }
 
-var A_Expr_Kind_value = map[string]A_Expr_Kind{
-	"A_EXPR_KIND_UNDEFINED": 0,
-	"AEXPR_OP":              1,
-	"AEXPR_OP_ANY":          2,
-	"AEXPR_OP_ALL":          3,
-	"AEXPR_DISTINCT":        4,
-	"AEXPR_NOT_DISTINCT":    5,
-	"AEXPR_NULLIF":          6,
-	"AEXPR_IN":              7,
-	"AEXPR_LIKE":            8,
-	"AEXPR_ILIKE":           9,
-	"AEXPR_SIMILAR":         10,
-	"AEXPR_BETWEEN":         11,
-	"AEXPR_NOT_BETWEEN":     12,
-	"AEXPR_BETWEEN_SYM":     13,
-	"AEXPR_NOT_BETWEEN_SYM": 14,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// A_Expr_Kind(n) for a number n that is no value.
 func (x A_Expr_Kind) String() string {
-	if s, ok := A_Expr_Kind_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_A_Expr_Kind_names) {
+		return _A_Expr_Kind_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "A_Expr_Kind(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x A_Expr_Kind) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *A_Expr_Kind) UnmarshalText(b []byte) error {
-	if v, ok := A_Expr_Kind_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x A_Expr_Kind) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_A_Expr_Kind_names) {
+		return []byte(_A_Expr_Kind_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"A_Expr_Kind", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *A_Expr_Kind) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "AEXPR_OP":
+		*x = AExprOp
+	case "AEXPR_OP_ANY":
+		*x = AExprOpAny
+	case "AEXPR_OP_ALL":
+		*x = AExprOpAll
+	case "AEXPR_DISTINCT":
+		*x = AExprDistinct
+	case "AEXPR_NOT_DISTINCT":
+		*x = AExprNotDistinct
+	case "AEXPR_NULLIF":
+		*x = AExprNullIf
+	case "AEXPR_IN":
+		*x = AExprIn
+	case "AEXPR_LIKE":
+		*x = AExprLike
+	case "AEXPR_ILIKE":
+		*x = AExprILike
+	case "AEXPR_SIMILAR":
+		*x = AExprSimilar
+	case "AEXPR_BETWEEN":
+		*x = AExprBetween
+	case "AEXPR_NOT_BETWEEN":
+		*x = AExprNotBetween
+	case "AEXPR_BETWEEN_SYM":
+		*x = AExprBetweenSym
+	case "AEXPR_NOT_BETWEEN_SYM":
+		*x = AExprNotBetweenSym
+	default:
 		return &enumError{"A_Expr_Kind", string(b)}
 	}
-	*x = A_Expr_Kind(n)
 	return nil
 }
 
-var RoleSpecType_name = map[RoleSpecType]string{
-	0: "ROLE_SPEC_TYPE_UNDEFINED",
-	1: "ROLESPEC_CSTRING",
-	2: "ROLESPEC_CURRENT_ROLE",
-	3: "ROLESPEC_CURRENT_USER",
-	4: "ROLESPEC_SESSION_USER",
-	5: "ROLESPEC_PUBLIC",
+var _RoleSpecType_names = [...]string{
+	RoleSpecCString:     "ROLESPEC_CSTRING",
+	RoleSpecCurrentRole: "ROLESPEC_CURRENT_ROLE",
+	RoleSpecCurrentUser: "ROLESPEC_CURRENT_USER",
+	RoleSpecSessionUser: "ROLESPEC_SESSION_USER",
+	RoleSpecPublic:      "ROLESPEC_PUBLIC",
 }
 
-var RoleSpecType_value = map[string]RoleSpecType{
-	"ROLE_SPEC_TYPE_UNDEFINED": 0,
-	"ROLESPEC_CSTRING":         1,
-	"ROLESPEC_CURRENT_ROLE":    2,
-	"ROLESPEC_CURRENT_USER":    3,
-	"ROLESPEC_SESSION_USER":    4,
-	"ROLESPEC_PUBLIC":          5,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// RoleSpecType(n) for a number n that is no value.
 func (x RoleSpecType) String() string {
-	if s, ok := RoleSpecType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_RoleSpecType_names) {
+		return _RoleSpecType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "RoleSpecType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x RoleSpecType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *RoleSpecType) UnmarshalText(b []byte) error {
-	if v, ok := RoleSpecType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x RoleSpecType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_RoleSpecType_names) {
+		return []byte(_RoleSpecType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"RoleSpecType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *RoleSpecType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "ROLESPEC_CSTRING":
+		*x = RoleSpecCString
+	case "ROLESPEC_CURRENT_ROLE":
+		*x = RoleSpecCurrentRole
+	case "ROLESPEC_CURRENT_USER":
+		*x = RoleSpecCurrentUser
+	case "ROLESPEC_SESSION_USER":
+		*x = RoleSpecSessionUser
+	case "ROLESPEC_PUBLIC":
+		*x = RoleSpecPublic
+	default:
 		return &enumError{"RoleSpecType", string(b)}
 	}
-	*x = RoleSpecType(n)
 	return nil
 }
 
-var DefElemAction_name = map[DefElemAction]string{
-	0: "DEF_ELEM_ACTION_UNDEFINED",
-	1: "DEFELEM_UNSPEC",
-	2: "DEFELEM_SET",
-	3: "DEFELEM_ADD",
-	4: "DEFELEM_DROP",
+var _DefElemAction_names = [...]string{
+	DefElemUnspec: "DEFELEM_UNSPEC",
+	DefElemSet:    "DEFELEM_SET",
+	DefElemAdd:    "DEFELEM_ADD",
+	DefElemDrop:   "DEFELEM_DROP",
 }
 
-var DefElemAction_value = map[string]DefElemAction{
-	"DEF_ELEM_ACTION_UNDEFINED": 0,
-	"DEFELEM_UNSPEC":            1,
-	"DEFELEM_SET":               2,
-	"DEFELEM_ADD":               3,
-	"DEFELEM_DROP":              4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// DefElemAction(n) for a number n that is no value.
 func (x DefElemAction) String() string {
-	if s, ok := DefElemAction_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_DefElemAction_names) {
+		return _DefElemAction_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "DefElemAction(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x DefElemAction) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *DefElemAction) UnmarshalText(b []byte) error {
-	if v, ok := DefElemAction_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x DefElemAction) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_DefElemAction_names) {
+		return []byte(_DefElemAction_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"DefElemAction", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *DefElemAction) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "DEFELEM_UNSPEC":
+		*x = DefElemUnspec
+	case "DEFELEM_SET":
+		*x = DefElemSet
+	case "DEFELEM_ADD":
+		*x = DefElemAdd
+	case "DEFELEM_DROP":
+		*x = DefElemDrop
+	default:
 		return &enumError{"DefElemAction", string(b)}
 	}
-	*x = DefElemAction(n)
 	return nil
 }
 
-var PartitionStrategy_name = map[PartitionStrategy]string{
-	0: "PARTITION_STRATEGY_UNDEFINED",
-	1: "PARTITION_STRATEGY_LIST",
-	2: "PARTITION_STRATEGY_RANGE",
-	3: "PARTITION_STRATEGY_HASH",
+var _PartitionStrategy_names = [...]string{
+	PartitionStrategyList:  "PARTITION_STRATEGY_LIST",
+	PartitionStrategyRange: "PARTITION_STRATEGY_RANGE",
+	PartitionStrategyHash:  "PARTITION_STRATEGY_HASH",
 }
 
-var PartitionStrategy_value = map[string]PartitionStrategy{
-	"PARTITION_STRATEGY_UNDEFINED": 0,
-	"PARTITION_STRATEGY_LIST":      1,
-	"PARTITION_STRATEGY_RANGE":     2,
-	"PARTITION_STRATEGY_HASH":      3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// PartitionStrategy(n) for a number n that is no value.
 func (x PartitionStrategy) String() string {
-	if s, ok := PartitionStrategy_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_PartitionStrategy_names) {
+		return _PartitionStrategy_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "PartitionStrategy(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x PartitionStrategy) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *PartitionStrategy) UnmarshalText(b []byte) error {
-	if v, ok := PartitionStrategy_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x PartitionStrategy) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_PartitionStrategy_names) {
+		return []byte(_PartitionStrategy_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"PartitionStrategy", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *PartitionStrategy) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "PARTITION_STRATEGY_LIST":
+		*x = PartitionStrategyList
+	case "PARTITION_STRATEGY_RANGE":
+		*x = PartitionStrategyRange
+	case "PARTITION_STRATEGY_HASH":
+		*x = PartitionStrategyHash
+	default:
 		return &enumError{"PartitionStrategy", string(b)}
 	}
-	*x = PartitionStrategy(n)
 	return nil
 }
 
-var GroupingSetKind_name = map[GroupingSetKind]string{
-	0: "GROUPING_SET_KIND_UNDEFINED",
-	1: "GROUPING_SET_EMPTY",
-	2: "GROUPING_SET_SIMPLE",
-	3: "GROUPING_SET_ROLLUP",
-	4: "GROUPING_SET_CUBE",
-	5: "GROUPING_SET_SETS",
+var _GroupingSetKind_names = [...]string{
+	GroupingSetEmpty:  "GROUPING_SET_EMPTY",
+	GroupingSetSimple: "GROUPING_SET_SIMPLE",
+	GroupingSetRollup: "GROUPING_SET_ROLLUP",
+	GroupingSetCube:   "GROUPING_SET_CUBE",
+	GroupingSetSets:   "GROUPING_SET_SETS",
 }
 
-var GroupingSetKind_value = map[string]GroupingSetKind{
-	"GROUPING_SET_KIND_UNDEFINED": 0,
-	"GROUPING_SET_EMPTY":          1,
-	"GROUPING_SET_SIMPLE":         2,
-	"GROUPING_SET_ROLLUP":         3,
-	"GROUPING_SET_CUBE":           4,
-	"GROUPING_SET_SETS":           5,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// GroupingSetKind(n) for a number n that is no value.
 func (x GroupingSetKind) String() string {
-	if s, ok := GroupingSetKind_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_GroupingSetKind_names) {
+		return _GroupingSetKind_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "GroupingSetKind(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x GroupingSetKind) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *GroupingSetKind) UnmarshalText(b []byte) error {
-	if v, ok := GroupingSetKind_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x GroupingSetKind) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_GroupingSetKind_names) {
+		return []byte(_GroupingSetKind_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"GroupingSetKind", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *GroupingSetKind) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "GROUPING_SET_EMPTY":
+		*x = GroupingSetEmpty
+	case "GROUPING_SET_SIMPLE":
+		*x = GroupingSetSimple
+	case "GROUPING_SET_ROLLUP":
+		*x = GroupingSetRollup
+	case "GROUPING_SET_CUBE":
+		*x = GroupingSetCube
+	case "GROUPING_SET_SETS":
+		*x = GroupingSetSets
+	default:
 		return &enumError{"GroupingSetKind", string(b)}
 	}
-	*x = GroupingSetKind(n)
 	return nil
 }
 
-var CTEMaterialize_name = map[CTEMaterialize]string{
-	0: "CTEMATERIALIZE_UNDEFINED",
-	1: "CTEMaterializeDefault",
-	2: "CTEMaterializeAlways",
-	3: "CTEMaterializeNever",
+var _CTEMaterialize_names = [...]string{
+	CTEMaterializeDefault: "CTEMaterializeDefault",
+	CTEMaterializeAlways:  "CTEMaterializeAlways",
+	CTEMaterializeNever:   "CTEMaterializeNever",
 }
 
-var CTEMaterialize_value = map[string]CTEMaterialize{
-	"CTEMATERIALIZE_UNDEFINED": 0,
-	"CTEMaterializeDefault":    1,
-	"CTEMaterializeAlways":     2,
-	"CTEMaterializeNever":      3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// CTEMaterialize(n) for a number n that is no value.
 func (x CTEMaterialize) String() string {
-	if s, ok := CTEMaterialize_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_CTEMaterialize_names) {
+		return _CTEMaterialize_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "CTEMaterialize(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x CTEMaterialize) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *CTEMaterialize) UnmarshalText(b []byte) error {
-	if v, ok := CTEMaterialize_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x CTEMaterialize) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_CTEMaterialize_names) {
+		return []byte(_CTEMaterialize_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"CTEMaterialize", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *CTEMaterialize) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "CTEMaterializeDefault":
+		*x = CTEMaterializeDefault
+	case "CTEMaterializeAlways":
+		*x = CTEMaterializeAlways
+	case "CTEMaterializeNever":
+		*x = CTEMaterializeNever
+	default:
 		return &enumError{"CTEMaterialize", string(b)}
 	}
-	*x = CTEMaterialize(n)
 	return nil
 }
 
-var JsonQuotes_name = map[JsonQuotes]string{
-	0: "JSON_QUOTES_UNDEFINED",
-	1: "JS_QUOTES_UNSPEC",
-	2: "JS_QUOTES_KEEP",
-	3: "JS_QUOTES_OMIT",
+var _JsonQuotes_names = [...]string{
+	JSQuotesUnspec: "JS_QUOTES_UNSPEC",
+	JSQuotesKeep:   "JS_QUOTES_KEEP",
+	JSQuotesOmit:   "JS_QUOTES_OMIT",
 }
 
-var JsonQuotes_value = map[string]JsonQuotes{
-	"JSON_QUOTES_UNDEFINED": 0,
-	"JS_QUOTES_UNSPEC":      1,
-	"JS_QUOTES_KEEP":        2,
-	"JS_QUOTES_OMIT":        3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonQuotes(n) for a number n that is no value.
 func (x JsonQuotes) String() string {
-	if s, ok := JsonQuotes_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonQuotes_names) {
+		return _JsonQuotes_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonQuotes(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonQuotes) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonQuotes) UnmarshalText(b []byte) error {
-	if v, ok := JsonQuotes_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonQuotes) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonQuotes_names) {
+		return []byte(_JsonQuotes_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonQuotes", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonQuotes) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JS_QUOTES_UNSPEC":
+		*x = JSQuotesUnspec
+	case "JS_QUOTES_KEEP":
+		*x = JSQuotesKeep
+	case "JS_QUOTES_OMIT":
+		*x = JSQuotesOmit
+	default:
 		return &enumError{"JsonQuotes", string(b)}
 	}
-	*x = JsonQuotes(n)
 	return nil
 }
 
-var JsonTableColumnType_name = map[JsonTableColumnType]string{
-	0: "JSON_TABLE_COLUMN_TYPE_UNDEFINED",
-	1: "JTC_FOR_ORDINALITY",
-	2: "JTC_REGULAR",
-	3: "JTC_EXISTS",
-	4: "JTC_FORMATTED",
-	5: "JTC_NESTED",
+var _JsonTableColumnType_names = [...]string{
+	JTCForOrdinality: "JTC_FOR_ORDINALITY",
+	JTCRegular:       "JTC_REGULAR",
+	JTCExists:        "JTC_EXISTS",
+	JTCFormatted:     "JTC_FORMATTED",
+	JTCNested:        "JTC_NESTED",
 }
 
-var JsonTableColumnType_value = map[string]JsonTableColumnType{
-	"JSON_TABLE_COLUMN_TYPE_UNDEFINED": 0,
-	"JTC_FOR_ORDINALITY":               1,
-	"JTC_REGULAR":                      2,
-	"JTC_EXISTS":                       3,
-	"JTC_FORMATTED":                    4,
-	"JTC_NESTED":                       5,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonTableColumnType(n) for a number n that is no value.
 func (x JsonTableColumnType) String() string {
-	if s, ok := JsonTableColumnType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonTableColumnType_names) {
+		return _JsonTableColumnType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonTableColumnType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonTableColumnType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonTableColumnType) UnmarshalText(b []byte) error {
-	if v, ok := JsonTableColumnType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonTableColumnType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonTableColumnType_names) {
+		return []byte(_JsonTableColumnType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonTableColumnType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonTableColumnType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JTC_FOR_ORDINALITY":
+		*x = JTCForOrdinality
+	case "JTC_REGULAR":
+		*x = JTCRegular
+	case "JTC_EXISTS":
+		*x = JTCExists
+	case "JTC_FORMATTED":
+		*x = JTCFormatted
+	case "JTC_NESTED":
+		*x = JTCNested
+	default:
 		return &enumError{"JsonTableColumnType", string(b)}
 	}
-	*x = JsonTableColumnType(n)
 	return nil
 }
 
-var SetOperation_name = map[SetOperation]string{
-	0: "SET_OPERATION_UNDEFINED",
-	1: "SETOP_NONE",
-	2: "SETOP_UNION",
-	3: "SETOP_INTERSECT",
-	4: "SETOP_EXCEPT",
+var _SetOperation_names = [...]string{
+	SetOpNone:      "SETOP_NONE",
+	SetOpUnion:     "SETOP_UNION",
+	SetOpIntersect: "SETOP_INTERSECT",
+	SetOpExcept:    "SETOP_EXCEPT",
 }
 
-var SetOperation_value = map[string]SetOperation{
-	"SET_OPERATION_UNDEFINED": 0,
-	"SETOP_NONE":              1,
-	"SETOP_UNION":             2,
-	"SETOP_INTERSECT":         3,
-	"SETOP_EXCEPT":            4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// SetOperation(n) for a number n that is no value.
 func (x SetOperation) String() string {
-	if s, ok := SetOperation_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_SetOperation_names) {
+		return _SetOperation_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "SetOperation(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x SetOperation) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *SetOperation) UnmarshalText(b []byte) error {
-	if v, ok := SetOperation_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x SetOperation) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_SetOperation_names) {
+		return []byte(_SetOperation_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"SetOperation", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *SetOperation) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "SETOP_NONE":
+		*x = SetOpNone
+	case "SETOP_UNION":
+		*x = SetOpUnion
+	case "SETOP_INTERSECT":
+		*x = SetOpIntersect
+	case "SETOP_EXCEPT":
+		*x = SetOpExcept
+	default:
 		return &enumError{"SetOperation", string(b)}
 	}
-	*x = SetOperation(n)
 	return nil
 }
 
-var ObjectType_name = map[ObjectType]string{
-	0:  "OBJECT_TYPE_UNDEFINED",
-	1:  "OBJECT_ACCESS_METHOD",
-	2:  "OBJECT_AGGREGATE",
-	3:  "OBJECT_AMOP",
-	4:  "OBJECT_AMPROC",
-	5:  "OBJECT_ATTRIBUTE",
-	6:  "OBJECT_CAST",
-	7:  "OBJECT_COLUMN",
-	8:  "OBJECT_COLLATION",
-	9:  "OBJECT_CONVERSION",
-	10: "OBJECT_DATABASE",
-	11: "OBJECT_DEFAULT",
-	12: "OBJECT_DEFACL",
-	13: "OBJECT_DOMAIN",
-	14: "OBJECT_DOMCONSTRAINT",
-	15: "OBJECT_EVENT_TRIGGER",
-	16: "OBJECT_EXTENSION",
-	17: "OBJECT_FDW",
-	18: "OBJECT_FOREIGN_SERVER",
-	19: "OBJECT_FOREIGN_TABLE",
-	20: "OBJECT_FUNCTION",
-	21: "OBJECT_INDEX",
-	22: "OBJECT_LANGUAGE",
-	23: "OBJECT_LARGEOBJECT",
-	24: "OBJECT_MATVIEW",
-	25: "OBJECT_OPCLASS",
-	26: "OBJECT_OPERATOR",
-	27: "OBJECT_OPFAMILY",
-	28: "OBJECT_PARAMETER_ACL",
-	29: "OBJECT_POLICY",
-	30: "OBJECT_PROCEDURE",
-	31: "OBJECT_PUBLICATION",
-	32: "OBJECT_PUBLICATION_NAMESPACE",
-	33: "OBJECT_PUBLICATION_REL",
-	34: "OBJECT_ROLE",
-	35: "OBJECT_ROUTINE",
-	36: "OBJECT_RULE",
-	37: "OBJECT_SCHEMA",
-	38: "OBJECT_SEQUENCE",
-	39: "OBJECT_SUBSCRIPTION",
-	40: "OBJECT_STATISTIC_EXT",
-	41: "OBJECT_TABCONSTRAINT",
-	42: "OBJECT_TABLE",
-	43: "OBJECT_TABLESPACE",
-	44: "OBJECT_TRANSFORM",
-	45: "OBJECT_TRIGGER",
-	46: "OBJECT_TSCONFIGURATION",
-	47: "OBJECT_TSDICTIONARY",
-	48: "OBJECT_TSPARSER",
-	49: "OBJECT_TSTEMPLATE",
-	50: "OBJECT_TYPE",
-	51: "OBJECT_USER_MAPPING",
-	52: "OBJECT_VIEW",
+var _ObjectType_names = [...]string{
+	ObjectAccessMethod:         "OBJECT_ACCESS_METHOD",
+	ObjectAggregate:            "OBJECT_AGGREGATE",
+	ObjectAMOp:                 "OBJECT_AMOP",
+	ObjectAMProc:               "OBJECT_AMPROC",
+	ObjectAttribute:            "OBJECT_ATTRIBUTE",
+	ObjectCast:                 "OBJECT_CAST",
+	ObjectColumn:               "OBJECT_COLUMN",
+	ObjectCollation:            "OBJECT_COLLATION",
+	ObjectConversion:           "OBJECT_CONVERSION",
+	ObjectDatabase:             "OBJECT_DATABASE",
+	ObjectDefault:              "OBJECT_DEFAULT",
+	ObjectDefACL:               "OBJECT_DEFACL",
+	ObjectDomain:               "OBJECT_DOMAIN",
+	ObjectDomConstraint:        "OBJECT_DOMCONSTRAINT",
+	ObjectEventTrigger:         "OBJECT_EVENT_TRIGGER",
+	ObjectExtension:            "OBJECT_EXTENSION",
+	ObjectFDW:                  "OBJECT_FDW",
+	ObjectForeignServer:        "OBJECT_FOREIGN_SERVER",
+	ObjectForeignTable:         "OBJECT_FOREIGN_TABLE",
+	ObjectFunction:             "OBJECT_FUNCTION",
+	ObjectIndex:                "OBJECT_INDEX",
+	ObjectLanguage:             "OBJECT_LANGUAGE",
+	ObjectLargeObject:          "OBJECT_LARGEOBJECT",
+	ObjectMatView:              "OBJECT_MATVIEW",
+	ObjectOpClass:              "OBJECT_OPCLASS",
+	ObjectOperator:             "OBJECT_OPERATOR",
+	ObjectOpFamily:             "OBJECT_OPFAMILY",
+	ObjectParameterACL:         "OBJECT_PARAMETER_ACL",
+	ObjectPolicy:               "OBJECT_POLICY",
+	ObjectProcedure:            "OBJECT_PROCEDURE",
+	ObjectPublication:          "OBJECT_PUBLICATION",
+	ObjectPublicationNamespace: "OBJECT_PUBLICATION_NAMESPACE",
+	ObjectPublicationRel:       "OBJECT_PUBLICATION_REL",
+	ObjectRole:                 "OBJECT_ROLE",
+	ObjectRoutine:              "OBJECT_ROUTINE",
+	ObjectRule:                 "OBJECT_RULE",
+	ObjectSchema:               "OBJECT_SCHEMA",
+	ObjectSequence:             "OBJECT_SEQUENCE",
+	ObjectSubscription:         "OBJECT_SUBSCRIPTION",
+	ObjectStatisticExt:         "OBJECT_STATISTIC_EXT",
+	ObjectTabConstraint:        "OBJECT_TABCONSTRAINT",
+	ObjectTable:                "OBJECT_TABLE",
+	ObjectTablespace:           "OBJECT_TABLESPACE",
+	ObjectTransform:            "OBJECT_TRANSFORM",
+	ObjectTrigger:              "OBJECT_TRIGGER",
+	ObjectTSConfiguration:      "OBJECT_TSCONFIGURATION",
+	ObjectTSDictionary:         "OBJECT_TSDICTIONARY",
+	ObjectTSParser:             "OBJECT_TSPARSER",
+	ObjectTSTemplate:           "OBJECT_TSTEMPLATE",
+	ObjectDataType:             "OBJECT_TYPE",
+	ObjectUserMapping:          "OBJECT_USER_MAPPING",
+	ObjectView:                 "OBJECT_VIEW",
 }
 
-var ObjectType_value = map[string]ObjectType{
-	"OBJECT_TYPE_UNDEFINED":        0,
-	"OBJECT_ACCESS_METHOD":         1,
-	"OBJECT_AGGREGATE":             2,
-	"OBJECT_AMOP":                  3,
-	"OBJECT_AMPROC":                4,
-	"OBJECT_ATTRIBUTE":             5,
-	"OBJECT_CAST":                  6,
-	"OBJECT_COLUMN":                7,
-	"OBJECT_COLLATION":             8,
-	"OBJECT_CONVERSION":            9,
-	"OBJECT_DATABASE":              10,
-	"OBJECT_DEFAULT":               11,
-	"OBJECT_DEFACL":                12,
-	"OBJECT_DOMAIN":                13,
-	"OBJECT_DOMCONSTRAINT":         14,
-	"OBJECT_EVENT_TRIGGER":         15,
-	"OBJECT_EXTENSION":             16,
-	"OBJECT_FDW":                   17,
-	"OBJECT_FOREIGN_SERVER":        18,
-	"OBJECT_FOREIGN_TABLE":         19,
-	"OBJECT_FUNCTION":              20,
-	"OBJECT_INDEX":                 21,
-	"OBJECT_LANGUAGE":              22,
-	"OBJECT_LARGEOBJECT":           23,
-	"OBJECT_MATVIEW":               24,
-	"OBJECT_OPCLASS":               25,
-	"OBJECT_OPERATOR":              26,
-	"OBJECT_OPFAMILY":              27,
-	"OBJECT_PARAMETER_ACL":         28,
-	"OBJECT_POLICY":                29,
-	"OBJECT_PROCEDURE":             30,
-	"OBJECT_PUBLICATION":           31,
-	"OBJECT_PUBLICATION_NAMESPACE": 32,
-	"OBJECT_PUBLICATION_REL":       33,
-	"OBJECT_ROLE":                  34,
-	"OBJECT_ROUTINE":               35,
-	"OBJECT_RULE":                  36,
-	"OBJECT_SCHEMA":                37,
-	"OBJECT_SEQUENCE":              38,
-	"OBJECT_SUBSCRIPTION":          39,
-	"OBJECT_STATISTIC_EXT":         40,
-	"OBJECT_TABCONSTRAINT":         41,
-	"OBJECT_TABLE":                 42,
-	"OBJECT_TABLESPACE":            43,
-	"OBJECT_TRANSFORM":             44,
-	"OBJECT_TRIGGER":               45,
-	"OBJECT_TSCONFIGURATION":       46,
-	"OBJECT_TSDICTIONARY":          47,
-	"OBJECT_TSPARSER":              48,
-	"OBJECT_TSTEMPLATE":            49,
-	"OBJECT_TYPE":                  50,
-	"OBJECT_USER_MAPPING":          51,
-	"OBJECT_VIEW":                  52,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// ObjectType(n) for a number n that is no value.
 func (x ObjectType) String() string {
-	if s, ok := ObjectType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_ObjectType_names) {
+		return _ObjectType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "ObjectType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x ObjectType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *ObjectType) UnmarshalText(b []byte) error {
-	if v, ok := ObjectType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x ObjectType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_ObjectType_names) {
+		return []byte(_ObjectType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"ObjectType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *ObjectType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "OBJECT_ACCESS_METHOD":
+		*x = ObjectAccessMethod
+	case "OBJECT_AGGREGATE":
+		*x = ObjectAggregate
+	case "OBJECT_AMOP":
+		*x = ObjectAMOp
+	case "OBJECT_AMPROC":
+		*x = ObjectAMProc
+	case "OBJECT_ATTRIBUTE":
+		*x = ObjectAttribute
+	case "OBJECT_CAST":
+		*x = ObjectCast
+	case "OBJECT_COLUMN":
+		*x = ObjectColumn
+	case "OBJECT_COLLATION":
+		*x = ObjectCollation
+	case "OBJECT_CONVERSION":
+		*x = ObjectConversion
+	case "OBJECT_DATABASE":
+		*x = ObjectDatabase
+	case "OBJECT_DEFAULT":
+		*x = ObjectDefault
+	case "OBJECT_DEFACL":
+		*x = ObjectDefACL
+	case "OBJECT_DOMAIN":
+		*x = ObjectDomain
+	case "OBJECT_DOMCONSTRAINT":
+		*x = ObjectDomConstraint
+	case "OBJECT_EVENT_TRIGGER":
+		*x = ObjectEventTrigger
+	case "OBJECT_EXTENSION":
+		*x = ObjectExtension
+	case "OBJECT_FDW":
+		*x = ObjectFDW
+	case "OBJECT_FOREIGN_SERVER":
+		*x = ObjectForeignServer
+	case "OBJECT_FOREIGN_TABLE":
+		*x = ObjectForeignTable
+	case "OBJECT_FUNCTION":
+		*x = ObjectFunction
+	case "OBJECT_INDEX":
+		*x = ObjectIndex
+	case "OBJECT_LANGUAGE":
+		*x = ObjectLanguage
+	case "OBJECT_LARGEOBJECT":
+		*x = ObjectLargeObject
+	case "OBJECT_MATVIEW":
+		*x = ObjectMatView
+	case "OBJECT_OPCLASS":
+		*x = ObjectOpClass
+	case "OBJECT_OPERATOR":
+		*x = ObjectOperator
+	case "OBJECT_OPFAMILY":
+		*x = ObjectOpFamily
+	case "OBJECT_PARAMETER_ACL":
+		*x = ObjectParameterACL
+	case "OBJECT_POLICY":
+		*x = ObjectPolicy
+	case "OBJECT_PROCEDURE":
+		*x = ObjectProcedure
+	case "OBJECT_PUBLICATION":
+		*x = ObjectPublication
+	case "OBJECT_PUBLICATION_NAMESPACE":
+		*x = ObjectPublicationNamespace
+	case "OBJECT_PUBLICATION_REL":
+		*x = ObjectPublicationRel
+	case "OBJECT_ROLE":
+		*x = ObjectRole
+	case "OBJECT_ROUTINE":
+		*x = ObjectRoutine
+	case "OBJECT_RULE":
+		*x = ObjectRule
+	case "OBJECT_SCHEMA":
+		*x = ObjectSchema
+	case "OBJECT_SEQUENCE":
+		*x = ObjectSequence
+	case "OBJECT_SUBSCRIPTION":
+		*x = ObjectSubscription
+	case "OBJECT_STATISTIC_EXT":
+		*x = ObjectStatisticExt
+	case "OBJECT_TABCONSTRAINT":
+		*x = ObjectTabConstraint
+	case "OBJECT_TABLE":
+		*x = ObjectTable
+	case "OBJECT_TABLESPACE":
+		*x = ObjectTablespace
+	case "OBJECT_TRANSFORM":
+		*x = ObjectTransform
+	case "OBJECT_TRIGGER":
+		*x = ObjectTrigger
+	case "OBJECT_TSCONFIGURATION":
+		*x = ObjectTSConfiguration
+	case "OBJECT_TSDICTIONARY":
+		*x = ObjectTSDictionary
+	case "OBJECT_TSPARSER":
+		*x = ObjectTSParser
+	case "OBJECT_TSTEMPLATE":
+		*x = ObjectTSTemplate
+	case "OBJECT_TYPE":
+		*x = ObjectDataType
+	case "OBJECT_USER_MAPPING":
+		*x = ObjectUserMapping
+	case "OBJECT_VIEW":
+		*x = ObjectView
+	default:
 		return &enumError{"ObjectType", string(b)}
 	}
-	*x = ObjectType(n)
 	return nil
 }
 
-var DropBehavior_name = map[DropBehavior]string{
-	0: "DROP_BEHAVIOR_UNDEFINED",
-	1: "DROP_RESTRICT",
-	2: "DROP_CASCADE",
+var _DropBehavior_names = [...]string{
+	DropRestrict: "DROP_RESTRICT",
+	DropCascade:  "DROP_CASCADE",
 }
 
-var DropBehavior_value = map[string]DropBehavior{
-	"DROP_BEHAVIOR_UNDEFINED": 0,
-	"DROP_RESTRICT":           1,
-	"DROP_CASCADE":            2,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// DropBehavior(n) for a number n that is no value.
 func (x DropBehavior) String() string {
-	if s, ok := DropBehavior_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_DropBehavior_names) {
+		return _DropBehavior_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "DropBehavior(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x DropBehavior) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *DropBehavior) UnmarshalText(b []byte) error {
-	if v, ok := DropBehavior_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x DropBehavior) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_DropBehavior_names) {
+		return []byte(_DropBehavior_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"DropBehavior", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *DropBehavior) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "DROP_RESTRICT":
+		*x = DropRestrict
+	case "DROP_CASCADE":
+		*x = DropCascade
+	default:
 		return &enumError{"DropBehavior", string(b)}
 	}
-	*x = DropBehavior(n)
 	return nil
 }
 
-var AlterTableType_name = map[AlterTableType]string{
-	0:  "ALTER_TABLE_TYPE_UNDEFINED",
-	1:  "AT_AddColumn",
-	2:  "AT_AddColumnToView",
-	3:  "AT_ColumnDefault",
-	4:  "AT_CookedColumnDefault",
-	5:  "AT_DropNotNull",
-	6:  "AT_SetNotNull",
-	7:  "AT_SetExpression",
-	8:  "AT_DropExpression",
-	9:  "AT_CheckNotNull",
-	10: "AT_SetStatistics",
-	11: "AT_SetOptions",
-	12: "AT_ResetOptions",
-	13: "AT_SetStorage",
-	14: "AT_SetCompression",
-	15: "AT_DropColumn",
-	16: "AT_AddIndex",
-	17: "AT_ReAddIndex",
-	18: "AT_AddConstraint",
-	19: "AT_ReAddConstraint",
-	20: "AT_ReAddDomainConstraint",
-	21: "AT_AlterConstraint",
-	22: "AT_ValidateConstraint",
-	23: "AT_AddIndexConstraint",
-	24: "AT_DropConstraint",
-	25: "AT_ReAddComment",
-	26: "AT_AlterColumnType",
-	27: "AT_AlterColumnGenericOptions",
-	28: "AT_ChangeOwner",
-	29: "AT_ClusterOn",
-	30: "AT_DropCluster",
-	31: "AT_SetLogged",
-	32: "AT_SetUnLogged",
-	33: "AT_DropOids",
-	34: "AT_SetAccessMethod",
-	35: "AT_SetTableSpace",
-	36: "AT_SetRelOptions",
-	37: "AT_ResetRelOptions",
-	38: "AT_ReplaceRelOptions",
-	39: "AT_EnableTrig",
-	40: "AT_EnableAlwaysTrig",
-	41: "AT_EnableReplicaTrig",
-	42: "AT_DisableTrig",
-	43: "AT_EnableTrigAll",
-	44: "AT_DisableTrigAll",
-	45: "AT_EnableTrigUser",
-	46: "AT_DisableTrigUser",
-	47: "AT_EnableRule",
-	48: "AT_EnableAlwaysRule",
-	49: "AT_EnableReplicaRule",
-	50: "AT_DisableRule",
-	51: "AT_AddInherit",
-	52: "AT_DropInherit",
-	53: "AT_AddOf",
-	54: "AT_DropOf",
-	55: "AT_ReplicaIdentity",
-	56: "AT_EnableRowSecurity",
-	57: "AT_DisableRowSecurity",
-	58: "AT_ForceRowSecurity",
-	59: "AT_NoForceRowSecurity",
-	60: "AT_GenericOptions",
-	61: "AT_AttachPartition",
-	62: "AT_DetachPartition",
-	63: "AT_DetachPartitionFinalize",
-	64: "AT_AddIdentity",
-	65: "AT_SetIdentity",
-	66: "AT_DropIdentity",
-	67: "AT_ReAddStatistics",
+var _AlterTableType_names = [...]string{
+	ATAddColumn:                 "AT_AddColumn",
+	ATAddColumnToView:           "AT_AddColumnToView",
+	ATColumnDefault:             "AT_ColumnDefault",
+	ATCookedColumnDefault:       "AT_CookedColumnDefault",
+	ATDropNotNull:               "AT_DropNotNull",
+	ATSetNotNull:                "AT_SetNotNull",
+	ATSetExpression:             "AT_SetExpression",
+	ATDropExpression:            "AT_DropExpression",
+	ATCheckNotNull:              "AT_CheckNotNull",
+	ATSetStatistics:             "AT_SetStatistics",
+	ATSetOptions:                "AT_SetOptions",
+	ATResetOptions:              "AT_ResetOptions",
+	ATSetStorage:                "AT_SetStorage",
+	ATSetCompression:            "AT_SetCompression",
+	ATDropColumn:                "AT_DropColumn",
+	ATAddIndex:                  "AT_AddIndex",
+	ATReAddIndex:                "AT_ReAddIndex",
+	ATAddConstraint:             "AT_AddConstraint",
+	ATReAddConstraint:           "AT_ReAddConstraint",
+	ATReAddDomainConstraint:     "AT_ReAddDomainConstraint",
+	ATAlterConstraint:           "AT_AlterConstraint",
+	ATValidateConstraint:        "AT_ValidateConstraint",
+	ATAddIndexConstraint:        "AT_AddIndexConstraint",
+	ATDropConstraint:            "AT_DropConstraint",
+	ATReAddComment:              "AT_ReAddComment",
+	ATAlterColumnType:           "AT_AlterColumnType",
+	ATAlterColumnGenericOptions: "AT_AlterColumnGenericOptions",
+	ATChangeOwner:               "AT_ChangeOwner",
+	ATClusterOn:                 "AT_ClusterOn",
+	ATDropCluster:               "AT_DropCluster",
+	ATSetLogged:                 "AT_SetLogged",
+	ATSetUnLogged:               "AT_SetUnLogged",
+	ATDropOids:                  "AT_DropOids",
+	ATSetAccessMethod:           "AT_SetAccessMethod",
+	ATSetTableSpace:             "AT_SetTableSpace",
+	ATSetRelOptions:             "AT_SetRelOptions",
+	ATResetRelOptions:           "AT_ResetRelOptions",
+	ATReplaceRelOptions:         "AT_ReplaceRelOptions",
+	ATEnableTrig:                "AT_EnableTrig",
+	ATEnableAlwaysTrig:          "AT_EnableAlwaysTrig",
+	ATEnableReplicaTrig:         "AT_EnableReplicaTrig",
+	ATDisableTrig:               "AT_DisableTrig",
+	ATEnableTrigAll:             "AT_EnableTrigAll",
+	ATDisableTrigAll:            "AT_DisableTrigAll",
+	ATEnableTrigUser:            "AT_EnableTrigUser",
+	ATDisableTrigUser:           "AT_DisableTrigUser",
+	ATEnableRule:                "AT_EnableRule",
+	ATEnableAlwaysRule:          "AT_EnableAlwaysRule",
+	ATEnableReplicaRule:         "AT_EnableReplicaRule",
+	ATDisableRule:               "AT_DisableRule",
+	ATAddInherit:                "AT_AddInherit",
+	ATDropInherit:               "AT_DropInherit",
+	ATAddOf:                     "AT_AddOf",
+	ATDropOf:                    "AT_DropOf",
+	ATReplicaIdentity:           "AT_ReplicaIdentity",
+	ATEnableRowSecurity:         "AT_EnableRowSecurity",
+	ATDisableRowSecurity:        "AT_DisableRowSecurity",
+	ATForceRowSecurity:          "AT_ForceRowSecurity",
+	ATNoForceRowSecurity:        "AT_NoForceRowSecurity",
+	ATGenericOptions:            "AT_GenericOptions",
+	ATAttachPartition:           "AT_AttachPartition",
+	ATDetachPartition:           "AT_DetachPartition",
+	ATDetachPartitionFinalize:   "AT_DetachPartitionFinalize",
+	ATAddIdentity:               "AT_AddIdentity",
+	ATSetIdentity:               "AT_SetIdentity",
+	ATDropIdentity:              "AT_DropIdentity",
+	ATReAddStatistics:           "AT_ReAddStatistics",
 }
 
-var AlterTableType_value = map[string]AlterTableType{
-	"ALTER_TABLE_TYPE_UNDEFINED":   0,
-	"AT_AddColumn":                 1,
-	"AT_AddColumnToView":           2,
-	"AT_ColumnDefault":             3,
-	"AT_CookedColumnDefault":       4,
-	"AT_DropNotNull":               5,
-	"AT_SetNotNull":                6,
-	"AT_SetExpression":             7,
-	"AT_DropExpression":            8,
-	"AT_CheckNotNull":              9,
-	"AT_SetStatistics":             10,
-	"AT_SetOptions":                11,
-	"AT_ResetOptions":              12,
-	"AT_SetStorage":                13,
-	"AT_SetCompression":            14,
-	"AT_DropColumn":                15,
-	"AT_AddIndex":                  16,
-	"AT_ReAddIndex":                17,
-	"AT_AddConstraint":             18,
-	"AT_ReAddConstraint":           19,
-	"AT_ReAddDomainConstraint":     20,
-	"AT_AlterConstraint":           21,
-	"AT_ValidateConstraint":        22,
-	"AT_AddIndexConstraint":        23,
-	"AT_DropConstraint":            24,
-	"AT_ReAddComment":              25,
-	"AT_AlterColumnType":           26,
-	"AT_AlterColumnGenericOptions": 27,
-	"AT_ChangeOwner":               28,
-	"AT_ClusterOn":                 29,
-	"AT_DropCluster":               30,
-	"AT_SetLogged":                 31,
-	"AT_SetUnLogged":               32,
-	"AT_DropOids":                  33,
-	"AT_SetAccessMethod":           34,
-	"AT_SetTableSpace":             35,
-	"AT_SetRelOptions":             36,
-	"AT_ResetRelOptions":           37,
-	"AT_ReplaceRelOptions":         38,
-	"AT_EnableTrig":                39,
-	"AT_EnableAlwaysTrig":          40,
-	"AT_EnableReplicaTrig":         41,
-	"AT_DisableTrig":               42,
-	"AT_EnableTrigAll":             43,
-	"AT_DisableTrigAll":            44,
-	"AT_EnableTrigUser":            45,
-	"AT_DisableTrigUser":           46,
-	"AT_EnableRule":                47,
-	"AT_EnableAlwaysRule":          48,
-	"AT_EnableReplicaRule":         49,
-	"AT_DisableRule":               50,
-	"AT_AddInherit":                51,
-	"AT_DropInherit":               52,
-	"AT_AddOf":                     53,
-	"AT_DropOf":                    54,
-	"AT_ReplicaIdentity":           55,
-	"AT_EnableRowSecurity":         56,
-	"AT_DisableRowSecurity":        57,
-	"AT_ForceRowSecurity":          58,
-	"AT_NoForceRowSecurity":        59,
-	"AT_GenericOptions":            60,
-	"AT_AttachPartition":           61,
-	"AT_DetachPartition":           62,
-	"AT_DetachPartitionFinalize":   63,
-	"AT_AddIdentity":               64,
-	"AT_SetIdentity":               65,
-	"AT_DropIdentity":              66,
-	"AT_ReAddStatistics":           67,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// AlterTableType(n) for a number n that is no value.
 func (x AlterTableType) String() string {
-	if s, ok := AlterTableType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_AlterTableType_names) {
+		return _AlterTableType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "AlterTableType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x AlterTableType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *AlterTableType) UnmarshalText(b []byte) error {
-	if v, ok := AlterTableType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x AlterTableType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_AlterTableType_names) {
+		return []byte(_AlterTableType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"AlterTableType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *AlterTableType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "AT_AddColumn":
+		*x = ATAddColumn
+	case "AT_AddColumnToView":
+		*x = ATAddColumnToView
+	case "AT_ColumnDefault":
+		*x = ATColumnDefault
+	case "AT_CookedColumnDefault":
+		*x = ATCookedColumnDefault
+	case "AT_DropNotNull":
+		*x = ATDropNotNull
+	case "AT_SetNotNull":
+		*x = ATSetNotNull
+	case "AT_SetExpression":
+		*x = ATSetExpression
+	case "AT_DropExpression":
+		*x = ATDropExpression
+	case "AT_CheckNotNull":
+		*x = ATCheckNotNull
+	case "AT_SetStatistics":
+		*x = ATSetStatistics
+	case "AT_SetOptions":
+		*x = ATSetOptions
+	case "AT_ResetOptions":
+		*x = ATResetOptions
+	case "AT_SetStorage":
+		*x = ATSetStorage
+	case "AT_SetCompression":
+		*x = ATSetCompression
+	case "AT_DropColumn":
+		*x = ATDropColumn
+	case "AT_AddIndex":
+		*x = ATAddIndex
+	case "AT_ReAddIndex":
+		*x = ATReAddIndex
+	case "AT_AddConstraint":
+		*x = ATAddConstraint
+	case "AT_ReAddConstraint":
+		*x = ATReAddConstraint
+	case "AT_ReAddDomainConstraint":
+		*x = ATReAddDomainConstraint
+	case "AT_AlterConstraint":
+		*x = ATAlterConstraint
+	case "AT_ValidateConstraint":
+		*x = ATValidateConstraint
+	case "AT_AddIndexConstraint":
+		*x = ATAddIndexConstraint
+	case "AT_DropConstraint":
+		*x = ATDropConstraint
+	case "AT_ReAddComment":
+		*x = ATReAddComment
+	case "AT_AlterColumnType":
+		*x = ATAlterColumnType
+	case "AT_AlterColumnGenericOptions":
+		*x = ATAlterColumnGenericOptions
+	case "AT_ChangeOwner":
+		*x = ATChangeOwner
+	case "AT_ClusterOn":
+		*x = ATClusterOn
+	case "AT_DropCluster":
+		*x = ATDropCluster
+	case "AT_SetLogged":
+		*x = ATSetLogged
+	case "AT_SetUnLogged":
+		*x = ATSetUnLogged
+	case "AT_DropOids":
+		*x = ATDropOids
+	case "AT_SetAccessMethod":
+		*x = ATSetAccessMethod
+	case "AT_SetTableSpace":
+		*x = ATSetTableSpace
+	case "AT_SetRelOptions":
+		*x = ATSetRelOptions
+	case "AT_ResetRelOptions":
+		*x = ATResetRelOptions
+	case "AT_ReplaceRelOptions":
+		*x = ATReplaceRelOptions
+	case "AT_EnableTrig":
+		*x = ATEnableTrig
+	case "AT_EnableAlwaysTrig":
+		*x = ATEnableAlwaysTrig
+	case "AT_EnableReplicaTrig":
+		*x = ATEnableReplicaTrig
+	case "AT_DisableTrig":
+		*x = ATDisableTrig
+	case "AT_EnableTrigAll":
+		*x = ATEnableTrigAll
+	case "AT_DisableTrigAll":
+		*x = ATDisableTrigAll
+	case "AT_EnableTrigUser":
+		*x = ATEnableTrigUser
+	case "AT_DisableTrigUser":
+		*x = ATDisableTrigUser
+	case "AT_EnableRule":
+		*x = ATEnableRule
+	case "AT_EnableAlwaysRule":
+		*x = ATEnableAlwaysRule
+	case "AT_EnableReplicaRule":
+		*x = ATEnableReplicaRule
+	case "AT_DisableRule":
+		*x = ATDisableRule
+	case "AT_AddInherit":
+		*x = ATAddInherit
+	case "AT_DropInherit":
+		*x = ATDropInherit
+	case "AT_AddOf":
+		*x = ATAddOf
+	case "AT_DropOf":
+		*x = ATDropOf
+	case "AT_ReplicaIdentity":
+		*x = ATReplicaIdentity
+	case "AT_EnableRowSecurity":
+		*x = ATEnableRowSecurity
+	case "AT_DisableRowSecurity":
+		*x = ATDisableRowSecurity
+	case "AT_ForceRowSecurity":
+		*x = ATForceRowSecurity
+	case "AT_NoForceRowSecurity":
+		*x = ATNoForceRowSecurity
+	case "AT_GenericOptions":
+		*x = ATGenericOptions
+	case "AT_AttachPartition":
+		*x = ATAttachPartition
+	case "AT_DetachPartition":
+		*x = ATDetachPartition
+	case "AT_DetachPartitionFinalize":
+		*x = ATDetachPartitionFinalize
+	case "AT_AddIdentity":
+		*x = ATAddIdentity
+	case "AT_SetIdentity":
+		*x = ATSetIdentity
+	case "AT_DropIdentity":
+		*x = ATDropIdentity
+	case "AT_ReAddStatistics":
+		*x = ATReAddStatistics
+	default:
 		return &enumError{"AlterTableType", string(b)}
 	}
-	*x = AlterTableType(n)
 	return nil
 }
 
-var GrantTargetType_name = map[GrantTargetType]string{
-	0: "GRANT_TARGET_TYPE_UNDEFINED",
-	1: "ACL_TARGET_OBJECT",
-	2: "ACL_TARGET_ALL_IN_SCHEMA",
-	3: "ACL_TARGET_DEFAULTS",
+var _GrantTargetType_names = [...]string{
+	ACLTargetObject:      "ACL_TARGET_OBJECT",
+	ACLTargetAllInSchema: "ACL_TARGET_ALL_IN_SCHEMA",
+	ACLTargetDefaults:    "ACL_TARGET_DEFAULTS",
 }
 
-var GrantTargetType_value = map[string]GrantTargetType{
-	"GRANT_TARGET_TYPE_UNDEFINED": 0,
-	"ACL_TARGET_OBJECT":           1,
-	"ACL_TARGET_ALL_IN_SCHEMA":    2,
-	"ACL_TARGET_DEFAULTS":         3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// GrantTargetType(n) for a number n that is no value.
 func (x GrantTargetType) String() string {
-	if s, ok := GrantTargetType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_GrantTargetType_names) {
+		return _GrantTargetType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "GrantTargetType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x GrantTargetType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *GrantTargetType) UnmarshalText(b []byte) error {
-	if v, ok := GrantTargetType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x GrantTargetType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_GrantTargetType_names) {
+		return []byte(_GrantTargetType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"GrantTargetType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *GrantTargetType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "ACL_TARGET_OBJECT":
+		*x = ACLTargetObject
+	case "ACL_TARGET_ALL_IN_SCHEMA":
+		*x = ACLTargetAllInSchema
+	case "ACL_TARGET_DEFAULTS":
+		*x = ACLTargetDefaults
+	default:
 		return &enumError{"GrantTargetType", string(b)}
 	}
-	*x = GrantTargetType(n)
 	return nil
 }
 
-var VariableSetKind_name = map[VariableSetKind]string{
-	0: "VARIABLE_SET_KIND_UNDEFINED",
-	1: "VAR_SET_VALUE",
-	2: "VAR_SET_DEFAULT",
-	3: "VAR_SET_CURRENT",
-	4: "VAR_SET_MULTI",
-	5: "VAR_RESET",
-	6: "VAR_RESET_ALL",
+var _VariableSetKind_names = [...]string{
+	VarSetValue:   "VAR_SET_VALUE",
+	VarSetDefault: "VAR_SET_DEFAULT",
+	VarSetCurrent: "VAR_SET_CURRENT",
+	VarSetMulti:   "VAR_SET_MULTI",
+	VarReset:      "VAR_RESET",
+	VarResetAll:   "VAR_RESET_ALL",
 }
 
-var VariableSetKind_value = map[string]VariableSetKind{
-	"VARIABLE_SET_KIND_UNDEFINED": 0,
-	"VAR_SET_VALUE":               1,
-	"VAR_SET_DEFAULT":             2,
-	"VAR_SET_CURRENT":             3,
-	"VAR_SET_MULTI":               4,
-	"VAR_RESET":                   5,
-	"VAR_RESET_ALL":               6,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// VariableSetKind(n) for a number n that is no value.
 func (x VariableSetKind) String() string {
-	if s, ok := VariableSetKind_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_VariableSetKind_names) {
+		return _VariableSetKind_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "VariableSetKind(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x VariableSetKind) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *VariableSetKind) UnmarshalText(b []byte) error {
-	if v, ok := VariableSetKind_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x VariableSetKind) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_VariableSetKind_names) {
+		return []byte(_VariableSetKind_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"VariableSetKind", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *VariableSetKind) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "VAR_SET_VALUE":
+		*x = VarSetValue
+	case "VAR_SET_DEFAULT":
+		*x = VarSetDefault
+	case "VAR_SET_CURRENT":
+		*x = VarSetCurrent
+	case "VAR_SET_MULTI":
+		*x = VarSetMulti
+	case "VAR_RESET":
+		*x = VarReset
+	case "VAR_RESET_ALL":
+		*x = VarResetAll
+	default:
 		return &enumError{"VariableSetKind", string(b)}
 	}
-	*x = VariableSetKind(n)
 	return nil
 }
 
-var ConstrType_name = map[ConstrType]string{
-	0:  "CONSTR_TYPE_UNDEFINED",
-	1:  "CONSTR_NULL",
-	2:  "CONSTR_NOTNULL",
-	3:  "CONSTR_DEFAULT",
-	4:  "CONSTR_IDENTITY",
-	5:  "CONSTR_GENERATED",
-	6:  "CONSTR_CHECK",
-	7:  "CONSTR_PRIMARY",
-	8:  "CONSTR_UNIQUE",
-	9:  "CONSTR_EXCLUSION",
-	10: "CONSTR_FOREIGN",
-	11: "CONSTR_ATTR_DEFERRABLE",
-	12: "CONSTR_ATTR_NOT_DEFERRABLE",
-	13: "CONSTR_ATTR_DEFERRED",
-	14: "CONSTR_ATTR_IMMEDIATE",
+var _ConstrType_names = [...]string{
+	ConstrNull:              "CONSTR_NULL",
+	ConstrNotNull:           "CONSTR_NOTNULL",
+	ConstrDefault:           "CONSTR_DEFAULT",
+	ConstrIdentity:          "CONSTR_IDENTITY",
+	ConstrGenerated:         "CONSTR_GENERATED",
+	ConstrCheck:             "CONSTR_CHECK",
+	ConstrPrimary:           "CONSTR_PRIMARY",
+	ConstrUnique:            "CONSTR_UNIQUE",
+	ConstrExclusion:         "CONSTR_EXCLUSION",
+	ConstrForeign:           "CONSTR_FOREIGN",
+	ConstrAttrDeferrable:    "CONSTR_ATTR_DEFERRABLE",
+	ConstrAttrNotDeferrable: "CONSTR_ATTR_NOT_DEFERRABLE",
+	ConstrAttrDeferred:      "CONSTR_ATTR_DEFERRED",
+	ConstrAttrImmediate:     "CONSTR_ATTR_IMMEDIATE",
 }
 
-var ConstrType_value = map[string]ConstrType{
-	"CONSTR_TYPE_UNDEFINED":      0,
-	"CONSTR_NULL":                1,
-	"CONSTR_NOTNULL":             2,
-	"CONSTR_DEFAULT":             3,
-	"CONSTR_IDENTITY":            4,
-	"CONSTR_GENERATED":           5,
-	"CONSTR_CHECK":               6,
-	"CONSTR_PRIMARY":             7,
-	"CONSTR_UNIQUE":              8,
-	"CONSTR_EXCLUSION":           9,
-	"CONSTR_FOREIGN":             10,
-	"CONSTR_ATTR_DEFERRABLE":     11,
-	"CONSTR_ATTR_NOT_DEFERRABLE": 12,
-	"CONSTR_ATTR_DEFERRED":       13,
-	"CONSTR_ATTR_IMMEDIATE":      14,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// ConstrType(n) for a number n that is no value.
 func (x ConstrType) String() string {
-	if s, ok := ConstrType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_ConstrType_names) {
+		return _ConstrType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "ConstrType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x ConstrType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *ConstrType) UnmarshalText(b []byte) error {
-	if v, ok := ConstrType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x ConstrType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_ConstrType_names) {
+		return []byte(_ConstrType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"ConstrType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *ConstrType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "CONSTR_NULL":
+		*x = ConstrNull
+	case "CONSTR_NOTNULL":
+		*x = ConstrNotNull
+	case "CONSTR_DEFAULT":
+		*x = ConstrDefault
+	case "CONSTR_IDENTITY":
+		*x = ConstrIdentity
+	case "CONSTR_GENERATED":
+		*x = ConstrGenerated
+	case "CONSTR_CHECK":
+		*x = ConstrCheck
+	case "CONSTR_PRIMARY":
+		*x = ConstrPrimary
+	case "CONSTR_UNIQUE":
+		*x = ConstrUnique
+	case "CONSTR_EXCLUSION":
+		*x = ConstrExclusion
+	case "CONSTR_FOREIGN":
+		*x = ConstrForeign
+	case "CONSTR_ATTR_DEFERRABLE":
+		*x = ConstrAttrDeferrable
+	case "CONSTR_ATTR_NOT_DEFERRABLE":
+		*x = ConstrAttrNotDeferrable
+	case "CONSTR_ATTR_DEFERRED":
+		*x = ConstrAttrDeferred
+	case "CONSTR_ATTR_IMMEDIATE":
+		*x = ConstrAttrImmediate
+	default:
 		return &enumError{"ConstrType", string(b)}
 	}
-	*x = ConstrType(n)
 	return nil
 }
 
-var ViewCheckOption_name = map[ViewCheckOption]string{
-	0: "VIEW_CHECK_OPTION_UNDEFINED",
-	1: "NO_CHECK_OPTION",
-	2: "LOCAL_CHECK_OPTION",
-	3: "CASCADED_CHECK_OPTION",
+var _ViewCheckOption_names = [...]string{
+	NoCheckOption:       "NO_CHECK_OPTION",
+	LocalCheckOption:    "LOCAL_CHECK_OPTION",
+	CascadedCheckOption: "CASCADED_CHECK_OPTION",
 }
 
-var ViewCheckOption_value = map[string]ViewCheckOption{
-	"VIEW_CHECK_OPTION_UNDEFINED": 0,
-	"NO_CHECK_OPTION":             1,
-	"LOCAL_CHECK_OPTION":          2,
-	"CASCADED_CHECK_OPTION":       3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// ViewCheckOption(n) for a number n that is no value.
 func (x ViewCheckOption) String() string {
-	if s, ok := ViewCheckOption_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_ViewCheckOption_names) {
+		return _ViewCheckOption_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "ViewCheckOption(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x ViewCheckOption) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *ViewCheckOption) UnmarshalText(b []byte) error {
-	if v, ok := ViewCheckOption_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x ViewCheckOption) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_ViewCheckOption_names) {
+		return []byte(_ViewCheckOption_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"ViewCheckOption", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *ViewCheckOption) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "NO_CHECK_OPTION":
+		*x = NoCheckOption
+	case "LOCAL_CHECK_OPTION":
+		*x = LocalCheckOption
+	case "CASCADED_CHECK_OPTION":
+		*x = CascadedCheckOption
+	default:
 		return &enumError{"ViewCheckOption", string(b)}
 	}
-	*x = ViewCheckOption(n)
 	return nil
 }
 
-var OnCommitAction_name = map[OnCommitAction]string{
-	0: "ON_COMMIT_ACTION_UNDEFINED",
-	1: "ONCOMMIT_NOOP",
-	2: "ONCOMMIT_PRESERVE_ROWS",
-	3: "ONCOMMIT_DELETE_ROWS",
-	4: "ONCOMMIT_DROP",
+var _OnCommitAction_names = [...]string{
+	OnCommitNoop:         "ONCOMMIT_NOOP",
+	OnCommitPreserveRows: "ONCOMMIT_PRESERVE_ROWS",
+	OnCommitDeleteRows:   "ONCOMMIT_DELETE_ROWS",
+	OnCommitDrop:         "ONCOMMIT_DROP",
 }
 
-var OnCommitAction_value = map[string]OnCommitAction{
-	"ON_COMMIT_ACTION_UNDEFINED": 0,
-	"ONCOMMIT_NOOP":              1,
-	"ONCOMMIT_PRESERVE_ROWS":     2,
-	"ONCOMMIT_DELETE_ROWS":       3,
-	"ONCOMMIT_DROP":              4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// OnCommitAction(n) for a number n that is no value.
 func (x OnCommitAction) String() string {
-	if s, ok := OnCommitAction_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_OnCommitAction_names) {
+		return _OnCommitAction_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "OnCommitAction(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x OnCommitAction) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *OnCommitAction) UnmarshalText(b []byte) error {
-	if v, ok := OnCommitAction_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x OnCommitAction) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_OnCommitAction_names) {
+		return []byte(_OnCommitAction_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"OnCommitAction", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *OnCommitAction) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "ONCOMMIT_NOOP":
+		*x = OnCommitNoop
+	case "ONCOMMIT_PRESERVE_ROWS":
+		*x = OnCommitPreserveRows
+	case "ONCOMMIT_DELETE_ROWS":
+		*x = OnCommitDeleteRows
+	case "ONCOMMIT_DROP":
+		*x = OnCommitDrop
+	default:
 		return &enumError{"OnCommitAction", string(b)}
 	}
-	*x = OnCommitAction(n)
 	return nil
 }
 
-var CoercionForm_name = map[CoercionForm]string{
-	0: "COERCION_FORM_UNDEFINED",
-	1: "COERCE_EXPLICIT_CALL",
-	2: "COERCE_EXPLICIT_CAST",
-	3: "COERCE_IMPLICIT_CAST",
-	4: "COERCE_SQL_SYNTAX",
+var _CoercionForm_names = [...]string{
+	CoerceExplicitCall: "COERCE_EXPLICIT_CALL",
+	CoerceExplicitCast: "COERCE_EXPLICIT_CAST",
+	CoerceImplicitCast: "COERCE_IMPLICIT_CAST",
+	CoerceSQLSyntax:    "COERCE_SQL_SYNTAX",
 }
 
-var CoercionForm_value = map[string]CoercionForm{
-	"COERCION_FORM_UNDEFINED": 0,
-	"COERCE_EXPLICIT_CALL":    1,
-	"COERCE_EXPLICIT_CAST":    2,
-	"COERCE_IMPLICIT_CAST":    3,
-	"COERCE_SQL_SYNTAX":       4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// CoercionForm(n) for a number n that is no value.
 func (x CoercionForm) String() string {
-	if s, ok := CoercionForm_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_CoercionForm_names) {
+		return _CoercionForm_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "CoercionForm(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x CoercionForm) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *CoercionForm) UnmarshalText(b []byte) error {
-	if v, ok := CoercionForm_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x CoercionForm) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_CoercionForm_names) {
+		return []byte(_CoercionForm_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"CoercionForm", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *CoercionForm) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "COERCE_EXPLICIT_CALL":
+		*x = CoerceExplicitCall
+	case "COERCE_EXPLICIT_CAST":
+		*x = CoerceExplicitCast
+	case "COERCE_IMPLICIT_CAST":
+		*x = CoerceImplicitCast
+	case "COERCE_SQL_SYNTAX":
+		*x = CoerceSQLSyntax
+	default:
 		return &enumError{"CoercionForm", string(b)}
 	}
-	*x = CoercionForm(n)
 	return nil
 }
 
-var BoolExprType_name = map[BoolExprType]string{
-	0: "BOOL_EXPR_TYPE_UNDEFINED",
-	1: "AND_EXPR",
-	2: "OR_EXPR",
-	3: "NOT_EXPR",
+var _BoolExprType_names = [...]string{
+	AndExpr: "AND_EXPR",
+	OrExpr:  "OR_EXPR",
+	NotExpr: "NOT_EXPR",
 }
 
-var BoolExprType_value = map[string]BoolExprType{
-	"BOOL_EXPR_TYPE_UNDEFINED": 0,
-	"AND_EXPR":                 1,
-	"OR_EXPR":                  2,
-	"NOT_EXPR":                 3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// BoolExprType(n) for a number n that is no value.
 func (x BoolExprType) String() string {
-	if s, ok := BoolExprType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_BoolExprType_names) {
+		return _BoolExprType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "BoolExprType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x BoolExprType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *BoolExprType) UnmarshalText(b []byte) error {
-	if v, ok := BoolExprType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x BoolExprType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_BoolExprType_names) {
+		return []byte(_BoolExprType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"BoolExprType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *BoolExprType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "AND_EXPR":
+		*x = AndExpr
+	case "OR_EXPR":
+		*x = OrExpr
+	case "NOT_EXPR":
+		*x = NotExpr
+	default:
 		return &enumError{"BoolExprType", string(b)}
 	}
-	*x = BoolExprType(n)
 	return nil
 }
 
-var SubLinkType_name = map[SubLinkType]string{
-	0: "SUB_LINK_TYPE_UNDEFINED",
-	1: "EXISTS_SUBLINK",
-	2: "ALL_SUBLINK",
-	3: "ANY_SUBLINK",
-	4: "ROWCOMPARE_SUBLINK",
-	5: "EXPR_SUBLINK",
-	6: "MULTIEXPR_SUBLINK",
-	7: "ARRAY_SUBLINK",
-	8: "CTE_SUBLINK",
+var _SubLinkType_names = [...]string{
+	ExistsSubLink:     "EXISTS_SUBLINK",
+	AllSubLink:        "ALL_SUBLINK",
+	AnySubLink:        "ANY_SUBLINK",
+	RowCompareSubLink: "ROWCOMPARE_SUBLINK",
+	ExprSubLink:       "EXPR_SUBLINK",
+	MultiExprSubLink:  "MULTIEXPR_SUBLINK",
+	ArraySubLink:      "ARRAY_SUBLINK",
+	CTESubLink:        "CTE_SUBLINK",
 }
 
-var SubLinkType_value = map[string]SubLinkType{
-	"SUB_LINK_TYPE_UNDEFINED": 0,
-	"EXISTS_SUBLINK":          1,
-	"ALL_SUBLINK":             2,
-	"ANY_SUBLINK":             3,
-	"ROWCOMPARE_SUBLINK":      4,
-	"EXPR_SUBLINK":            5,
-	"MULTIEXPR_SUBLINK":       6,
-	"ARRAY_SUBLINK":           7,
-	"CTE_SUBLINK":             8,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// SubLinkType(n) for a number n that is no value.
 func (x SubLinkType) String() string {
-	if s, ok := SubLinkType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_SubLinkType_names) {
+		return _SubLinkType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "SubLinkType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x SubLinkType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *SubLinkType) UnmarshalText(b []byte) error {
-	if v, ok := SubLinkType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x SubLinkType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_SubLinkType_names) {
+		return []byte(_SubLinkType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"SubLinkType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *SubLinkType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "EXISTS_SUBLINK":
+		*x = ExistsSubLink
+	case "ALL_SUBLINK":
+		*x = AllSubLink
+	case "ANY_SUBLINK":
+		*x = AnySubLink
+	case "ROWCOMPARE_SUBLINK":
+		*x = RowCompareSubLink
+	case "EXPR_SUBLINK":
+		*x = ExprSubLink
+	case "MULTIEXPR_SUBLINK":
+		*x = MultiExprSubLink
+	case "ARRAY_SUBLINK":
+		*x = ArraySubLink
+	case "CTE_SUBLINK":
+		*x = CTESubLink
+	default:
 		return &enumError{"SubLinkType", string(b)}
 	}
-	*x = SubLinkType(n)
 	return nil
 }
 
-var MinMaxOp_name = map[MinMaxOp]string{
-	0: "MIN_MAX_OP_UNDEFINED",
-	1: "IS_GREATEST",
-	2: "IS_LEAST",
+var _MinMaxOp_names = [...]string{
+	IsGreatest: "IS_GREATEST",
+	IsLeast:    "IS_LEAST",
 }
 
-var MinMaxOp_value = map[string]MinMaxOp{
-	"MIN_MAX_OP_UNDEFINED": 0,
-	"IS_GREATEST":          1,
-	"IS_LEAST":             2,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// MinMaxOp(n) for a number n that is no value.
 func (x MinMaxOp) String() string {
-	if s, ok := MinMaxOp_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_MinMaxOp_names) {
+		return _MinMaxOp_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "MinMaxOp(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x MinMaxOp) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *MinMaxOp) UnmarshalText(b []byte) error {
-	if v, ok := MinMaxOp_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x MinMaxOp) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_MinMaxOp_names) {
+		return []byte(_MinMaxOp_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"MinMaxOp", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *MinMaxOp) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "IS_GREATEST":
+		*x = IsGreatest
+	case "IS_LEAST":
+		*x = IsLeast
+	default:
 		return &enumError{"MinMaxOp", string(b)}
 	}
-	*x = MinMaxOp(n)
 	return nil
 }
 
-var SQLValueFunctionOp_name = map[SQLValueFunctionOp]string{
-	0:  "SQLVALUE_FUNCTION_OP_UNDEFINED",
-	1:  "SVFOP_CURRENT_DATE",
-	2:  "SVFOP_CURRENT_TIME",
-	3:  "SVFOP_CURRENT_TIME_N",
-	4:  "SVFOP_CURRENT_TIMESTAMP",
-	5:  "SVFOP_CURRENT_TIMESTAMP_N",
-	6:  "SVFOP_LOCALTIME",
-	7:  "SVFOP_LOCALTIME_N",
-	8:  "SVFOP_LOCALTIMESTAMP",
-	9:  "SVFOP_LOCALTIMESTAMP_N",
-	10: "SVFOP_CURRENT_ROLE",
-	11: "SVFOP_CURRENT_USER",
-	12: "SVFOP_USER",
-	13: "SVFOP_SESSION_USER",
-	14: "SVFOP_CURRENT_CATALOG",
-	15: "SVFOP_CURRENT_SCHEMA",
+var _SQLValueFunctionOp_names = [...]string{
+	SVFOpCurrentDate:       "SVFOP_CURRENT_DATE",
+	SVFOpCurrentTime:       "SVFOP_CURRENT_TIME",
+	SVFOpCurrentTimeN:      "SVFOP_CURRENT_TIME_N",
+	SVFOpCurrentTimestamp:  "SVFOP_CURRENT_TIMESTAMP",
+	SVFOpCurrentTimestampN: "SVFOP_CURRENT_TIMESTAMP_N",
+	SVFOpLocalTime:         "SVFOP_LOCALTIME",
+	SVFOpLocalTimeN:        "SVFOP_LOCALTIME_N",
+	SVFOpLocalTimestamp:    "SVFOP_LOCALTIMESTAMP",
+	SVFOpLocalTimestampN:   "SVFOP_LOCALTIMESTAMP_N",
+	SVFOpCurrentRole:       "SVFOP_CURRENT_ROLE",
+	SVFOpCurrentUser:       "SVFOP_CURRENT_USER",
+	SVFOpUser:              "SVFOP_USER",
+	SVFOpSessionUser:       "SVFOP_SESSION_USER",
+	SVFOpCurrentCatalog:    "SVFOP_CURRENT_CATALOG",
+	SVFOpCurrentSchema:     "SVFOP_CURRENT_SCHEMA",
 }
 
-var SQLValueFunctionOp_value = map[string]SQLValueFunctionOp{
-	"SQLVALUE_FUNCTION_OP_UNDEFINED": 0,
-	"SVFOP_CURRENT_DATE":             1,
-	"SVFOP_CURRENT_TIME":             2,
-	"SVFOP_CURRENT_TIME_N":           3,
-	"SVFOP_CURRENT_TIMESTAMP":        4,
-	"SVFOP_CURRENT_TIMESTAMP_N":      5,
-	"SVFOP_LOCALTIME":                6,
-	"SVFOP_LOCALTIME_N":              7,
-	"SVFOP_LOCALTIMESTAMP":           8,
-	"SVFOP_LOCALTIMESTAMP_N":         9,
-	"SVFOP_CURRENT_ROLE":             10,
-	"SVFOP_CURRENT_USER":             11,
-	"SVFOP_USER":                     12,
-	"SVFOP_SESSION_USER":             13,
-	"SVFOP_CURRENT_CATALOG":          14,
-	"SVFOP_CURRENT_SCHEMA":           15,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// SQLValueFunctionOp(n) for a number n that is no value.
 func (x SQLValueFunctionOp) String() string {
-	if s, ok := SQLValueFunctionOp_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_SQLValueFunctionOp_names) {
+		return _SQLValueFunctionOp_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "SQLValueFunctionOp(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x SQLValueFunctionOp) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *SQLValueFunctionOp) UnmarshalText(b []byte) error {
-	if v, ok := SQLValueFunctionOp_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x SQLValueFunctionOp) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_SQLValueFunctionOp_names) {
+		return []byte(_SQLValueFunctionOp_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"SQLValueFunctionOp", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *SQLValueFunctionOp) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "SVFOP_CURRENT_DATE":
+		*x = SVFOpCurrentDate
+	case "SVFOP_CURRENT_TIME":
+		*x = SVFOpCurrentTime
+	case "SVFOP_CURRENT_TIME_N":
+		*x = SVFOpCurrentTimeN
+	case "SVFOP_CURRENT_TIMESTAMP":
+		*x = SVFOpCurrentTimestamp
+	case "SVFOP_CURRENT_TIMESTAMP_N":
+		*x = SVFOpCurrentTimestampN
+	case "SVFOP_LOCALTIME":
+		*x = SVFOpLocalTime
+	case "SVFOP_LOCALTIME_N":
+		*x = SVFOpLocalTimeN
+	case "SVFOP_LOCALTIMESTAMP":
+		*x = SVFOpLocalTimestamp
+	case "SVFOP_LOCALTIMESTAMP_N":
+		*x = SVFOpLocalTimestampN
+	case "SVFOP_CURRENT_ROLE":
+		*x = SVFOpCurrentRole
+	case "SVFOP_CURRENT_USER":
+		*x = SVFOpCurrentUser
+	case "SVFOP_USER":
+		*x = SVFOpUser
+	case "SVFOP_SESSION_USER":
+		*x = SVFOpSessionUser
+	case "SVFOP_CURRENT_CATALOG":
+		*x = SVFOpCurrentCatalog
+	case "SVFOP_CURRENT_SCHEMA":
+		*x = SVFOpCurrentSchema
+	default:
 		return &enumError{"SQLValueFunctionOp", string(b)}
 	}
-	*x = SQLValueFunctionOp(n)
 	return nil
 }
 
-var XmlExprOp_name = map[XmlExprOp]string{
-	0: "XML_EXPR_OP_UNDEFINED",
-	1: "IS_XMLCONCAT",
-	2: "IS_XMLELEMENT",
-	3: "IS_XMLFOREST",
-	4: "IS_XMLPARSE",
-	5: "IS_XMLPI",
-	6: "IS_XMLROOT",
-	7: "IS_XMLSERIALIZE",
-	8: "IS_DOCUMENT",
+var _XmlExprOp_names = [...]string{
+	IsXMLConcat:    "IS_XMLCONCAT",
+	IsXMLElement:   "IS_XMLELEMENT",
+	IsXMLForest:    "IS_XMLFOREST",
+	IsXMLParse:     "IS_XMLPARSE",
+	IsXMLPI:        "IS_XMLPI",
+	IsXMLRoot:      "IS_XMLROOT",
+	IsXMLSerialize: "IS_XMLSERIALIZE",
+	IsDocument:     "IS_DOCUMENT",
 }
 
-var XmlExprOp_value = map[string]XmlExprOp{
-	"XML_EXPR_OP_UNDEFINED": 0,
-	"IS_XMLCONCAT":          1,
-	"IS_XMLELEMENT":         2,
-	"IS_XMLFOREST":          3,
-	"IS_XMLPARSE":           4,
-	"IS_XMLPI":              5,
-	"IS_XMLROOT":            6,
-	"IS_XMLSERIALIZE":       7,
-	"IS_DOCUMENT":           8,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// XmlExprOp(n) for a number n that is no value.
 func (x XmlExprOp) String() string {
-	if s, ok := XmlExprOp_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_XmlExprOp_names) {
+		return _XmlExprOp_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "XmlExprOp(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x XmlExprOp) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *XmlExprOp) UnmarshalText(b []byte) error {
-	if v, ok := XmlExprOp_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x XmlExprOp) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_XmlExprOp_names) {
+		return []byte(_XmlExprOp_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"XmlExprOp", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *XmlExprOp) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "IS_XMLCONCAT":
+		*x = IsXMLConcat
+	case "IS_XMLELEMENT":
+		*x = IsXMLElement
+	case "IS_XMLFOREST":
+		*x = IsXMLForest
+	case "IS_XMLPARSE":
+		*x = IsXMLParse
+	case "IS_XMLPI":
+		*x = IsXMLPI
+	case "IS_XMLROOT":
+		*x = IsXMLRoot
+	case "IS_XMLSERIALIZE":
+		*x = IsXMLSerialize
+	case "IS_DOCUMENT":
+		*x = IsDocument
+	default:
 		return &enumError{"XmlExprOp", string(b)}
 	}
-	*x = XmlExprOp(n)
 	return nil
 }
 
-var XmlOptionType_name = map[XmlOptionType]string{
-	0: "XML_OPTION_TYPE_UNDEFINED",
-	1: "XMLOPTION_DOCUMENT",
-	2: "XMLOPTION_CONTENT",
+var _XmlOptionType_names = [...]string{
+	XMLOptionDocument: "XMLOPTION_DOCUMENT",
+	XMLOptionContent:  "XMLOPTION_CONTENT",
 }
 
-var XmlOptionType_value = map[string]XmlOptionType{
-	"XML_OPTION_TYPE_UNDEFINED": 0,
-	"XMLOPTION_DOCUMENT":        1,
-	"XMLOPTION_CONTENT":         2,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// XmlOptionType(n) for a number n that is no value.
 func (x XmlOptionType) String() string {
-	if s, ok := XmlOptionType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_XmlOptionType_names) {
+		return _XmlOptionType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "XmlOptionType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x XmlOptionType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *XmlOptionType) UnmarshalText(b []byte) error {
-	if v, ok := XmlOptionType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x XmlOptionType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_XmlOptionType_names) {
+		return []byte(_XmlOptionType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"XmlOptionType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *XmlOptionType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "XMLOPTION_DOCUMENT":
+		*x = XMLOptionDocument
+	case "XMLOPTION_CONTENT":
+		*x = XMLOptionContent
+	default:
 		return &enumError{"XmlOptionType", string(b)}
 	}
-	*x = XmlOptionType(n)
 	return nil
 }
 
-var JsonEncoding_name = map[JsonEncoding]string{
-	0: "JSON_ENCODING_UNDEFINED",
-	1: "JS_ENC_DEFAULT",
-	2: "JS_ENC_UTF8",
-	3: "JS_ENC_UTF16",
-	4: "JS_ENC_UTF32",
+var _JsonEncoding_names = [...]string{
+	JSEncDefault: "JS_ENC_DEFAULT",
+	JSEncUTF8:    "JS_ENC_UTF8",
+	JSEncUTF16:   "JS_ENC_UTF16",
+	JSEncUTF32:   "JS_ENC_UTF32",
 }
 
-var JsonEncoding_value = map[string]JsonEncoding{
-	"JSON_ENCODING_UNDEFINED": 0,
-	"JS_ENC_DEFAULT":          1,
-	"JS_ENC_UTF8":             2,
-	"JS_ENC_UTF16":            3,
-	"JS_ENC_UTF32":            4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonEncoding(n) for a number n that is no value.
 func (x JsonEncoding) String() string {
-	if s, ok := JsonEncoding_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonEncoding_names) {
+		return _JsonEncoding_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonEncoding(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonEncoding) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonEncoding) UnmarshalText(b []byte) error {
-	if v, ok := JsonEncoding_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonEncoding) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonEncoding_names) {
+		return []byte(_JsonEncoding_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonEncoding", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonEncoding) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JS_ENC_DEFAULT":
+		*x = JSEncDefault
+	case "JS_ENC_UTF8":
+		*x = JSEncUTF8
+	case "JS_ENC_UTF16":
+		*x = JSEncUTF16
+	case "JS_ENC_UTF32":
+		*x = JSEncUTF32
+	default:
 		return &enumError{"JsonEncoding", string(b)}
 	}
-	*x = JsonEncoding(n)
 	return nil
 }
 
-var JsonFormatType_name = map[JsonFormatType]string{
-	0: "JSON_FORMAT_TYPE_UNDEFINED",
-	1: "JS_FORMAT_DEFAULT",
-	2: "JS_FORMAT_JSON",
-	3: "JS_FORMAT_JSONB",
+var _JsonFormatType_names = [...]string{
+	JSFormatDefault: "JS_FORMAT_DEFAULT",
+	JSFormatJSON:    "JS_FORMAT_JSON",
+	JSFormatJSONB:   "JS_FORMAT_JSONB",
 }
 
-var JsonFormatType_value = map[string]JsonFormatType{
-	"JSON_FORMAT_TYPE_UNDEFINED": 0,
-	"JS_FORMAT_DEFAULT":          1,
-	"JS_FORMAT_JSON":             2,
-	"JS_FORMAT_JSONB":            3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonFormatType(n) for a number n that is no value.
 func (x JsonFormatType) String() string {
-	if s, ok := JsonFormatType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonFormatType_names) {
+		return _JsonFormatType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonFormatType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonFormatType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonFormatType) UnmarshalText(b []byte) error {
-	if v, ok := JsonFormatType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonFormatType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonFormatType_names) {
+		return []byte(_JsonFormatType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonFormatType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonFormatType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JS_FORMAT_DEFAULT":
+		*x = JSFormatDefault
+	case "JS_FORMAT_JSON":
+		*x = JSFormatJSON
+	case "JS_FORMAT_JSONB":
+		*x = JSFormatJSONB
+	default:
 		return &enumError{"JsonFormatType", string(b)}
 	}
-	*x = JsonFormatType(n)
 	return nil
 }
 
-var JsonValueType_name = map[JsonValueType]string{
-	0: "JSON_VALUE_TYPE_UNDEFINED",
-	1: "JS_TYPE_ANY",
-	2: "JS_TYPE_OBJECT",
-	3: "JS_TYPE_ARRAY",
-	4: "JS_TYPE_SCALAR",
+var _JsonValueType_names = [...]string{
+	JSTypeAny:    "JS_TYPE_ANY",
+	JSTypeObject: "JS_TYPE_OBJECT",
+	JSTypeArray:  "JS_TYPE_ARRAY",
+	JSTypeScalar: "JS_TYPE_SCALAR",
 }
 
-var JsonValueType_value = map[string]JsonValueType{
-	"JSON_VALUE_TYPE_UNDEFINED": 0,
-	"JS_TYPE_ANY":               1,
-	"JS_TYPE_OBJECT":            2,
-	"JS_TYPE_ARRAY":             3,
-	"JS_TYPE_SCALAR":            4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonValueType(n) for a number n that is no value.
 func (x JsonValueType) String() string {
-	if s, ok := JsonValueType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonValueType_names) {
+		return _JsonValueType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonValueType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonValueType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonValueType) UnmarshalText(b []byte) error {
-	if v, ok := JsonValueType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonValueType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonValueType_names) {
+		return []byte(_JsonValueType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonValueType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonValueType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JS_TYPE_ANY":
+		*x = JSTypeAny
+	case "JS_TYPE_OBJECT":
+		*x = JSTypeObject
+	case "JS_TYPE_ARRAY":
+		*x = JSTypeArray
+	case "JS_TYPE_SCALAR":
+		*x = JSTypeScalar
+	default:
 		return &enumError{"JsonValueType", string(b)}
 	}
-	*x = JsonValueType(n)
 	return nil
 }
 
-var JsonWrapper_name = map[JsonWrapper]string{
-	0: "JSON_WRAPPER_UNDEFINED",
-	1: "JSW_UNSPEC",
-	2: "JSW_NONE",
-	3: "JSW_CONDITIONAL",
-	4: "JSW_UNCONDITIONAL",
+var _JsonWrapper_names = [...]string{
+	JSWUnspec:        "JSW_UNSPEC",
+	JSWNone:          "JSW_NONE",
+	JSWConditional:   "JSW_CONDITIONAL",
+	JSWUnconditional: "JSW_UNCONDITIONAL",
 }
 
-var JsonWrapper_value = map[string]JsonWrapper{
-	"JSON_WRAPPER_UNDEFINED": 0,
-	"JSW_UNSPEC":             1,
-	"JSW_NONE":               2,
-	"JSW_CONDITIONAL":        3,
-	"JSW_UNCONDITIONAL":      4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonWrapper(n) for a number n that is no value.
 func (x JsonWrapper) String() string {
-	if s, ok := JsonWrapper_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonWrapper_names) {
+		return _JsonWrapper_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonWrapper(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonWrapper) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonWrapper) UnmarshalText(b []byte) error {
-	if v, ok := JsonWrapper_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonWrapper) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonWrapper_names) {
+		return []byte(_JsonWrapper_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonWrapper", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonWrapper) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JSW_UNSPEC":
+		*x = JSWUnspec
+	case "JSW_NONE":
+		*x = JSWNone
+	case "JSW_CONDITIONAL":
+		*x = JSWConditional
+	case "JSW_UNCONDITIONAL":
+		*x = JSWUnconditional
+	default:
 		return &enumError{"JsonWrapper", string(b)}
 	}
-	*x = JsonWrapper(n)
 	return nil
 }
 
-var JsonBehaviorType_name = map[JsonBehaviorType]string{
-	0: "JSON_BEHAVIOR_TYPE_UNDEFINED",
-	1: "JSON_BEHAVIOR_NULL",
-	2: "JSON_BEHAVIOR_ERROR",
-	3: "JSON_BEHAVIOR_EMPTY",
-	4: "JSON_BEHAVIOR_TRUE",
-	5: "JSON_BEHAVIOR_FALSE",
-	6: "JSON_BEHAVIOR_UNKNOWN",
-	7: "JSON_BEHAVIOR_EMPTY_ARRAY",
-	8: "JSON_BEHAVIOR_EMPTY_OBJECT",
-	9: "JSON_BEHAVIOR_DEFAULT",
+var _JsonBehaviorType_names = [...]string{
+	JSONBehaviorNull:        "JSON_BEHAVIOR_NULL",
+	JSONBehaviorError:       "JSON_BEHAVIOR_ERROR",
+	JSONBehaviorEmpty:       "JSON_BEHAVIOR_EMPTY",
+	JSONBehaviorTrue:        "JSON_BEHAVIOR_TRUE",
+	JSONBehaviorFalse:       "JSON_BEHAVIOR_FALSE",
+	JSONBehaviorUnknown:     "JSON_BEHAVIOR_UNKNOWN",
+	JSONBehaviorEmptyArray:  "JSON_BEHAVIOR_EMPTY_ARRAY",
+	JSONBehaviorEmptyObject: "JSON_BEHAVIOR_EMPTY_OBJECT",
+	JSONBehaviorDefault:     "JSON_BEHAVIOR_DEFAULT",
 }
 
-var JsonBehaviorType_value = map[string]JsonBehaviorType{
-	"JSON_BEHAVIOR_TYPE_UNDEFINED": 0,
-	"JSON_BEHAVIOR_NULL":           1,
-	"JSON_BEHAVIOR_ERROR":          2,
-	"JSON_BEHAVIOR_EMPTY":          3,
-	"JSON_BEHAVIOR_TRUE":           4,
-	"JSON_BEHAVIOR_FALSE":          5,
-	"JSON_BEHAVIOR_UNKNOWN":        6,
-	"JSON_BEHAVIOR_EMPTY_ARRAY":    7,
-	"JSON_BEHAVIOR_EMPTY_OBJECT":   8,
-	"JSON_BEHAVIOR_DEFAULT":        9,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonBehaviorType(n) for a number n that is no value.
 func (x JsonBehaviorType) String() string {
-	if s, ok := JsonBehaviorType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonBehaviorType_names) {
+		return _JsonBehaviorType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonBehaviorType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonBehaviorType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonBehaviorType) UnmarshalText(b []byte) error {
-	if v, ok := JsonBehaviorType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonBehaviorType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonBehaviorType_names) {
+		return []byte(_JsonBehaviorType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonBehaviorType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonBehaviorType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JSON_BEHAVIOR_NULL":
+		*x = JSONBehaviorNull
+	case "JSON_BEHAVIOR_ERROR":
+		*x = JSONBehaviorError
+	case "JSON_BEHAVIOR_EMPTY":
+		*x = JSONBehaviorEmpty
+	case "JSON_BEHAVIOR_TRUE":
+		*x = JSONBehaviorTrue
+	case "JSON_BEHAVIOR_FALSE":
+		*x = JSONBehaviorFalse
+	case "JSON_BEHAVIOR_UNKNOWN":
+		*x = JSONBehaviorUnknown
+	case "JSON_BEHAVIOR_EMPTY_ARRAY":
+		*x = JSONBehaviorEmptyArray
+	case "JSON_BEHAVIOR_EMPTY_OBJECT":
+		*x = JSONBehaviorEmptyObject
+	case "JSON_BEHAVIOR_DEFAULT":
+		*x = JSONBehaviorDefault
+	default:
 		return &enumError{"JsonBehaviorType", string(b)}
 	}
-	*x = JsonBehaviorType(n)
 	return nil
 }
 
-var JsonExprOp_name = map[JsonExprOp]string{
-	0: "JSON_EXPR_OP_UNDEFINED",
-	1: "JSON_EXISTS_OP",
-	2: "JSON_QUERY_OP",
-	3: "JSON_VALUE_OP",
-	4: "JSON_TABLE_OP",
+var _JsonExprOp_names = [...]string{
+	JSONExistsOp: "JSON_EXISTS_OP",
+	JSONQueryOp:  "JSON_QUERY_OP",
+	JSONValueOp:  "JSON_VALUE_OP",
+	JSONTableOp:  "JSON_TABLE_OP",
 }
 
-var JsonExprOp_value = map[string]JsonExprOp{
-	"JSON_EXPR_OP_UNDEFINED": 0,
-	"JSON_EXISTS_OP":         1,
-	"JSON_QUERY_OP":          2,
-	"JSON_VALUE_OP":          3,
-	"JSON_TABLE_OP":          4,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JsonExprOp(n) for a number n that is no value.
 func (x JsonExprOp) String() string {
-	if s, ok := JsonExprOp_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JsonExprOp_names) {
+		return _JsonExprOp_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JsonExprOp(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JsonExprOp) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JsonExprOp) UnmarshalText(b []byte) error {
-	if v, ok := JsonExprOp_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JsonExprOp) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JsonExprOp_names) {
+		return []byte(_JsonExprOp_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JsonExprOp", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JsonExprOp) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JSON_EXISTS_OP":
+		*x = JSONExistsOp
+	case "JSON_QUERY_OP":
+		*x = JSONQueryOp
+	case "JSON_VALUE_OP":
+		*x = JSONValueOp
+	case "JSON_TABLE_OP":
+		*x = JSONTableOp
+	default:
 		return &enumError{"JsonExprOp", string(b)}
 	}
-	*x = JsonExprOp(n)
 	return nil
 }
 
-var NullTestType_name = map[NullTestType]string{
-	0: "NULL_TEST_TYPE_UNDEFINED",
-	1: "IS_NULL",
-	2: "IS_NOT_NULL",
+var _NullTestType_names = [...]string{
+	IsNull:    "IS_NULL",
+	IsNotNull: "IS_NOT_NULL",
 }
 
-var NullTestType_value = map[string]NullTestType{
-	"NULL_TEST_TYPE_UNDEFINED": 0,
-	"IS_NULL":                  1,
-	"IS_NOT_NULL":              2,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// NullTestType(n) for a number n that is no value.
 func (x NullTestType) String() string {
-	if s, ok := NullTestType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_NullTestType_names) {
+		return _NullTestType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "NullTestType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x NullTestType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *NullTestType) UnmarshalText(b []byte) error {
-	if v, ok := NullTestType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x NullTestType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_NullTestType_names) {
+		return []byte(_NullTestType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"NullTestType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *NullTestType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "IS_NULL":
+		*x = IsNull
+	case "IS_NOT_NULL":
+		*x = IsNotNull
+	default:
 		return &enumError{"NullTestType", string(b)}
 	}
-	*x = NullTestType(n)
 	return nil
 }
 
-var BoolTestType_name = map[BoolTestType]string{
-	0: "BOOL_TEST_TYPE_UNDEFINED",
-	1: "IS_TRUE",
-	2: "IS_NOT_TRUE",
-	3: "IS_FALSE",
-	4: "IS_NOT_FALSE",
-	5: "IS_UNKNOWN",
-	6: "IS_NOT_UNKNOWN",
+var _BoolTestType_names = [...]string{
+	IsTrue:       "IS_TRUE",
+	IsNotTrue:    "IS_NOT_TRUE",
+	IsFalse:      "IS_FALSE",
+	IsNotFalse:   "IS_NOT_FALSE",
+	IsUnknown:    "IS_UNKNOWN",
+	IsNotUnknown: "IS_NOT_UNKNOWN",
 }
 
-var BoolTestType_value = map[string]BoolTestType{
-	"BOOL_TEST_TYPE_UNDEFINED": 0,
-	"IS_TRUE":                  1,
-	"IS_NOT_TRUE":              2,
-	"IS_FALSE":                 3,
-	"IS_NOT_FALSE":             4,
-	"IS_UNKNOWN":               5,
-	"IS_NOT_UNKNOWN":           6,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// BoolTestType(n) for a number n that is no value.
 func (x BoolTestType) String() string {
-	if s, ok := BoolTestType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_BoolTestType_names) {
+		return _BoolTestType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "BoolTestType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x BoolTestType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *BoolTestType) UnmarshalText(b []byte) error {
-	if v, ok := BoolTestType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x BoolTestType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_BoolTestType_names) {
+		return []byte(_BoolTestType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"BoolTestType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *BoolTestType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "IS_TRUE":
+		*x = IsTrue
+	case "IS_NOT_TRUE":
+		*x = IsNotTrue
+	case "IS_FALSE":
+		*x = IsFalse
+	case "IS_NOT_FALSE":
+		*x = IsNotFalse
+	case "IS_UNKNOWN":
+		*x = IsUnknown
+	case "IS_NOT_UNKNOWN":
+		*x = IsNotUnknown
+	default:
 		return &enumError{"BoolTestType", string(b)}
 	}
-	*x = BoolTestType(n)
 	return nil
 }
 
-var JoinType_name = map[JoinType]string{
-	0: "JOIN_TYPE_UNDEFINED",
-	1: "JOIN_INNER",
-	2: "JOIN_LEFT",
-	3: "JOIN_FULL",
-	4: "JOIN_RIGHT",
-	5: "JOIN_SEMI",
-	6: "JOIN_ANTI",
-	7: "JOIN_RIGHT_ANTI",
-	8: "JOIN_UNIQUE_OUTER",
-	9: "JOIN_UNIQUE_INNER",
+var _JoinType_names = [...]string{
+	JoinInner:       "JOIN_INNER",
+	JoinLeft:        "JOIN_LEFT",
+	JoinFull:        "JOIN_FULL",
+	JoinRight:       "JOIN_RIGHT",
+	JoinSemi:        "JOIN_SEMI",
+	JoinAnti:        "JOIN_ANTI",
+	JoinRightAnti:   "JOIN_RIGHT_ANTI",
+	JoinUniqueOuter: "JOIN_UNIQUE_OUTER",
+	JoinUniqueInner: "JOIN_UNIQUE_INNER",
 }
 
-var JoinType_value = map[string]JoinType{
-	"JOIN_TYPE_UNDEFINED": 0,
-	"JOIN_INNER":          1,
-	"JOIN_LEFT":           2,
-	"JOIN_FULL":           3,
-	"JOIN_RIGHT":          4,
-	"JOIN_SEMI":           5,
-	"JOIN_ANTI":           6,
-	"JOIN_RIGHT_ANTI":     7,
-	"JOIN_UNIQUE_OUTER":   8,
-	"JOIN_UNIQUE_INNER":   9,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// JoinType(n) for a number n that is no value.
 func (x JoinType) String() string {
-	if s, ok := JoinType_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_JoinType_names) {
+		return _JoinType_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "JoinType(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x JoinType) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *JoinType) UnmarshalText(b []byte) error {
-	if v, ok := JoinType_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x JoinType) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_JoinType_names) {
+		return []byte(_JoinType_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"JoinType", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *JoinType) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "JOIN_INNER":
+		*x = JoinInner
+	case "JOIN_LEFT":
+		*x = JoinLeft
+	case "JOIN_FULL":
+		*x = JoinFull
+	case "JOIN_RIGHT":
+		*x = JoinRight
+	case "JOIN_SEMI":
+		*x = JoinSemi
+	case "JOIN_ANTI":
+		*x = JoinAnti
+	case "JOIN_RIGHT_ANTI":
+		*x = JoinRightAnti
+	case "JOIN_UNIQUE_OUTER":
+		*x = JoinUniqueOuter
+	case "JOIN_UNIQUE_INNER":
+		*x = JoinUniqueInner
+	default:
 		return &enumError{"JoinType", string(b)}
 	}
-	*x = JoinType(n)
 	return nil
 }
 
-var LimitOption_name = map[LimitOption]string{
-	0: "LIMIT_OPTION_UNDEFINED",
-	1: "LIMIT_OPTION_DEFAULT",
-	2: "LIMIT_OPTION_COUNT",
-	3: "LIMIT_OPTION_WITH_TIES",
+var _LimitOption_names = [...]string{
+	LimitOptionDefault:  "LIMIT_OPTION_DEFAULT",
+	LimitOptionCount:    "LIMIT_OPTION_COUNT",
+	LimitOptionWithTies: "LIMIT_OPTION_WITH_TIES",
 }
 
-var LimitOption_value = map[string]LimitOption{
-	"LIMIT_OPTION_UNDEFINED": 0,
-	"LIMIT_OPTION_DEFAULT":   1,
-	"LIMIT_OPTION_COUNT":     2,
-	"LIMIT_OPTION_WITH_TIES": 3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// LimitOption(n) for a number n that is no value.
 func (x LimitOption) String() string {
-	if s, ok := LimitOption_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_LimitOption_names) {
+		return _LimitOption_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "LimitOption(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x LimitOption) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *LimitOption) UnmarshalText(b []byte) error {
-	if v, ok := LimitOption_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x LimitOption) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_LimitOption_names) {
+		return []byte(_LimitOption_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"LimitOption", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *LimitOption) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "LIMIT_OPTION_DEFAULT":
+		*x = LimitOptionDefault
+	case "LIMIT_OPTION_COUNT":
+		*x = LimitOptionCount
+	case "LIMIT_OPTION_WITH_TIES":
+		*x = LimitOptionWithTies
+	default:
 		return &enumError{"LimitOption", string(b)}
 	}
-	*x = LimitOption(n)
 	return nil
 }
 
-var LockClauseStrength_name = map[LockClauseStrength]string{
-	0: "LOCK_CLAUSE_STRENGTH_UNDEFINED",
-	1: "LCS_NONE",
-	2: "LCS_FORKEYSHARE",
-	3: "LCS_FORSHARE",
-	4: "LCS_FORNOKEYUPDATE",
-	5: "LCS_FORUPDATE",
+var _LockClauseStrength_names = [...]string{
+	LCSNone:           "LCS_NONE",
+	LCSForKeyShare:    "LCS_FORKEYSHARE",
+	LCSForShare:       "LCS_FORSHARE",
+	LCSForNoKeyUpdate: "LCS_FORNOKEYUPDATE",
+	LCSForUpdate:      "LCS_FORUPDATE",
 }
 
-var LockClauseStrength_value = map[string]LockClauseStrength{
-	"LOCK_CLAUSE_STRENGTH_UNDEFINED": 0,
-	"LCS_NONE":                       1,
-	"LCS_FORKEYSHARE":                2,
-	"LCS_FORSHARE":                   3,
-	"LCS_FORNOKEYUPDATE":             4,
-	"LCS_FORUPDATE":                  5,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// LockClauseStrength(n) for a number n that is no value.
 func (x LockClauseStrength) String() string {
-	if s, ok := LockClauseStrength_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_LockClauseStrength_names) {
+		return _LockClauseStrength_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "LockClauseStrength(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x LockClauseStrength) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *LockClauseStrength) UnmarshalText(b []byte) error {
-	if v, ok := LockClauseStrength_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x LockClauseStrength) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_LockClauseStrength_names) {
+		return []byte(_LockClauseStrength_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"LockClauseStrength", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *LockClauseStrength) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "LCS_NONE":
+		*x = LCSNone
+	case "LCS_FORKEYSHARE":
+		*x = LCSForKeyShare
+	case "LCS_FORSHARE":
+		*x = LCSForShare
+	case "LCS_FORNOKEYUPDATE":
+		*x = LCSForNoKeyUpdate
+	case "LCS_FORUPDATE":
+		*x = LCSForUpdate
+	default:
 		return &enumError{"LockClauseStrength", string(b)}
 	}
-	*x = LockClauseStrength(n)
 	return nil
 }
 
-var LockWaitPolicy_name = map[LockWaitPolicy]string{
-	0: "LOCK_WAIT_POLICY_UNDEFINED",
-	1: "LockWaitBlock",
-	2: "LockWaitSkip",
-	3: "LockWaitError",
+var _LockWaitPolicy_names = [...]string{
+	LockWaitBlock: "LockWaitBlock",
+	LockWaitSkip:  "LockWaitSkip",
+	LockWaitError: "LockWaitError",
 }
 
-var LockWaitPolicy_value = map[string]LockWaitPolicy{
-	"LOCK_WAIT_POLICY_UNDEFINED": 0,
-	"LockWaitBlock":              1,
-	"LockWaitSkip":               2,
-	"LockWaitError":              3,
-}
-
-// String returns the name of x in libpg_query's JSON, or its number when it has none.
+// String returns the PostgreSQL name of x, its name in JSON, or
+// LockWaitPolicy(n) for a number n that is no value.
 func (x LockWaitPolicy) String() string {
-	if s, ok := LockWaitPolicy_name[x]; ok {
-		return s
+	if x >= 0 && int(x) < len(_LockWaitPolicy_names) {
+		return _LockWaitPolicy_names[x]
 	}
-	return strconv.Itoa(int(x))
+	return "LockWaitPolicy(" + strconv.Itoa(int(x)) + ")"
 }
 
 // MarshalText writes x by name, as libpg_query's JSON does.
-func (x LockWaitPolicy) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
-
-// UnmarshalText reads x by name or number.
-func (x *LockWaitPolicy) UnmarshalText(b []byte) error {
-	if v, ok := LockWaitPolicy_value[string(b)]; ok {
-		*x = v
-		return nil
+func (x LockWaitPolicy) MarshalText() ([]byte, error) {
+	if x >= 0 && int(x) < len(_LockWaitPolicy_names) {
+		return []byte(_LockWaitPolicy_names[x]), nil
 	}
-	n, err := strconv.ParseInt(string(b), 10, 32)
-	if err != nil {
+	return nil, &enumError{"LockWaitPolicy", strconv.Itoa(int(x))}
+}
+
+// UnmarshalText reads x by its PostgreSQL name.
+func (x *LockWaitPolicy) UnmarshalText(b []byte) error {
+	switch string(b) {
+	case "LockWaitBlock":
+		*x = LockWaitBlock
+	case "LockWaitSkip":
+		*x = LockWaitSkip
+	case "LockWaitError":
+		*x = LockWaitError
+	default:
 		return &enumError{"LockWaitPolicy", string(b)}
 	}
-	*x = LockWaitPolicy(n)
 	return nil
 }
+
+func (*ColumnDef) node()                 {}
+func (*TableLikeClause) node()           {}
+func (*IndexElem) node()                 {}
+func (*DefElem) node()                   {}
+func (*PartitionElem) node()             {}
+func (*PartitionSpec) node()             {}
+func (*PartitionBoundSpec) node()        {}
+func (*PartitionCmd) node()              {}
+func (*AlterTableStmt) node()            {}
+func (*ReplicaIdentityStmt) node()       {}
+func (*AlterTableCmd) node()             {}
+func (*CreateStmt) node()                {}
+func (*Constraint) node()                {}
+func (*CreateForeignTableStmt) node()    {}
+func (*IndexStmt) node()                 {}
+func (*Alias) node()                     {}
+func (*RangeVar) node()                  {}
+func (*GroupingFunc) node()              {}
+func (*MergeSupportFunc) node()          {}
+func (*NamedArgExpr) node()              {}
+func (*NullIfExpr) node()                {}
+func (*BoolExpr) node()                  {}
+func (*SubLink) node()                   {}
+func (*CaseExpr) node()                  {}
+func (*CaseWhen) node()                  {}
+func (*RowExpr) node()                   {}
+func (*CoalesceExpr) node()              {}
+func (*MinMaxExpr) node()                {}
+func (*SQLValueFunction) node()          {}
+func (*XmlExpr) node()                   {}
+func (*NullTest) node()                  {}
+func (*BooleanTest) node()               {}
+func (*SetToDefault) node()              {}
+func (*JoinExpr) node()                  {}
+func (*TypeName) node()                  {}
+func (*ColumnRef) node()                 {}
+func (*ParamRef) node()                  {}
+func (*A_Expr) node()                    {}
+func (*TypeCast) node()                  {}
+func (*CollateClause) node()             {}
+func (*RoleSpec) node()                  {}
+func (*FuncCall) node()                  {}
+func (*A_Star) node()                    {}
+func (*A_Indices) node()                 {}
+func (*A_Indirection) node()             {}
+func (*A_ArrayExpr) node()               {}
+func (*RangeSubselect) node()            {}
+func (*RangeFunction) node()             {}
+func (*RangeTableFunc) node()            {}
+func (*RangeTableFuncCol) node()         {}
+func (*RangeTableSample) node()          {}
+func (*XmlSerialize) node()              {}
+func (*ParseResult) node()               {}
+func (*Integer) node()                   {}
+func (*Float) node()                     {}
+func (*Boolean) node()                   {}
+func (*String) node()                    {}
+func (*BitString) node()                 {}
+func (*List) node()                      {}
+func (*A_Const) node()                   {}
+func (*RawStmt) node()                   {}
+func (*JsonFormat) node()                {}
+func (*JsonReturning) node()             {}
+func (*JsonValueExpr) node()             {}
+func (*JsonIsPredicate) node()           {}
+func (*JsonBehavior) node()              {}
+func (*JsonOutput) node()                {}
+func (*JsonArgument) node()              {}
+func (*JsonFuncExpr) node()              {}
+func (*JsonTablePathSpec) node()         {}
+func (*JsonTable) node()                 {}
+func (*JsonTableColumn) node()           {}
+func (*JsonKeyValue) node()              {}
+func (*JsonParseExpr) node()             {}
+func (*JsonScalarExpr) node()            {}
+func (*JsonSerializeExpr) node()         {}
+func (*JsonObjectConstructor) node()     {}
+func (*JsonArrayConstructor) node()      {}
+func (*JsonArrayQueryConstructor) node() {}
+func (*JsonAggConstructor) node()        {}
+func (*JsonObjectAgg) node()             {}
+func (*JsonArrayAgg) node()              {}
+func (*IntoClause) node()                {}
+func (*ResTarget) node()                 {}
+func (*SortBy) node()                    {}
+func (*WindowDef) node()                 {}
+func (*LockingClause) node()             {}
+func (*GroupingSet) node()               {}
+func (*WithClause) node()                {}
+func (*CTESearchClause) node()           {}
+func (*CTECycleClause) node()            {}
+func (*CommonTableExpr) node()           {}
+func (*SelectStmt) node()                {}
+func (*GrantStmt) node()                 {}
+func (*VariableSetStmt) node()           {}
+func (*DefineStmt) node()                {}
+func (*CommentStmt) node()               {}
+func (*CreateFunctionStmt) node()        {}
+func (*RenameStmt) node()                {}
+func (*CompositeTypeStmt) node()         {}
+func (*CreateEnumStmt) node()            {}
+func (*ViewStmt) node()                  {}
+func (*CreateTableAsStmt) node()         {}
 
 func (x *ColumnDef) GetColname() string {
 	if x != nil {
@@ -1925,14 +2179,14 @@ func (x *ColumnDef) GetStorageName() string {
 	return ""
 }
 
-func (x *ColumnDef) GetRawDefault() *Node {
+func (x *ColumnDef) GetRawDefault() Node {
 	if x != nil {
 		return x.RawDefault
 	}
 	return nil
 }
 
-func (x *ColumnDef) GetCookedDefault() *Node {
+func (x *ColumnDef) GetCookedDefault() Node {
 	if x != nil {
 		return x.CookedDefault
 	}
@@ -1974,14 +2228,14 @@ func (x *ColumnDef) GetCollOid() uint32 {
 	return 0
 }
 
-func (x *ColumnDef) GetConstraints() []*Node {
+func (x *ColumnDef) GetConstraints() []Node {
 	if x != nil {
 		return x.Constraints
 	}
 	return nil
 }
 
-func (x *ColumnDef) GetFdwoptions() []*Node {
+func (x *ColumnDef) GetFdwoptions() []Node {
 	if x != nil {
 		return x.Fdwoptions
 	}
@@ -2023,7 +2277,7 @@ func (x *IndexElem) GetName() string {
 	return ""
 }
 
-func (x *IndexElem) GetExpr() *Node {
+func (x *IndexElem) GetExpr() Node {
 	if x != nil {
 		return x.Expr
 	}
@@ -2037,21 +2291,21 @@ func (x *IndexElem) GetIndexcolname() string {
 	return ""
 }
 
-func (x *IndexElem) GetCollation() []*Node {
+func (x *IndexElem) GetCollation() []Node {
 	if x != nil {
 		return x.Collation
 	}
 	return nil
 }
 
-func (x *IndexElem) GetOpclass() []*Node {
+func (x *IndexElem) GetOpclass() []Node {
 	if x != nil {
 		return x.Opclass
 	}
 	return nil
 }
 
-func (x *IndexElem) GetOpclassopts() []*Node {
+func (x *IndexElem) GetOpclassopts() []Node {
 	if x != nil {
 		return x.Opclassopts
 	}
@@ -2086,7 +2340,7 @@ func (x *DefElem) GetDefname() string {
 	return ""
 }
 
-func (x *DefElem) GetArg() *Node {
+func (x *DefElem) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
@@ -2121,21 +2375,21 @@ func (x *PartitionElem) GetName() string {
 	return ""
 }
 
-func (x *PartitionElem) GetExpr() *Node {
+func (x *PartitionElem) GetExpr() Node {
 	if x != nil {
 		return x.Expr
 	}
 	return nil
 }
 
-func (x *PartitionElem) GetCollation() []*Node {
+func (x *PartitionElem) GetCollation() []Node {
 	if x != nil {
 		return x.Collation
 	}
 	return nil
 }
 
-func (x *PartitionElem) GetOpclass() []*Node {
+func (x *PartitionElem) GetOpclass() []Node {
 	if x != nil {
 		return x.Opclass
 	}
@@ -2156,7 +2410,7 @@ func (x *PartitionSpec) GetStrategy() PartitionStrategy {
 	return 0
 }
 
-func (x *PartitionSpec) GetPartParams() []*Node {
+func (x *PartitionSpec) GetPartParams() []Node {
 	if x != nil {
 		return x.PartParams
 	}
@@ -2198,21 +2452,21 @@ func (x *PartitionBoundSpec) GetRemainder() int32 {
 	return 0
 }
 
-func (x *PartitionBoundSpec) GetListdatums() []*Node {
+func (x *PartitionBoundSpec) GetListdatums() []Node {
 	if x != nil {
 		return x.Listdatums
 	}
 	return nil
 }
 
-func (x *PartitionBoundSpec) GetLowerdatums() []*Node {
+func (x *PartitionBoundSpec) GetLowerdatums() []Node {
 	if x != nil {
 		return x.Lowerdatums
 	}
 	return nil
 }
 
-func (x *PartitionBoundSpec) GetUpperdatums() []*Node {
+func (x *PartitionBoundSpec) GetUpperdatums() []Node {
 	if x != nil {
 		return x.Upperdatums
 	}
@@ -2254,7 +2508,7 @@ func (x *AlterTableStmt) GetRelation() *RangeVar {
 	return nil
 }
 
-func (x *AlterTableStmt) GetCmds() []*Node {
+func (x *AlterTableStmt) GetCmds() []Node {
 	if x != nil {
 		return x.Cmds
 	}
@@ -2317,7 +2571,7 @@ func (x *AlterTableCmd) GetNewowner() *RoleSpec {
 	return nil
 }
 
-func (x *AlterTableCmd) GetDef() *Node {
+func (x *AlterTableCmd) GetDef() Node {
 	if x != nil {
 		return x.Def
 	}
@@ -2352,14 +2606,14 @@ func (x *CreateStmt) GetRelation() *RangeVar {
 	return nil
 }
 
-func (x *CreateStmt) GetTableElts() []*Node {
+func (x *CreateStmt) GetTableElts() []Node {
 	if x != nil {
 		return x.TableElts
 	}
 	return nil
 }
 
-func (x *CreateStmt) GetInhRelations() []*Node {
+func (x *CreateStmt) GetInhRelations() []Node {
 	if x != nil {
 		return x.InhRelations
 	}
@@ -2387,14 +2641,14 @@ func (x *CreateStmt) GetOfTypename() *TypeName {
 	return nil
 }
 
-func (x *CreateStmt) GetConstraints() []*Node {
+func (x *CreateStmt) GetConstraints() []Node {
 	if x != nil {
 		return x.Constraints
 	}
 	return nil
 }
 
-func (x *CreateStmt) GetOptions() []*Node {
+func (x *CreateStmt) GetOptions() []Node {
 	if x != nil {
 		return x.Options
 	}
@@ -2478,7 +2732,7 @@ func (x *Constraint) GetIsNoInherit() bool {
 	return false
 }
 
-func (x *Constraint) GetRawExpr() *Node {
+func (x *Constraint) GetRawExpr() Node {
 	if x != nil {
 		return x.RawExpr
 	}
@@ -2513,28 +2767,28 @@ func (x *Constraint) GetNullsNotDistinct() bool {
 	return false
 }
 
-func (x *Constraint) GetKeys() []*Node {
+func (x *Constraint) GetKeys() []Node {
 	if x != nil {
 		return x.Keys
 	}
 	return nil
 }
 
-func (x *Constraint) GetIncluding() []*Node {
+func (x *Constraint) GetIncluding() []Node {
 	if x != nil {
 		return x.Including
 	}
 	return nil
 }
 
-func (x *Constraint) GetExclusions() []*Node {
+func (x *Constraint) GetExclusions() []Node {
 	if x != nil {
 		return x.Exclusions
 	}
 	return nil
 }
 
-func (x *Constraint) GetOptions() []*Node {
+func (x *Constraint) GetOptions() []Node {
 	if x != nil {
 		return x.Options
 	}
@@ -2569,7 +2823,7 @@ func (x *Constraint) GetAccessMethod() string {
 	return ""
 }
 
-func (x *Constraint) GetWhereClause() *Node {
+func (x *Constraint) GetWhereClause() Node {
 	if x != nil {
 		return x.WhereClause
 	}
@@ -2583,14 +2837,14 @@ func (x *Constraint) GetPktable() *RangeVar {
 	return nil
 }
 
-func (x *Constraint) GetFkAttrs() []*Node {
+func (x *Constraint) GetFkAttrs() []Node {
 	if x != nil {
 		return x.FkAttrs
 	}
 	return nil
 }
 
-func (x *Constraint) GetPkAttrs() []*Node {
+func (x *Constraint) GetPkAttrs() []Node {
 	if x != nil {
 		return x.PkAttrs
 	}
@@ -2618,14 +2872,14 @@ func (x *Constraint) GetFkDelAction() string {
 	return ""
 }
 
-func (x *Constraint) GetFkDelSetCols() []*Node {
+func (x *Constraint) GetFkDelSetCols() []Node {
 	if x != nil {
 		return x.FkDelSetCols
 	}
 	return nil
 }
 
-func (x *Constraint) GetOldConpfeqop() []*Node {
+func (x *Constraint) GetOldConpfeqop() []Node {
 	if x != nil {
 		return x.OldConpfeqop
 	}
@@ -2660,7 +2914,7 @@ func (x *CreateForeignTableStmt) GetServername() string {
 	return ""
 }
 
-func (x *CreateForeignTableStmt) GetOptions() []*Node {
+func (x *CreateForeignTableStmt) GetOptions() []Node {
 	if x != nil {
 		return x.Options
 	}
@@ -2695,35 +2949,35 @@ func (x *IndexStmt) GetTableSpace() string {
 	return ""
 }
 
-func (x *IndexStmt) GetIndexParams() []*Node {
+func (x *IndexStmt) GetIndexParams() []Node {
 	if x != nil {
 		return x.IndexParams
 	}
 	return nil
 }
 
-func (x *IndexStmt) GetIndexIncludingParams() []*Node {
+func (x *IndexStmt) GetIndexIncludingParams() []Node {
 	if x != nil {
 		return x.IndexIncludingParams
 	}
 	return nil
 }
 
-func (x *IndexStmt) GetOptions() []*Node {
+func (x *IndexStmt) GetOptions() []Node {
 	if x != nil {
 		return x.Options
 	}
 	return nil
 }
 
-func (x *IndexStmt) GetWhereClause() *Node {
+func (x *IndexStmt) GetWhereClause() Node {
 	if x != nil {
 		return x.WhereClause
 	}
 	return nil
 }
 
-func (x *IndexStmt) GetExcludeOpNames() []*Node {
+func (x *IndexStmt) GetExcludeOpNames() []Node {
 	if x != nil {
 		return x.ExcludeOpNames
 	}
@@ -2842,7 +3096,7 @@ func (x *Alias) GetAliasname() string {
 	return ""
 }
 
-func (x *Alias) GetColnames() []*Node {
+func (x *Alias) GetColnames() []Node {
 	if x != nil {
 		return x.Colnames
 	}
@@ -2898,21 +3152,21 @@ func (x *RangeVar) GetLocation() int32 {
 	return 0
 }
 
-func (x *GroupingFunc) GetXpr() *Node {
+func (x *GroupingFunc) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
 	return nil
 }
 
-func (x *GroupingFunc) GetArgs() []*Node {
+func (x *GroupingFunc) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
 	return nil
 }
 
-func (x *GroupingFunc) GetRefs() []*Node {
+func (x *GroupingFunc) GetRefs() []Node {
 	if x != nil {
 		return x.Refs
 	}
@@ -2933,7 +3187,7 @@ func (x *GroupingFunc) GetLocation() int32 {
 	return 0
 }
 
-func (x *MergeSupportFunc) GetXpr() *Node {
+func (x *MergeSupportFunc) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -2961,14 +3215,14 @@ func (x *MergeSupportFunc) GetLocation() int32 {
 	return 0
 }
 
-func (x *NamedArgExpr) GetXpr() *Node {
+func (x *NamedArgExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
 	return nil
 }
 
-func (x *NamedArgExpr) GetArg() *Node {
+func (x *NamedArgExpr) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
@@ -2996,7 +3250,7 @@ func (x *NamedArgExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *NullIfExpr) GetXpr() *Node {
+func (x *NullIfExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3038,7 +3292,7 @@ func (x *NullIfExpr) GetInputcollid() uint32 {
 	return 0
 }
 
-func (x *NullIfExpr) GetArgs() []*Node {
+func (x *NullIfExpr) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
@@ -3052,7 +3306,7 @@ func (x *NullIfExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *BoolExpr) GetXpr() *Node {
+func (x *BoolExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3066,7 +3320,7 @@ func (x *BoolExpr) GetBoolop() BoolExprType {
 	return 0
 }
 
-func (x *BoolExpr) GetArgs() []*Node {
+func (x *BoolExpr) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
@@ -3080,7 +3334,7 @@ func (x *BoolExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *SubLink) GetXpr() *Node {
+func (x *SubLink) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3101,21 +3355,21 @@ func (x *SubLink) GetSubLinkId() int32 {
 	return 0
 }
 
-func (x *SubLink) GetTestexpr() *Node {
+func (x *SubLink) GetTestexpr() Node {
 	if x != nil {
 		return x.Testexpr
 	}
 	return nil
 }
 
-func (x *SubLink) GetOperName() []*Node {
+func (x *SubLink) GetOperName() []Node {
 	if x != nil {
 		return x.OperName
 	}
 	return nil
 }
 
-func (x *SubLink) GetSubselect() *Node {
+func (x *SubLink) GetSubselect() Node {
 	if x != nil {
 		return x.Subselect
 	}
@@ -3129,7 +3383,7 @@ func (x *SubLink) GetLocation() int32 {
 	return 0
 }
 
-func (x *CaseExpr) GetXpr() *Node {
+func (x *CaseExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3150,21 +3404,21 @@ func (x *CaseExpr) GetCasecollid() uint32 {
 	return 0
 }
 
-func (x *CaseExpr) GetArg() *Node {
+func (x *CaseExpr) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
 	return nil
 }
 
-func (x *CaseExpr) GetArgs() []*Node {
+func (x *CaseExpr) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
 	return nil
 }
 
-func (x *CaseExpr) GetDefresult() *Node {
+func (x *CaseExpr) GetDefresult() Node {
 	if x != nil {
 		return x.Defresult
 	}
@@ -3178,21 +3432,21 @@ func (x *CaseExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *CaseWhen) GetXpr() *Node {
+func (x *CaseWhen) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
 	return nil
 }
 
-func (x *CaseWhen) GetExpr() *Node {
+func (x *CaseWhen) GetExpr() Node {
 	if x != nil {
 		return x.Expr
 	}
 	return nil
 }
 
-func (x *CaseWhen) GetResult() *Node {
+func (x *CaseWhen) GetResult() Node {
 	if x != nil {
 		return x.Result
 	}
@@ -3206,14 +3460,14 @@ func (x *CaseWhen) GetLocation() int32 {
 	return 0
 }
 
-func (x *RowExpr) GetXpr() *Node {
+func (x *RowExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
 	return nil
 }
 
-func (x *RowExpr) GetArgs() []*Node {
+func (x *RowExpr) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
@@ -3234,7 +3488,7 @@ func (x *RowExpr) GetRowFormat() CoercionForm {
 	return 0
 }
 
-func (x *RowExpr) GetColnames() []*Node {
+func (x *RowExpr) GetColnames() []Node {
 	if x != nil {
 		return x.Colnames
 	}
@@ -3248,7 +3502,7 @@ func (x *RowExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *CoalesceExpr) GetXpr() *Node {
+func (x *CoalesceExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3269,7 +3523,7 @@ func (x *CoalesceExpr) GetCoalescecollid() uint32 {
 	return 0
 }
 
-func (x *CoalesceExpr) GetArgs() []*Node {
+func (x *CoalesceExpr) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
@@ -3283,7 +3537,7 @@ func (x *CoalesceExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *MinMaxExpr) GetXpr() *Node {
+func (x *MinMaxExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3318,7 +3572,7 @@ func (x *MinMaxExpr) GetOp() MinMaxOp {
 	return 0
 }
 
-func (x *MinMaxExpr) GetArgs() []*Node {
+func (x *MinMaxExpr) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
@@ -3332,7 +3586,7 @@ func (x *MinMaxExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *SQLValueFunction) GetXpr() *Node {
+func (x *SQLValueFunction) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3367,7 +3621,7 @@ func (x *SQLValueFunction) GetLocation() int32 {
 	return 0
 }
 
-func (x *XmlExpr) GetXpr() *Node {
+func (x *XmlExpr) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3388,21 +3642,21 @@ func (x *XmlExpr) GetName() string {
 	return ""
 }
 
-func (x *XmlExpr) GetNamedArgs() []*Node {
+func (x *XmlExpr) GetNamedArgs() []Node {
 	if x != nil {
 		return x.NamedArgs
 	}
 	return nil
 }
 
-func (x *XmlExpr) GetArgNames() []*Node {
+func (x *XmlExpr) GetArgNames() []Node {
 	if x != nil {
 		return x.ArgNames
 	}
 	return nil
 }
 
-func (x *XmlExpr) GetArgs() []*Node {
+func (x *XmlExpr) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
@@ -3444,14 +3698,14 @@ func (x *XmlExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *NullTest) GetXpr() *Node {
+func (x *NullTest) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
 	return nil
 }
 
-func (x *NullTest) GetArg() *Node {
+func (x *NullTest) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
@@ -3479,14 +3733,14 @@ func (x *NullTest) GetLocation() int32 {
 	return 0
 }
 
-func (x *BooleanTest) GetXpr() *Node {
+func (x *BooleanTest) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
 	return nil
 }
 
-func (x *BooleanTest) GetArg() *Node {
+func (x *BooleanTest) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
@@ -3507,7 +3761,7 @@ func (x *BooleanTest) GetLocation() int32 {
 	return 0
 }
 
-func (x *SetToDefault) GetXpr() *Node {
+func (x *SetToDefault) GetXpr() Node {
 	if x != nil {
 		return x.Xpr
 	}
@@ -3556,21 +3810,21 @@ func (x *JoinExpr) GetIsNatural() bool {
 	return false
 }
 
-func (x *JoinExpr) GetLarg() *Node {
+func (x *JoinExpr) GetLarg() Node {
 	if x != nil {
 		return x.Larg
 	}
 	return nil
 }
 
-func (x *JoinExpr) GetRarg() *Node {
+func (x *JoinExpr) GetRarg() Node {
 	if x != nil {
 		return x.Rarg
 	}
 	return nil
 }
 
-func (x *JoinExpr) GetUsingClause() []*Node {
+func (x *JoinExpr) GetUsingClause() []Node {
 	if x != nil {
 		return x.UsingClause
 	}
@@ -3584,7 +3838,7 @@ func (x *JoinExpr) GetJoinUsingAlias() *Alias {
 	return nil
 }
 
-func (x *JoinExpr) GetQuals() *Node {
+func (x *JoinExpr) GetQuals() Node {
 	if x != nil {
 		return x.Quals
 	}
@@ -3605,7 +3859,7 @@ func (x *JoinExpr) GetRtindex() int32 {
 	return 0
 }
 
-func (x *TypeName) GetNames() []*Node {
+func (x *TypeName) GetNames() []Node {
 	if x != nil {
 		return x.Names
 	}
@@ -3633,7 +3887,7 @@ func (x *TypeName) GetPctType() bool {
 	return false
 }
 
-func (x *TypeName) GetTypmods() []*Node {
+func (x *TypeName) GetTypmods() []Node {
 	if x != nil {
 		return x.Typmods
 	}
@@ -3647,7 +3901,7 @@ func (x *TypeName) GetTypemod() int32 {
 	return 0
 }
 
-func (x *TypeName) GetArrayBounds() []*Node {
+func (x *TypeName) GetArrayBounds() []Node {
 	if x != nil {
 		return x.ArrayBounds
 	}
@@ -3661,7 +3915,7 @@ func (x *TypeName) GetLocation() int32 {
 	return 0
 }
 
-func (x *ColumnRef) GetFields() []*Node {
+func (x *ColumnRef) GetFields() []Node {
 	if x != nil {
 		return x.Fields
 	}
@@ -3696,21 +3950,21 @@ func (x *A_Expr) GetKind() A_Expr_Kind {
 	return 0
 }
 
-func (x *A_Expr) GetName() []*Node {
+func (x *A_Expr) GetName() []Node {
 	if x != nil {
 		return x.Name
 	}
 	return nil
 }
 
-func (x *A_Expr) GetLexpr() *Node {
+func (x *A_Expr) GetLexpr() Node {
 	if x != nil {
 		return x.Lexpr
 	}
 	return nil
 }
 
-func (x *A_Expr) GetRexpr() *Node {
+func (x *A_Expr) GetRexpr() Node {
 	if x != nil {
 		return x.Rexpr
 	}
@@ -3724,7 +3978,7 @@ func (x *A_Expr) GetLocation() int32 {
 	return 0
 }
 
-func (x *TypeCast) GetArg() *Node {
+func (x *TypeCast) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
@@ -3745,14 +3999,14 @@ func (x *TypeCast) GetLocation() int32 {
 	return 0
 }
 
-func (x *CollateClause) GetArg() *Node {
+func (x *CollateClause) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
 	return nil
 }
 
-func (x *CollateClause) GetCollname() []*Node {
+func (x *CollateClause) GetCollname() []Node {
 	if x != nil {
 		return x.Collname
 	}
@@ -3787,28 +4041,28 @@ func (x *RoleSpec) GetLocation() int32 {
 	return 0
 }
 
-func (x *FuncCall) GetFuncname() []*Node {
+func (x *FuncCall) GetFuncname() []Node {
 	if x != nil {
 		return x.Funcname
 	}
 	return nil
 }
 
-func (x *FuncCall) GetArgs() []*Node {
+func (x *FuncCall) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
 	return nil
 }
 
-func (x *FuncCall) GetAggOrder() []*Node {
+func (x *FuncCall) GetAggOrder() []Node {
 	if x != nil {
 		return x.AggOrder
 	}
 	return nil
 }
 
-func (x *FuncCall) GetAggFilter() *Node {
+func (x *FuncCall) GetAggFilter() Node {
 	if x != nil {
 		return x.AggFilter
 	}
@@ -3871,35 +4125,35 @@ func (x *A_Indices) GetIsSlice() bool {
 	return false
 }
 
-func (x *A_Indices) GetLidx() *Node {
+func (x *A_Indices) GetLidx() Node {
 	if x != nil {
 		return x.Lidx
 	}
 	return nil
 }
 
-func (x *A_Indices) GetUidx() *Node {
+func (x *A_Indices) GetUidx() Node {
 	if x != nil {
 		return x.Uidx
 	}
 	return nil
 }
 
-func (x *A_Indirection) GetArg() *Node {
+func (x *A_Indirection) GetArg() Node {
 	if x != nil {
 		return x.Arg
 	}
 	return nil
 }
 
-func (x *A_Indirection) GetIndirection() []*Node {
+func (x *A_Indirection) GetIndirection() []Node {
 	if x != nil {
 		return x.Indirection
 	}
 	return nil
 }
 
-func (x *A_ArrayExpr) GetElements() []*Node {
+func (x *A_ArrayExpr) GetElements() []Node {
 	if x != nil {
 		return x.Elements
 	}
@@ -3920,7 +4174,7 @@ func (x *RangeSubselect) GetLateral() bool {
 	return false
 }
 
-func (x *RangeSubselect) GetSubquery() *Node {
+func (x *RangeSubselect) GetSubquery() Node {
 	if x != nil {
 		return x.Subquery
 	}
@@ -3955,7 +4209,7 @@ func (x *RangeFunction) GetIsRowsfrom() bool {
 	return false
 }
 
-func (x *RangeFunction) GetFunctions() []*Node {
+func (x *RangeFunction) GetFunctions() []Node {
 	if x != nil {
 		return x.Functions
 	}
@@ -3969,7 +4223,7 @@ func (x *RangeFunction) GetAlias() *Alias {
 	return nil
 }
 
-func (x *RangeFunction) GetColdeflist() []*Node {
+func (x *RangeFunction) GetColdeflist() []Node {
 	if x != nil {
 		return x.Coldeflist
 	}
@@ -3983,28 +4237,28 @@ func (x *RangeTableFunc) GetLateral() bool {
 	return false
 }
 
-func (x *RangeTableFunc) GetDocexpr() *Node {
+func (x *RangeTableFunc) GetDocexpr() Node {
 	if x != nil {
 		return x.Docexpr
 	}
 	return nil
 }
 
-func (x *RangeTableFunc) GetRowexpr() *Node {
+func (x *RangeTableFunc) GetRowexpr() Node {
 	if x != nil {
 		return x.Rowexpr
 	}
 	return nil
 }
 
-func (x *RangeTableFunc) GetNamespaces() []*Node {
+func (x *RangeTableFunc) GetNamespaces() []Node {
 	if x != nil {
 		return x.Namespaces
 	}
 	return nil
 }
 
-func (x *RangeTableFunc) GetColumns() []*Node {
+func (x *RangeTableFunc) GetColumns() []Node {
 	if x != nil {
 		return x.Columns
 	}
@@ -4053,14 +4307,14 @@ func (x *RangeTableFuncCol) GetIsNotNull() bool {
 	return false
 }
 
-func (x *RangeTableFuncCol) GetColexpr() *Node {
+func (x *RangeTableFuncCol) GetColexpr() Node {
 	if x != nil {
 		return x.Colexpr
 	}
 	return nil
 }
 
-func (x *RangeTableFuncCol) GetColdefexpr() *Node {
+func (x *RangeTableFuncCol) GetColdefexpr() Node {
 	if x != nil {
 		return x.Coldefexpr
 	}
@@ -4074,28 +4328,28 @@ func (x *RangeTableFuncCol) GetLocation() int32 {
 	return 0
 }
 
-func (x *RangeTableSample) GetRelation() *Node {
+func (x *RangeTableSample) GetRelation() Node {
 	if x != nil {
 		return x.Relation
 	}
 	return nil
 }
 
-func (x *RangeTableSample) GetMethod() []*Node {
+func (x *RangeTableSample) GetMethod() []Node {
 	if x != nil {
 		return x.Method
 	}
 	return nil
 }
 
-func (x *RangeTableSample) GetArgs() []*Node {
+func (x *RangeTableSample) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
 	return nil
 }
 
-func (x *RangeTableSample) GetRepeatable() *Node {
+func (x *RangeTableSample) GetRepeatable() Node {
 	if x != nil {
 		return x.Repeatable
 	}
@@ -4116,7 +4370,7 @@ func (x *XmlSerialize) GetXmloption() XmlOptionType {
 	return 0
 }
 
-func (x *XmlSerialize) GetExpr() *Node {
+func (x *XmlSerialize) GetExpr() Node {
 	if x != nil {
 		return x.Expr
 	}
@@ -4158,727 +4412,6 @@ func (x *ParseResult) GetStmts() []*RawStmt {
 	return nil
 }
 
-func (x *Node) GetNode() isNode_Node {
-	if x != nil {
-		return x.Node
-	}
-	return nil
-}
-
-func (x *Node) GetColumnDef() *ColumnDef {
-	if x, ok := x.GetNode().(*Node_ColumnDef); ok {
-		return x.ColumnDef
-	}
-	return nil
-}
-
-func (x *Node) GetTableLikeClause() *TableLikeClause {
-	if x, ok := x.GetNode().(*Node_TableLikeClause); ok {
-		return x.TableLikeClause
-	}
-	return nil
-}
-
-func (x *Node) GetIndexElem() *IndexElem {
-	if x, ok := x.GetNode().(*Node_IndexElem); ok {
-		return x.IndexElem
-	}
-	return nil
-}
-
-func (x *Node) GetDefElem() *DefElem {
-	if x, ok := x.GetNode().(*Node_DefElem); ok {
-		return x.DefElem
-	}
-	return nil
-}
-
-func (x *Node) GetPartitionElem() *PartitionElem {
-	if x, ok := x.GetNode().(*Node_PartitionElem); ok {
-		return x.PartitionElem
-	}
-	return nil
-}
-
-func (x *Node) GetPartitionSpec() *PartitionSpec {
-	if x, ok := x.GetNode().(*Node_PartitionSpec); ok {
-		return x.PartitionSpec
-	}
-	return nil
-}
-
-func (x *Node) GetPartitionBoundSpec() *PartitionBoundSpec {
-	if x, ok := x.GetNode().(*Node_PartitionBoundSpec); ok {
-		return x.PartitionBoundSpec
-	}
-	return nil
-}
-
-func (x *Node) GetPartitionCmd() *PartitionCmd {
-	if x, ok := x.GetNode().(*Node_PartitionCmd); ok {
-		return x.PartitionCmd
-	}
-	return nil
-}
-
-func (x *Node) GetAlterTableStmt() *AlterTableStmt {
-	if x, ok := x.GetNode().(*Node_AlterTableStmt); ok {
-		return x.AlterTableStmt
-	}
-	return nil
-}
-
-func (x *Node) GetReplicaIdentityStmt() *ReplicaIdentityStmt {
-	if x, ok := x.GetNode().(*Node_ReplicaIdentityStmt); ok {
-		return x.ReplicaIdentityStmt
-	}
-	return nil
-}
-
-func (x *Node) GetAlterTableCmd() *AlterTableCmd {
-	if x, ok := x.GetNode().(*Node_AlterTableCmd); ok {
-		return x.AlterTableCmd
-	}
-	return nil
-}
-
-func (x *Node) GetCreateStmt() *CreateStmt {
-	if x, ok := x.GetNode().(*Node_CreateStmt); ok {
-		return x.CreateStmt
-	}
-	return nil
-}
-
-func (x *Node) GetConstraint() *Constraint {
-	if x, ok := x.GetNode().(*Node_Constraint); ok {
-		return x.Constraint
-	}
-	return nil
-}
-
-func (x *Node) GetCreateForeignTableStmt() *CreateForeignTableStmt {
-	if x, ok := x.GetNode().(*Node_CreateForeignTableStmt); ok {
-		return x.CreateForeignTableStmt
-	}
-	return nil
-}
-
-func (x *Node) GetIndexStmt() *IndexStmt {
-	if x, ok := x.GetNode().(*Node_IndexStmt); ok {
-		return x.IndexStmt
-	}
-	return nil
-}
-
-func (x *Node) GetAlias() *Alias {
-	if x, ok := x.GetNode().(*Node_Alias); ok {
-		return x.Alias
-	}
-	return nil
-}
-
-func (x *Node) GetRangeVar() *RangeVar {
-	if x, ok := x.GetNode().(*Node_RangeVar); ok {
-		return x.RangeVar
-	}
-	return nil
-}
-
-func (x *Node) GetGroupingFunc() *GroupingFunc {
-	if x, ok := x.GetNode().(*Node_GroupingFunc); ok {
-		return x.GroupingFunc
-	}
-	return nil
-}
-
-func (x *Node) GetMergeSupportFunc() *MergeSupportFunc {
-	if x, ok := x.GetNode().(*Node_MergeSupportFunc); ok {
-		return x.MergeSupportFunc
-	}
-	return nil
-}
-
-func (x *Node) GetNamedArgExpr() *NamedArgExpr {
-	if x, ok := x.GetNode().(*Node_NamedArgExpr); ok {
-		return x.NamedArgExpr
-	}
-	return nil
-}
-
-func (x *Node) GetNullIfExpr() *NullIfExpr {
-	if x, ok := x.GetNode().(*Node_NullIfExpr); ok {
-		return x.NullIfExpr
-	}
-	return nil
-}
-
-func (x *Node) GetBoolExpr() *BoolExpr {
-	if x, ok := x.GetNode().(*Node_BoolExpr); ok {
-		return x.BoolExpr
-	}
-	return nil
-}
-
-func (x *Node) GetSubLink() *SubLink {
-	if x, ok := x.GetNode().(*Node_SubLink); ok {
-		return x.SubLink
-	}
-	return nil
-}
-
-func (x *Node) GetCaseExpr() *CaseExpr {
-	if x, ok := x.GetNode().(*Node_CaseExpr); ok {
-		return x.CaseExpr
-	}
-	return nil
-}
-
-func (x *Node) GetCaseWhen() *CaseWhen {
-	if x, ok := x.GetNode().(*Node_CaseWhen); ok {
-		return x.CaseWhen
-	}
-	return nil
-}
-
-func (x *Node) GetRowExpr() *RowExpr {
-	if x, ok := x.GetNode().(*Node_RowExpr); ok {
-		return x.RowExpr
-	}
-	return nil
-}
-
-func (x *Node) GetCoalesceExpr() *CoalesceExpr {
-	if x, ok := x.GetNode().(*Node_CoalesceExpr); ok {
-		return x.CoalesceExpr
-	}
-	return nil
-}
-
-func (x *Node) GetMinMaxExpr() *MinMaxExpr {
-	if x, ok := x.GetNode().(*Node_MinMaxExpr); ok {
-		return x.MinMaxExpr
-	}
-	return nil
-}
-
-func (x *Node) GetSqlvalueFunction() *SQLValueFunction {
-	if x, ok := x.GetNode().(*Node_SqlvalueFunction); ok {
-		return x.SqlvalueFunction
-	}
-	return nil
-}
-
-func (x *Node) GetXmlExpr() *XmlExpr {
-	if x, ok := x.GetNode().(*Node_XmlExpr); ok {
-		return x.XmlExpr
-	}
-	return nil
-}
-
-func (x *Node) GetNullTest() *NullTest {
-	if x, ok := x.GetNode().(*Node_NullTest); ok {
-		return x.NullTest
-	}
-	return nil
-}
-
-func (x *Node) GetBooleanTest() *BooleanTest {
-	if x, ok := x.GetNode().(*Node_BooleanTest); ok {
-		return x.BooleanTest
-	}
-	return nil
-}
-
-func (x *Node) GetSetToDefault() *SetToDefault {
-	if x, ok := x.GetNode().(*Node_SetToDefault); ok {
-		return x.SetToDefault
-	}
-	return nil
-}
-
-func (x *Node) GetJoinExpr() *JoinExpr {
-	if x, ok := x.GetNode().(*Node_JoinExpr); ok {
-		return x.JoinExpr
-	}
-	return nil
-}
-
-func (x *Node) GetTypeName() *TypeName {
-	if x, ok := x.GetNode().(*Node_TypeName); ok {
-		return x.TypeName
-	}
-	return nil
-}
-
-func (x *Node) GetColumnRef() *ColumnRef {
-	if x, ok := x.GetNode().(*Node_ColumnRef); ok {
-		return x.ColumnRef
-	}
-	return nil
-}
-
-func (x *Node) GetParamRef() *ParamRef {
-	if x, ok := x.GetNode().(*Node_ParamRef); ok {
-		return x.ParamRef
-	}
-	return nil
-}
-
-func (x *Node) GetAExpr() *A_Expr {
-	if x, ok := x.GetNode().(*Node_AExpr); ok {
-		return x.AExpr
-	}
-	return nil
-}
-
-func (x *Node) GetTypeCast() *TypeCast {
-	if x, ok := x.GetNode().(*Node_TypeCast); ok {
-		return x.TypeCast
-	}
-	return nil
-}
-
-func (x *Node) GetCollateClause() *CollateClause {
-	if x, ok := x.GetNode().(*Node_CollateClause); ok {
-		return x.CollateClause
-	}
-	return nil
-}
-
-func (x *Node) GetRoleSpec() *RoleSpec {
-	if x, ok := x.GetNode().(*Node_RoleSpec); ok {
-		return x.RoleSpec
-	}
-	return nil
-}
-
-func (x *Node) GetFuncCall() *FuncCall {
-	if x, ok := x.GetNode().(*Node_FuncCall); ok {
-		return x.FuncCall
-	}
-	return nil
-}
-
-func (x *Node) GetAStar() *A_Star {
-	if x, ok := x.GetNode().(*Node_AStar); ok {
-		return x.AStar
-	}
-	return nil
-}
-
-func (x *Node) GetAIndices() *A_Indices {
-	if x, ok := x.GetNode().(*Node_AIndices); ok {
-		return x.AIndices
-	}
-	return nil
-}
-
-func (x *Node) GetAIndirection() *A_Indirection {
-	if x, ok := x.GetNode().(*Node_AIndirection); ok {
-		return x.AIndirection
-	}
-	return nil
-}
-
-func (x *Node) GetAArrayExpr() *A_ArrayExpr {
-	if x, ok := x.GetNode().(*Node_AArrayExpr); ok {
-		return x.AArrayExpr
-	}
-	return nil
-}
-
-func (x *Node) GetRangeSubselect() *RangeSubselect {
-	if x, ok := x.GetNode().(*Node_RangeSubselect); ok {
-		return x.RangeSubselect
-	}
-	return nil
-}
-
-func (x *Node) GetRangeFunction() *RangeFunction {
-	if x, ok := x.GetNode().(*Node_RangeFunction); ok {
-		return x.RangeFunction
-	}
-	return nil
-}
-
-func (x *Node) GetRangeTableFunc() *RangeTableFunc {
-	if x, ok := x.GetNode().(*Node_RangeTableFunc); ok {
-		return x.RangeTableFunc
-	}
-	return nil
-}
-
-func (x *Node) GetRangeTableFuncCol() *RangeTableFuncCol {
-	if x, ok := x.GetNode().(*Node_RangeTableFuncCol); ok {
-		return x.RangeTableFuncCol
-	}
-	return nil
-}
-
-func (x *Node) GetRangeTableSample() *RangeTableSample {
-	if x, ok := x.GetNode().(*Node_RangeTableSample); ok {
-		return x.RangeTableSample
-	}
-	return nil
-}
-
-func (x *Node) GetXmlSerialize() *XmlSerialize {
-	if x, ok := x.GetNode().(*Node_XmlSerialize); ok {
-		return x.XmlSerialize
-	}
-	return nil
-}
-
-func (x *Node) GetInteger() *Integer {
-	if x, ok := x.GetNode().(*Node_Integer); ok {
-		return x.Integer
-	}
-	return nil
-}
-
-func (x *Node) GetFloat() *Float {
-	if x, ok := x.GetNode().(*Node_Float); ok {
-		return x.Float
-	}
-	return nil
-}
-
-func (x *Node) GetBoolean() *Boolean {
-	if x, ok := x.GetNode().(*Node_Boolean); ok {
-		return x.Boolean
-	}
-	return nil
-}
-
-func (x *Node) GetString_() *String {
-	if x, ok := x.GetNode().(*Node_String_); ok {
-		return x.String_
-	}
-	return nil
-}
-
-func (x *Node) GetBitString() *BitString {
-	if x, ok := x.GetNode().(*Node_BitString); ok {
-		return x.BitString
-	}
-	return nil
-}
-
-func (x *Node) GetList() *List {
-	if x, ok := x.GetNode().(*Node_List); ok {
-		return x.List
-	}
-	return nil
-}
-
-func (x *Node) GetAConst() *A_Const {
-	if x, ok := x.GetNode().(*Node_AConst); ok {
-		return x.AConst
-	}
-	return nil
-}
-
-func (x *Node) GetRawStmt() *RawStmt {
-	if x, ok := x.GetNode().(*Node_RawStmt); ok {
-		return x.RawStmt
-	}
-	return nil
-}
-
-func (x *Node) GetJsonFormat() *JsonFormat {
-	if x, ok := x.GetNode().(*Node_JsonFormat); ok {
-		return x.JsonFormat
-	}
-	return nil
-}
-
-func (x *Node) GetJsonReturning() *JsonReturning {
-	if x, ok := x.GetNode().(*Node_JsonReturning); ok {
-		return x.JsonReturning
-	}
-	return nil
-}
-
-func (x *Node) GetJsonValueExpr() *JsonValueExpr {
-	if x, ok := x.GetNode().(*Node_JsonValueExpr); ok {
-		return x.JsonValueExpr
-	}
-	return nil
-}
-
-func (x *Node) GetJsonIsPredicate() *JsonIsPredicate {
-	if x, ok := x.GetNode().(*Node_JsonIsPredicate); ok {
-		return x.JsonIsPredicate
-	}
-	return nil
-}
-
-func (x *Node) GetJsonBehavior() *JsonBehavior {
-	if x, ok := x.GetNode().(*Node_JsonBehavior); ok {
-		return x.JsonBehavior
-	}
-	return nil
-}
-
-func (x *Node) GetJsonOutput() *JsonOutput {
-	if x, ok := x.GetNode().(*Node_JsonOutput); ok {
-		return x.JsonOutput
-	}
-	return nil
-}
-
-func (x *Node) GetJsonArgument() *JsonArgument {
-	if x, ok := x.GetNode().(*Node_JsonArgument); ok {
-		return x.JsonArgument
-	}
-	return nil
-}
-
-func (x *Node) GetJsonFuncExpr() *JsonFuncExpr {
-	if x, ok := x.GetNode().(*Node_JsonFuncExpr); ok {
-		return x.JsonFuncExpr
-	}
-	return nil
-}
-
-func (x *Node) GetJsonTablePathSpec() *JsonTablePathSpec {
-	if x, ok := x.GetNode().(*Node_JsonTablePathSpec); ok {
-		return x.JsonTablePathSpec
-	}
-	return nil
-}
-
-func (x *Node) GetJsonTable() *JsonTable {
-	if x, ok := x.GetNode().(*Node_JsonTable); ok {
-		return x.JsonTable
-	}
-	return nil
-}
-
-func (x *Node) GetJsonTableColumn() *JsonTableColumn {
-	if x, ok := x.GetNode().(*Node_JsonTableColumn); ok {
-		return x.JsonTableColumn
-	}
-	return nil
-}
-
-func (x *Node) GetJsonKeyValue() *JsonKeyValue {
-	if x, ok := x.GetNode().(*Node_JsonKeyValue); ok {
-		return x.JsonKeyValue
-	}
-	return nil
-}
-
-func (x *Node) GetJsonParseExpr() *JsonParseExpr {
-	if x, ok := x.GetNode().(*Node_JsonParseExpr); ok {
-		return x.JsonParseExpr
-	}
-	return nil
-}
-
-func (x *Node) GetJsonScalarExpr() *JsonScalarExpr {
-	if x, ok := x.GetNode().(*Node_JsonScalarExpr); ok {
-		return x.JsonScalarExpr
-	}
-	return nil
-}
-
-func (x *Node) GetJsonSerializeExpr() *JsonSerializeExpr {
-	if x, ok := x.GetNode().(*Node_JsonSerializeExpr); ok {
-		return x.JsonSerializeExpr
-	}
-	return nil
-}
-
-func (x *Node) GetJsonObjectConstructor() *JsonObjectConstructor {
-	if x, ok := x.GetNode().(*Node_JsonObjectConstructor); ok {
-		return x.JsonObjectConstructor
-	}
-	return nil
-}
-
-func (x *Node) GetJsonArrayConstructor() *JsonArrayConstructor {
-	if x, ok := x.GetNode().(*Node_JsonArrayConstructor); ok {
-		return x.JsonArrayConstructor
-	}
-	return nil
-}
-
-func (x *Node) GetJsonArrayQueryConstructor() *JsonArrayQueryConstructor {
-	if x, ok := x.GetNode().(*Node_JsonArrayQueryConstructor); ok {
-		return x.JsonArrayQueryConstructor
-	}
-	return nil
-}
-
-func (x *Node) GetJsonAggConstructor() *JsonAggConstructor {
-	if x, ok := x.GetNode().(*Node_JsonAggConstructor); ok {
-		return x.JsonAggConstructor
-	}
-	return nil
-}
-
-func (x *Node) GetJsonObjectAgg() *JsonObjectAgg {
-	if x, ok := x.GetNode().(*Node_JsonObjectAgg); ok {
-		return x.JsonObjectAgg
-	}
-	return nil
-}
-
-func (x *Node) GetJsonArrayAgg() *JsonArrayAgg {
-	if x, ok := x.GetNode().(*Node_JsonArrayAgg); ok {
-		return x.JsonArrayAgg
-	}
-	return nil
-}
-
-func (x *Node) GetIntoClause() *IntoClause {
-	if x, ok := x.GetNode().(*Node_IntoClause); ok {
-		return x.IntoClause
-	}
-	return nil
-}
-
-func (x *Node) GetResTarget() *ResTarget {
-	if x, ok := x.GetNode().(*Node_ResTarget); ok {
-		return x.ResTarget
-	}
-	return nil
-}
-
-func (x *Node) GetSortBy() *SortBy {
-	if x, ok := x.GetNode().(*Node_SortBy); ok {
-		return x.SortBy
-	}
-	return nil
-}
-
-func (x *Node) GetWindowDef() *WindowDef {
-	if x, ok := x.GetNode().(*Node_WindowDef); ok {
-		return x.WindowDef
-	}
-	return nil
-}
-
-func (x *Node) GetLockingClause() *LockingClause {
-	if x, ok := x.GetNode().(*Node_LockingClause); ok {
-		return x.LockingClause
-	}
-	return nil
-}
-
-func (x *Node) GetGroupingSet() *GroupingSet {
-	if x, ok := x.GetNode().(*Node_GroupingSet); ok {
-		return x.GroupingSet
-	}
-	return nil
-}
-
-func (x *Node) GetWithClause() *WithClause {
-	if x, ok := x.GetNode().(*Node_WithClause); ok {
-		return x.WithClause
-	}
-	return nil
-}
-
-func (x *Node) GetCtesearchClause() *CTESearchClause {
-	if x, ok := x.GetNode().(*Node_CtesearchClause); ok {
-		return x.CtesearchClause
-	}
-	return nil
-}
-
-func (x *Node) GetCtecycleClause() *CTECycleClause {
-	if x, ok := x.GetNode().(*Node_CtecycleClause); ok {
-		return x.CtecycleClause
-	}
-	return nil
-}
-
-func (x *Node) GetCommonTableExpr() *CommonTableExpr {
-	if x, ok := x.GetNode().(*Node_CommonTableExpr); ok {
-		return x.CommonTableExpr
-	}
-	return nil
-}
-
-func (x *Node) GetSelectStmt() *SelectStmt {
-	if x, ok := x.GetNode().(*Node_SelectStmt); ok {
-		return x.SelectStmt
-	}
-	return nil
-}
-
-func (x *Node) GetGrantStmt() *GrantStmt {
-	if x, ok := x.GetNode().(*Node_GrantStmt); ok {
-		return x.GrantStmt
-	}
-	return nil
-}
-
-func (x *Node) GetVariableSetStmt() *VariableSetStmt {
-	if x, ok := x.GetNode().(*Node_VariableSetStmt); ok {
-		return x.VariableSetStmt
-	}
-	return nil
-}
-
-func (x *Node) GetDefineStmt() *DefineStmt {
-	if x, ok := x.GetNode().(*Node_DefineStmt); ok {
-		return x.DefineStmt
-	}
-	return nil
-}
-
-func (x *Node) GetCommentStmt() *CommentStmt {
-	if x, ok := x.GetNode().(*Node_CommentStmt); ok {
-		return x.CommentStmt
-	}
-	return nil
-}
-
-func (x *Node) GetCreateFunctionStmt() *CreateFunctionStmt {
-	if x, ok := x.GetNode().(*Node_CreateFunctionStmt); ok {
-		return x.CreateFunctionStmt
-	}
-	return nil
-}
-
-func (x *Node) GetRenameStmt() *RenameStmt {
-	if x, ok := x.GetNode().(*Node_RenameStmt); ok {
-		return x.RenameStmt
-	}
-	return nil
-}
-
-func (x *Node) GetCompositeTypeStmt() *CompositeTypeStmt {
-	if x, ok := x.GetNode().(*Node_CompositeTypeStmt); ok {
-		return x.CompositeTypeStmt
-	}
-	return nil
-}
-
-func (x *Node) GetCreateEnumStmt() *CreateEnumStmt {
-	if x, ok := x.GetNode().(*Node_CreateEnumStmt); ok {
-		return x.CreateEnumStmt
-	}
-	return nil
-}
-
-func (x *Node) GetViewStmt() *ViewStmt {
-	if x, ok := x.GetNode().(*Node_ViewStmt); ok {
-		return x.ViewStmt
-	}
-	return nil
-}
-
-func (x *Node) GetCreateTableAsStmt() *CreateTableAsStmt {
-	if x, ok := x.GetNode().(*Node_CreateTableAsStmt); ok {
-		return x.CreateTableAsStmt
-	}
-	return nil
-}
-
 func (x *Integer) GetIval() int32 {
 	if x != nil {
 		return x.Ival
@@ -4914,51 +4447,16 @@ func (x *BitString) GetBsval() string {
 	return ""
 }
 
-func (x *List) GetItems() []*Node {
+func (x *List) GetItems() []Node {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *A_Const) GetVal() isA_Const_Val {
+func (x *A_Const) GetVal() Value {
 	if x != nil {
 		return x.Val
-	}
-	return nil
-}
-
-func (x *A_Const) GetIval() *Integer {
-	if x, ok := x.GetVal().(*A_Const_Ival); ok {
-		return x.Ival
-	}
-	return nil
-}
-
-func (x *A_Const) GetFval() *Float {
-	if x, ok := x.GetVal().(*A_Const_Fval); ok {
-		return x.Fval
-	}
-	return nil
-}
-
-func (x *A_Const) GetBoolval() *Boolean {
-	if x, ok := x.GetVal().(*A_Const_Boolval); ok {
-		return x.Boolval
-	}
-	return nil
-}
-
-func (x *A_Const) GetSval() *String {
-	if x, ok := x.GetVal().(*A_Const_Sval); ok {
-		return x.Sval
-	}
-	return nil
-}
-
-func (x *A_Const) GetBsval() *BitString {
-	if x, ok := x.GetVal().(*A_Const_Bsval); ok {
-		return x.Bsval
 	}
 	return nil
 }
@@ -4977,7 +4475,7 @@ func (x *A_Const) GetLocation() int32 {
 	return 0
 }
 
-func (x *RawStmt) GetStmt() *Node {
+func (x *RawStmt) GetStmt() Node {
 	if x != nil {
 		return x.Stmt
 	}
@@ -5040,14 +4538,14 @@ func (x *JsonReturning) GetTypmod() int32 {
 	return 0
 }
 
-func (x *JsonValueExpr) GetRawExpr() *Node {
+func (x *JsonValueExpr) GetRawExpr() Node {
 	if x != nil {
 		return x.RawExpr
 	}
 	return nil
 }
 
-func (x *JsonValueExpr) GetFormattedExpr() *Node {
+func (x *JsonValueExpr) GetFormattedExpr() Node {
 	if x != nil {
 		return x.FormattedExpr
 	}
@@ -5061,7 +4559,7 @@ func (x *JsonValueExpr) GetFormat() *JsonFormat {
 	return nil
 }
 
-func (x *JsonIsPredicate) GetExpr() *Node {
+func (x *JsonIsPredicate) GetExpr() Node {
 	if x != nil {
 		return x.Expr
 	}
@@ -5103,7 +4601,7 @@ func (x *JsonBehavior) GetBtype() JsonBehaviorType {
 	return 0
 }
 
-func (x *JsonBehavior) GetExpr() *Node {
+func (x *JsonBehavior) GetExpr() Node {
 	if x != nil {
 		return x.Expr
 	}
@@ -5173,14 +4671,14 @@ func (x *JsonFuncExpr) GetContextItem() *JsonValueExpr {
 	return nil
 }
 
-func (x *JsonFuncExpr) GetPathspec() *Node {
+func (x *JsonFuncExpr) GetPathspec() Node {
 	if x != nil {
 		return x.Pathspec
 	}
 	return nil
 }
 
-func (x *JsonFuncExpr) GetPassing() []*Node {
+func (x *JsonFuncExpr) GetPassing() []Node {
 	if x != nil {
 		return x.Passing
 	}
@@ -5229,9 +4727,9 @@ func (x *JsonFuncExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *JsonTablePathSpec) GetString_() *Node {
+func (x *JsonTablePathSpec) GetString() Node {
 	if x != nil {
-		return x.String_
+		return x.String
 	}
 	return nil
 }
@@ -5271,14 +4769,14 @@ func (x *JsonTable) GetPathspec() *JsonTablePathSpec {
 	return nil
 }
 
-func (x *JsonTable) GetPassing() []*Node {
+func (x *JsonTable) GetPassing() []Node {
 	if x != nil {
 		return x.Passing
 	}
 	return nil
 }
 
-func (x *JsonTable) GetColumns() []*Node {
+func (x *JsonTable) GetColumns() []Node {
 	if x != nil {
 		return x.Columns
 	}
@@ -5362,7 +4860,7 @@ func (x *JsonTableColumn) GetQuotes() JsonQuotes {
 	return 0
 }
 
-func (x *JsonTableColumn) GetColumns() []*Node {
+func (x *JsonTableColumn) GetColumns() []Node {
 	if x != nil {
 		return x.Columns
 	}
@@ -5390,7 +4888,7 @@ func (x *JsonTableColumn) GetLocation() int32 {
 	return 0
 }
 
-func (x *JsonKeyValue) GetKey() *Node {
+func (x *JsonKeyValue) GetKey() Node {
 	if x != nil {
 		return x.Key
 	}
@@ -5432,7 +4930,7 @@ func (x *JsonParseExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *JsonScalarExpr) GetExpr() *Node {
+func (x *JsonScalarExpr) GetExpr() Node {
 	if x != nil {
 		return x.Expr
 	}
@@ -5474,7 +4972,7 @@ func (x *JsonSerializeExpr) GetLocation() int32 {
 	return 0
 }
 
-func (x *JsonObjectConstructor) GetExprs() []*Node {
+func (x *JsonObjectConstructor) GetExprs() []Node {
 	if x != nil {
 		return x.Exprs
 	}
@@ -5509,7 +5007,7 @@ func (x *JsonObjectConstructor) GetLocation() int32 {
 	return 0
 }
 
-func (x *JsonArrayConstructor) GetExprs() []*Node {
+func (x *JsonArrayConstructor) GetExprs() []Node {
 	if x != nil {
 		return x.Exprs
 	}
@@ -5537,7 +5035,7 @@ func (x *JsonArrayConstructor) GetLocation() int32 {
 	return 0
 }
 
-func (x *JsonArrayQueryConstructor) GetQuery() *Node {
+func (x *JsonArrayQueryConstructor) GetQuery() Node {
 	if x != nil {
 		return x.Query
 	}
@@ -5579,14 +5077,14 @@ func (x *JsonAggConstructor) GetOutput() *JsonOutput {
 	return nil
 }
 
-func (x *JsonAggConstructor) GetAggFilter() *Node {
+func (x *JsonAggConstructor) GetAggFilter() Node {
 	if x != nil {
 		return x.AggFilter
 	}
 	return nil
 }
 
-func (x *JsonAggConstructor) GetAggOrder() []*Node {
+func (x *JsonAggConstructor) GetAggOrder() []Node {
 	if x != nil {
 		return x.AggOrder
 	}
@@ -5663,7 +5161,7 @@ func (x *IntoClause) GetRel() *RangeVar {
 	return nil
 }
 
-func (x *IntoClause) GetColNames() []*Node {
+func (x *IntoClause) GetColNames() []Node {
 	if x != nil {
 		return x.ColNames
 	}
@@ -5677,7 +5175,7 @@ func (x *IntoClause) GetAccessMethod() string {
 	return ""
 }
 
-func (x *IntoClause) GetOptions() []*Node {
+func (x *IntoClause) GetOptions() []Node {
 	if x != nil {
 		return x.Options
 	}
@@ -5698,7 +5196,7 @@ func (x *IntoClause) GetTableSpaceName() string {
 	return ""
 }
 
-func (x *IntoClause) GetViewQuery() *Node {
+func (x *IntoClause) GetViewQuery() Node {
 	if x != nil {
 		return x.ViewQuery
 	}
@@ -5719,14 +5217,14 @@ func (x *ResTarget) GetName() string {
 	return ""
 }
 
-func (x *ResTarget) GetIndirection() []*Node {
+func (x *ResTarget) GetIndirection() []Node {
 	if x != nil {
 		return x.Indirection
 	}
 	return nil
 }
 
-func (x *ResTarget) GetVal() *Node {
+func (x *ResTarget) GetVal() Node {
 	if x != nil {
 		return x.Val
 	}
@@ -5740,7 +5238,7 @@ func (x *ResTarget) GetLocation() int32 {
 	return 0
 }
 
-func (x *SortBy) GetNode() *Node {
+func (x *SortBy) GetNode() Node {
 	if x != nil {
 		return x.Node
 	}
@@ -5761,7 +5259,7 @@ func (x *SortBy) GetSortbyNulls() SortByNulls {
 	return 0
 }
 
-func (x *SortBy) GetUseOp() []*Node {
+func (x *SortBy) GetUseOp() []Node {
 	if x != nil {
 		return x.UseOp
 	}
@@ -5789,14 +5287,14 @@ func (x *WindowDef) GetRefname() string {
 	return ""
 }
 
-func (x *WindowDef) GetPartitionClause() []*Node {
+func (x *WindowDef) GetPartitionClause() []Node {
 	if x != nil {
 		return x.PartitionClause
 	}
 	return nil
 }
 
-func (x *WindowDef) GetOrderClause() []*Node {
+func (x *WindowDef) GetOrderClause() []Node {
 	if x != nil {
 		return x.OrderClause
 	}
@@ -5810,14 +5308,14 @@ func (x *WindowDef) GetFrameOptions() int32 {
 	return 0
 }
 
-func (x *WindowDef) GetStartOffset() *Node {
+func (x *WindowDef) GetStartOffset() Node {
 	if x != nil {
 		return x.StartOffset
 	}
 	return nil
 }
 
-func (x *WindowDef) GetEndOffset() *Node {
+func (x *WindowDef) GetEndOffset() Node {
 	if x != nil {
 		return x.EndOffset
 	}
@@ -5831,7 +5329,7 @@ func (x *WindowDef) GetLocation() int32 {
 	return 0
 }
 
-func (x *LockingClause) GetLockedRels() []*Node {
+func (x *LockingClause) GetLockedRels() []Node {
 	if x != nil {
 		return x.LockedRels
 	}
@@ -5859,7 +5357,7 @@ func (x *GroupingSet) GetKind() GroupingSetKind {
 	return 0
 }
 
-func (x *GroupingSet) GetContent() []*Node {
+func (x *GroupingSet) GetContent() []Node {
 	if x != nil {
 		return x.Content
 	}
@@ -5873,7 +5371,7 @@ func (x *GroupingSet) GetLocation() int32 {
 	return 0
 }
 
-func (x *WithClause) GetCtes() []*Node {
+func (x *WithClause) GetCtes() []Node {
 	if x != nil {
 		return x.Ctes
 	}
@@ -5894,7 +5392,7 @@ func (x *WithClause) GetLocation() int32 {
 	return 0
 }
 
-func (x *CTESearchClause) GetSearchColList() []*Node {
+func (x *CTESearchClause) GetSearchColList() []Node {
 	if x != nil {
 		return x.SearchColList
 	}
@@ -5922,7 +5420,7 @@ func (x *CTESearchClause) GetLocation() int32 {
 	return 0
 }
 
-func (x *CTECycleClause) GetCycleColList() []*Node {
+func (x *CTECycleClause) GetCycleColList() []Node {
 	if x != nil {
 		return x.CycleColList
 	}
@@ -5936,14 +5434,14 @@ func (x *CTECycleClause) GetCycleMarkColumn() string {
 	return ""
 }
 
-func (x *CTECycleClause) GetCycleMarkValue() *Node {
+func (x *CTECycleClause) GetCycleMarkValue() Node {
 	if x != nil {
 		return x.CycleMarkValue
 	}
 	return nil
 }
 
-func (x *CTECycleClause) GetCycleMarkDefault() *Node {
+func (x *CTECycleClause) GetCycleMarkDefault() Node {
 	if x != nil {
 		return x.CycleMarkDefault
 	}
@@ -5999,7 +5497,7 @@ func (x *CommonTableExpr) GetCtename() string {
 	return ""
 }
 
-func (x *CommonTableExpr) GetAliascolnames() []*Node {
+func (x *CommonTableExpr) GetAliascolnames() []Node {
 	if x != nil {
 		return x.Aliascolnames
 	}
@@ -6013,7 +5511,7 @@ func (x *CommonTableExpr) GetCtematerialized() CTEMaterialize {
 	return 0
 }
 
-func (x *CommonTableExpr) GetCtequery() *Node {
+func (x *CommonTableExpr) GetCtequery() Node {
 	if x != nil {
 		return x.Ctequery
 	}
@@ -6055,35 +5553,35 @@ func (x *CommonTableExpr) GetCterefcount() int32 {
 	return 0
 }
 
-func (x *CommonTableExpr) GetCtecolnames() []*Node {
+func (x *CommonTableExpr) GetCtecolnames() []Node {
 	if x != nil {
 		return x.Ctecolnames
 	}
 	return nil
 }
 
-func (x *CommonTableExpr) GetCtecoltypes() []*Node {
+func (x *CommonTableExpr) GetCtecoltypes() []Node {
 	if x != nil {
 		return x.Ctecoltypes
 	}
 	return nil
 }
 
-func (x *CommonTableExpr) GetCtecoltypmods() []*Node {
+func (x *CommonTableExpr) GetCtecoltypmods() []Node {
 	if x != nil {
 		return x.Ctecoltypmods
 	}
 	return nil
 }
 
-func (x *CommonTableExpr) GetCtecolcollations() []*Node {
+func (x *CommonTableExpr) GetCtecolcollations() []Node {
 	if x != nil {
 		return x.Ctecolcollations
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetDistinctClause() []*Node {
+func (x *SelectStmt) GetDistinctClause() []Node {
 	if x != nil {
 		return x.DistinctClause
 	}
@@ -6097,28 +5595,28 @@ func (x *SelectStmt) GetIntoClause() *IntoClause {
 	return nil
 }
 
-func (x *SelectStmt) GetTargetList() []*Node {
+func (x *SelectStmt) GetTargetList() []Node {
 	if x != nil {
 		return x.TargetList
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetFromClause() []*Node {
+func (x *SelectStmt) GetFromClause() []Node {
 	if x != nil {
 		return x.FromClause
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetWhereClause() *Node {
+func (x *SelectStmt) GetWhereClause() Node {
 	if x != nil {
 		return x.WhereClause
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetGroupClause() []*Node {
+func (x *SelectStmt) GetGroupClause() []Node {
 	if x != nil {
 		return x.GroupClause
 	}
@@ -6132,42 +5630,42 @@ func (x *SelectStmt) GetGroupDistinct() bool {
 	return false
 }
 
-func (x *SelectStmt) GetHavingClause() *Node {
+func (x *SelectStmt) GetHavingClause() Node {
 	if x != nil {
 		return x.HavingClause
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetWindowClause() []*Node {
+func (x *SelectStmt) GetWindowClause() []Node {
 	if x != nil {
 		return x.WindowClause
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetValuesLists() []*Node {
+func (x *SelectStmt) GetValuesLists() []Node {
 	if x != nil {
 		return x.ValuesLists
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetSortClause() []*Node {
+func (x *SelectStmt) GetSortClause() []Node {
 	if x != nil {
 		return x.SortClause
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetLimitOffset() *Node {
+func (x *SelectStmt) GetLimitOffset() Node {
 	if x != nil {
 		return x.LimitOffset
 	}
 	return nil
 }
 
-func (x *SelectStmt) GetLimitCount() *Node {
+func (x *SelectStmt) GetLimitCount() Node {
 	if x != nil {
 		return x.LimitCount
 	}
@@ -6181,7 +5679,7 @@ func (x *SelectStmt) GetLimitOption() LimitOption {
 	return 0
 }
 
-func (x *SelectStmt) GetLockingClause() []*Node {
+func (x *SelectStmt) GetLockingClause() []Node {
 	if x != nil {
 		return x.LockingClause
 	}
@@ -6244,21 +5742,21 @@ func (x *GrantStmt) GetObjtype() ObjectType {
 	return 0
 }
 
-func (x *GrantStmt) GetObjects() []*Node {
+func (x *GrantStmt) GetObjects() []Node {
 	if x != nil {
 		return x.Objects
 	}
 	return nil
 }
 
-func (x *GrantStmt) GetPrivileges() []*Node {
+func (x *GrantStmt) GetPrivileges() []Node {
 	if x != nil {
 		return x.Privileges
 	}
 	return nil
 }
 
-func (x *GrantStmt) GetGrantees() []*Node {
+func (x *GrantStmt) GetGrantees() []Node {
 	if x != nil {
 		return x.Grantees
 	}
@@ -6300,7 +5798,7 @@ func (x *VariableSetStmt) GetName() string {
 	return ""
 }
 
-func (x *VariableSetStmt) GetArgs() []*Node {
+func (x *VariableSetStmt) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
@@ -6328,21 +5826,21 @@ func (x *DefineStmt) GetOldstyle() bool {
 	return false
 }
 
-func (x *DefineStmt) GetDefnames() []*Node {
+func (x *DefineStmt) GetDefnames() []Node {
 	if x != nil {
 		return x.Defnames
 	}
 	return nil
 }
 
-func (x *DefineStmt) GetArgs() []*Node {
+func (x *DefineStmt) GetArgs() []Node {
 	if x != nil {
 		return x.Args
 	}
 	return nil
 }
 
-func (x *DefineStmt) GetDefinition() []*Node {
+func (x *DefineStmt) GetDefinition() []Node {
 	if x != nil {
 		return x.Definition
 	}
@@ -6370,7 +5868,7 @@ func (x *CommentStmt) GetObjtype() ObjectType {
 	return 0
 }
 
-func (x *CommentStmt) GetObject() *Node {
+func (x *CommentStmt) GetObject() Node {
 	if x != nil {
 		return x.Object
 	}
@@ -6398,14 +5896,14 @@ func (x *CreateFunctionStmt) GetReplace() bool {
 	return false
 }
 
-func (x *CreateFunctionStmt) GetFuncname() []*Node {
+func (x *CreateFunctionStmt) GetFuncname() []Node {
 	if x != nil {
 		return x.Funcname
 	}
 	return nil
 }
 
-func (x *CreateFunctionStmt) GetParameters() []*Node {
+func (x *CreateFunctionStmt) GetParameters() []Node {
 	if x != nil {
 		return x.Parameters
 	}
@@ -6419,14 +5917,14 @@ func (x *CreateFunctionStmt) GetReturnType() *TypeName {
 	return nil
 }
 
-func (x *CreateFunctionStmt) GetOptions() []*Node {
+func (x *CreateFunctionStmt) GetOptions() []Node {
 	if x != nil {
 		return x.Options
 	}
 	return nil
 }
 
-func (x *CreateFunctionStmt) GetSqlBody() *Node {
+func (x *CreateFunctionStmt) GetSqlBody() Node {
 	if x != nil {
 		return x.SqlBody
 	}
@@ -6454,7 +5952,7 @@ func (x *RenameStmt) GetRelation() *RangeVar {
 	return nil
 }
 
-func (x *RenameStmt) GetObject() *Node {
+func (x *RenameStmt) GetObject() Node {
 	if x != nil {
 		return x.Object
 	}
@@ -6496,21 +5994,21 @@ func (x *CompositeTypeStmt) GetTypevar() *RangeVar {
 	return nil
 }
 
-func (x *CompositeTypeStmt) GetColdeflist() []*Node {
+func (x *CompositeTypeStmt) GetColdeflist() []Node {
 	if x != nil {
 		return x.Coldeflist
 	}
 	return nil
 }
 
-func (x *CreateEnumStmt) GetTypeName() []*Node {
+func (x *CreateEnumStmt) GetTypeName() []Node {
 	if x != nil {
 		return x.TypeName
 	}
 	return nil
 }
 
-func (x *CreateEnumStmt) GetVals() []*Node {
+func (x *CreateEnumStmt) GetVals() []Node {
 	if x != nil {
 		return x.Vals
 	}
@@ -6524,14 +6022,14 @@ func (x *ViewStmt) GetView() *RangeVar {
 	return nil
 }
 
-func (x *ViewStmt) GetAliases() []*Node {
+func (x *ViewStmt) GetAliases() []Node {
 	if x != nil {
 		return x.Aliases
 	}
 	return nil
 }
 
-func (x *ViewStmt) GetQuery() *Node {
+func (x *ViewStmt) GetQuery() Node {
 	if x != nil {
 		return x.Query
 	}
@@ -6545,7 +6043,7 @@ func (x *ViewStmt) GetReplace() bool {
 	return false
 }
 
-func (x *ViewStmt) GetOptions() []*Node {
+func (x *ViewStmt) GetOptions() []Node {
 	if x != nil {
 		return x.Options
 	}
@@ -6559,7 +6057,7 @@ func (x *ViewStmt) GetWithCheckOption() ViewCheckOption {
 	return 0
 }
 
-func (x *CreateTableAsStmt) GetQuery() *Node {
+func (x *CreateTableAsStmt) GetQuery() Node {
 	if x != nil {
 		return x.Query
 	}
@@ -6593,528 +6091,3 @@ func (x *CreateTableAsStmt) GetIfNotExists() bool {
 	}
 	return false
 }
-
-type isA_Const_Val interface {
-	isA_Const_Val()
-}
-
-func (*A_Const_Ival) isA_Const_Val()    {}
-func (*A_Const_Fval) isA_Const_Val()    {}
-func (*A_Const_Boolval) isA_Const_Val() {}
-func (*A_Const_Sval) isA_Const_Val()    {}
-func (*A_Const_Bsval) isA_Const_Val()   {}
-
-type isNode_Node interface {
-	isNode_Node()
-}
-
-type Node_ColumnDef struct {
-	ColumnDef *ColumnDef
-}
-
-type Node_TableLikeClause struct {
-	TableLikeClause *TableLikeClause
-}
-
-type Node_IndexElem struct {
-	IndexElem *IndexElem
-}
-
-type Node_DefElem struct {
-	DefElem *DefElem
-}
-
-type Node_PartitionElem struct {
-	PartitionElem *PartitionElem
-}
-
-type Node_PartitionSpec struct {
-	PartitionSpec *PartitionSpec
-}
-
-type Node_PartitionBoundSpec struct {
-	PartitionBoundSpec *PartitionBoundSpec
-}
-
-type Node_PartitionCmd struct {
-	PartitionCmd *PartitionCmd
-}
-
-type Node_AlterTableStmt struct {
-	AlterTableStmt *AlterTableStmt
-}
-
-type Node_ReplicaIdentityStmt struct {
-	ReplicaIdentityStmt *ReplicaIdentityStmt
-}
-
-type Node_AlterTableCmd struct {
-	AlterTableCmd *AlterTableCmd
-}
-
-type Node_CreateStmt struct {
-	CreateStmt *CreateStmt
-}
-
-type Node_Constraint struct {
-	Constraint *Constraint
-}
-
-type Node_CreateForeignTableStmt struct {
-	CreateForeignTableStmt *CreateForeignTableStmt
-}
-
-type Node_IndexStmt struct {
-	IndexStmt *IndexStmt
-}
-
-type Node_Alias struct {
-	Alias *Alias
-}
-
-type Node_RangeVar struct {
-	RangeVar *RangeVar
-}
-
-type Node_GroupingFunc struct {
-	GroupingFunc *GroupingFunc
-}
-
-type Node_MergeSupportFunc struct {
-	MergeSupportFunc *MergeSupportFunc
-}
-
-type Node_NamedArgExpr struct {
-	NamedArgExpr *NamedArgExpr
-}
-
-type Node_NullIfExpr struct {
-	NullIfExpr *NullIfExpr
-}
-
-type Node_BoolExpr struct {
-	BoolExpr *BoolExpr
-}
-
-type Node_SubLink struct {
-	SubLink *SubLink
-}
-
-type Node_CaseExpr struct {
-	CaseExpr *CaseExpr
-}
-
-type Node_CaseWhen struct {
-	CaseWhen *CaseWhen
-}
-
-type Node_RowExpr struct {
-	RowExpr *RowExpr
-}
-
-type Node_CoalesceExpr struct {
-	CoalesceExpr *CoalesceExpr
-}
-
-type Node_MinMaxExpr struct {
-	MinMaxExpr *MinMaxExpr
-}
-
-type Node_SqlvalueFunction struct {
-	SqlvalueFunction *SQLValueFunction
-}
-
-type Node_XmlExpr struct {
-	XmlExpr *XmlExpr
-}
-
-type Node_NullTest struct {
-	NullTest *NullTest
-}
-
-type Node_BooleanTest struct {
-	BooleanTest *BooleanTest
-}
-
-type Node_SetToDefault struct {
-	SetToDefault *SetToDefault
-}
-
-type Node_JoinExpr struct {
-	JoinExpr *JoinExpr
-}
-
-type Node_TypeName struct {
-	TypeName *TypeName
-}
-
-type Node_ColumnRef struct {
-	ColumnRef *ColumnRef
-}
-
-type Node_ParamRef struct {
-	ParamRef *ParamRef
-}
-
-type Node_AExpr struct {
-	AExpr *A_Expr
-}
-
-type Node_TypeCast struct {
-	TypeCast *TypeCast
-}
-
-type Node_CollateClause struct {
-	CollateClause *CollateClause
-}
-
-type Node_RoleSpec struct {
-	RoleSpec *RoleSpec
-}
-
-type Node_FuncCall struct {
-	FuncCall *FuncCall
-}
-
-type Node_AStar struct {
-	AStar *A_Star
-}
-
-type Node_AIndices struct {
-	AIndices *A_Indices
-}
-
-type Node_AIndirection struct {
-	AIndirection *A_Indirection
-}
-
-type Node_AArrayExpr struct {
-	AArrayExpr *A_ArrayExpr
-}
-
-type Node_RangeSubselect struct {
-	RangeSubselect *RangeSubselect
-}
-
-type Node_RangeFunction struct {
-	RangeFunction *RangeFunction
-}
-
-type Node_RangeTableFunc struct {
-	RangeTableFunc *RangeTableFunc
-}
-
-type Node_RangeTableFuncCol struct {
-	RangeTableFuncCol *RangeTableFuncCol
-}
-
-type Node_RangeTableSample struct {
-	RangeTableSample *RangeTableSample
-}
-
-type Node_XmlSerialize struct {
-	XmlSerialize *XmlSerialize
-}
-
-type Node_Integer struct {
-	Integer *Integer
-}
-
-type Node_Float struct {
-	Float *Float
-}
-
-type Node_Boolean struct {
-	Boolean *Boolean
-}
-
-type Node_String_ struct {
-	String_ *String
-}
-
-type Node_BitString struct {
-	BitString *BitString
-}
-
-type Node_List struct {
-	List *List
-}
-
-type Node_AConst struct {
-	AConst *A_Const
-}
-
-type Node_RawStmt struct {
-	RawStmt *RawStmt
-}
-
-type Node_JsonFormat struct {
-	JsonFormat *JsonFormat
-}
-
-type Node_JsonReturning struct {
-	JsonReturning *JsonReturning
-}
-
-type Node_JsonValueExpr struct {
-	JsonValueExpr *JsonValueExpr
-}
-
-type Node_JsonIsPredicate struct {
-	JsonIsPredicate *JsonIsPredicate
-}
-
-type Node_JsonBehavior struct {
-	JsonBehavior *JsonBehavior
-}
-
-type Node_JsonOutput struct {
-	JsonOutput *JsonOutput
-}
-
-type Node_JsonArgument struct {
-	JsonArgument *JsonArgument
-}
-
-type Node_JsonFuncExpr struct {
-	JsonFuncExpr *JsonFuncExpr
-}
-
-type Node_JsonTablePathSpec struct {
-	JsonTablePathSpec *JsonTablePathSpec
-}
-
-type Node_JsonTable struct {
-	JsonTable *JsonTable
-}
-
-type Node_JsonTableColumn struct {
-	JsonTableColumn *JsonTableColumn
-}
-
-type Node_JsonKeyValue struct {
-	JsonKeyValue *JsonKeyValue
-}
-
-type Node_JsonParseExpr struct {
-	JsonParseExpr *JsonParseExpr
-}
-
-type Node_JsonScalarExpr struct {
-	JsonScalarExpr *JsonScalarExpr
-}
-
-type Node_JsonSerializeExpr struct {
-	JsonSerializeExpr *JsonSerializeExpr
-}
-
-type Node_JsonObjectConstructor struct {
-	JsonObjectConstructor *JsonObjectConstructor
-}
-
-type Node_JsonArrayConstructor struct {
-	JsonArrayConstructor *JsonArrayConstructor
-}
-
-type Node_JsonArrayQueryConstructor struct {
-	JsonArrayQueryConstructor *JsonArrayQueryConstructor
-}
-
-type Node_JsonAggConstructor struct {
-	JsonAggConstructor *JsonAggConstructor
-}
-
-type Node_JsonObjectAgg struct {
-	JsonObjectAgg *JsonObjectAgg
-}
-
-type Node_JsonArrayAgg struct {
-	JsonArrayAgg *JsonArrayAgg
-}
-
-type Node_IntoClause struct {
-	IntoClause *IntoClause
-}
-
-type Node_ResTarget struct {
-	ResTarget *ResTarget
-}
-
-type Node_SortBy struct {
-	SortBy *SortBy
-}
-
-type Node_WindowDef struct {
-	WindowDef *WindowDef
-}
-
-type Node_LockingClause struct {
-	LockingClause *LockingClause
-}
-
-type Node_GroupingSet struct {
-	GroupingSet *GroupingSet
-}
-
-type Node_WithClause struct {
-	WithClause *WithClause
-}
-
-type Node_CtesearchClause struct {
-	CtesearchClause *CTESearchClause
-}
-
-type Node_CtecycleClause struct {
-	CtecycleClause *CTECycleClause
-}
-
-type Node_CommonTableExpr struct {
-	CommonTableExpr *CommonTableExpr
-}
-
-type Node_SelectStmt struct {
-	SelectStmt *SelectStmt
-}
-
-type Node_GrantStmt struct {
-	GrantStmt *GrantStmt
-}
-
-type Node_VariableSetStmt struct {
-	VariableSetStmt *VariableSetStmt
-}
-
-type Node_DefineStmt struct {
-	DefineStmt *DefineStmt
-}
-
-type Node_CommentStmt struct {
-	CommentStmt *CommentStmt
-}
-
-type Node_CreateFunctionStmt struct {
-	CreateFunctionStmt *CreateFunctionStmt
-}
-
-type Node_RenameStmt struct {
-	RenameStmt *RenameStmt
-}
-
-type Node_CompositeTypeStmt struct {
-	CompositeTypeStmt *CompositeTypeStmt
-}
-
-type Node_CreateEnumStmt struct {
-	CreateEnumStmt *CreateEnumStmt
-}
-
-type Node_ViewStmt struct {
-	ViewStmt *ViewStmt
-}
-
-type Node_CreateTableAsStmt struct {
-	CreateTableAsStmt *CreateTableAsStmt
-}
-
-func (*Node_ColumnDef) isNode_Node()                 {}
-func (*Node_TableLikeClause) isNode_Node()           {}
-func (*Node_IndexElem) isNode_Node()                 {}
-func (*Node_DefElem) isNode_Node()                   {}
-func (*Node_PartitionElem) isNode_Node()             {}
-func (*Node_PartitionSpec) isNode_Node()             {}
-func (*Node_PartitionBoundSpec) isNode_Node()        {}
-func (*Node_PartitionCmd) isNode_Node()              {}
-func (*Node_AlterTableStmt) isNode_Node()            {}
-func (*Node_ReplicaIdentityStmt) isNode_Node()       {}
-func (*Node_AlterTableCmd) isNode_Node()             {}
-func (*Node_CreateStmt) isNode_Node()                {}
-func (*Node_Constraint) isNode_Node()                {}
-func (*Node_CreateForeignTableStmt) isNode_Node()    {}
-func (*Node_IndexStmt) isNode_Node()                 {}
-func (*Node_Alias) isNode_Node()                     {}
-func (*Node_RangeVar) isNode_Node()                  {}
-func (*Node_GroupingFunc) isNode_Node()              {}
-func (*Node_MergeSupportFunc) isNode_Node()          {}
-func (*Node_NamedArgExpr) isNode_Node()              {}
-func (*Node_NullIfExpr) isNode_Node()                {}
-func (*Node_BoolExpr) isNode_Node()                  {}
-func (*Node_SubLink) isNode_Node()                   {}
-func (*Node_CaseExpr) isNode_Node()                  {}
-func (*Node_CaseWhen) isNode_Node()                  {}
-func (*Node_RowExpr) isNode_Node()                   {}
-func (*Node_CoalesceExpr) isNode_Node()              {}
-func (*Node_MinMaxExpr) isNode_Node()                {}
-func (*Node_SqlvalueFunction) isNode_Node()          {}
-func (*Node_XmlExpr) isNode_Node()                   {}
-func (*Node_NullTest) isNode_Node()                  {}
-func (*Node_BooleanTest) isNode_Node()               {}
-func (*Node_SetToDefault) isNode_Node()              {}
-func (*Node_JoinExpr) isNode_Node()                  {}
-func (*Node_TypeName) isNode_Node()                  {}
-func (*Node_ColumnRef) isNode_Node()                 {}
-func (*Node_ParamRef) isNode_Node()                  {}
-func (*Node_AExpr) isNode_Node()                     {}
-func (*Node_TypeCast) isNode_Node()                  {}
-func (*Node_CollateClause) isNode_Node()             {}
-func (*Node_RoleSpec) isNode_Node()                  {}
-func (*Node_FuncCall) isNode_Node()                  {}
-func (*Node_AStar) isNode_Node()                     {}
-func (*Node_AIndices) isNode_Node()                  {}
-func (*Node_AIndirection) isNode_Node()              {}
-func (*Node_AArrayExpr) isNode_Node()                {}
-func (*Node_RangeSubselect) isNode_Node()            {}
-func (*Node_RangeFunction) isNode_Node()             {}
-func (*Node_RangeTableFunc) isNode_Node()            {}
-func (*Node_RangeTableFuncCol) isNode_Node()         {}
-func (*Node_RangeTableSample) isNode_Node()          {}
-func (*Node_XmlSerialize) isNode_Node()              {}
-func (*Node_Integer) isNode_Node()                   {}
-func (*Node_Float) isNode_Node()                     {}
-func (*Node_Boolean) isNode_Node()                   {}
-func (*Node_String_) isNode_Node()                   {}
-func (*Node_BitString) isNode_Node()                 {}
-func (*Node_List) isNode_Node()                      {}
-func (*Node_AConst) isNode_Node()                    {}
-func (*Node_RawStmt) isNode_Node()                   {}
-func (*Node_JsonFormat) isNode_Node()                {}
-func (*Node_JsonReturning) isNode_Node()             {}
-func (*Node_JsonValueExpr) isNode_Node()             {}
-func (*Node_JsonIsPredicate) isNode_Node()           {}
-func (*Node_JsonBehavior) isNode_Node()              {}
-func (*Node_JsonOutput) isNode_Node()                {}
-func (*Node_JsonArgument) isNode_Node()              {}
-func (*Node_JsonFuncExpr) isNode_Node()              {}
-func (*Node_JsonTablePathSpec) isNode_Node()         {}
-func (*Node_JsonTable) isNode_Node()                 {}
-func (*Node_JsonTableColumn) isNode_Node()           {}
-func (*Node_JsonKeyValue) isNode_Node()              {}
-func (*Node_JsonParseExpr) isNode_Node()             {}
-func (*Node_JsonScalarExpr) isNode_Node()            {}
-func (*Node_JsonSerializeExpr) isNode_Node()         {}
-func (*Node_JsonObjectConstructor) isNode_Node()     {}
-func (*Node_JsonArrayConstructor) isNode_Node()      {}
-func (*Node_JsonArrayQueryConstructor) isNode_Node() {}
-func (*Node_JsonAggConstructor) isNode_Node()        {}
-func (*Node_JsonObjectAgg) isNode_Node()             {}
-func (*Node_JsonArrayAgg) isNode_Node()              {}
-func (*Node_IntoClause) isNode_Node()                {}
-func (*Node_ResTarget) isNode_Node()                 {}
-func (*Node_SortBy) isNode_Node()                    {}
-func (*Node_WindowDef) isNode_Node()                 {}
-func (*Node_LockingClause) isNode_Node()             {}
-func (*Node_GroupingSet) isNode_Node()               {}
-func (*Node_WithClause) isNode_Node()                {}
-func (*Node_CtesearchClause) isNode_Node()           {}
-func (*Node_CtecycleClause) isNode_Node()            {}
-func (*Node_CommonTableExpr) isNode_Node()           {}
-func (*Node_SelectStmt) isNode_Node()                {}
-func (*Node_GrantStmt) isNode_Node()                 {}
-func (*Node_VariableSetStmt) isNode_Node()           {}
-func (*Node_DefineStmt) isNode_Node()                {}
-func (*Node_CommentStmt) isNode_Node()               {}
-func (*Node_CreateFunctionStmt) isNode_Node()        {}
-func (*Node_RenameStmt) isNode_Node()                {}
-func (*Node_CompositeTypeStmt) isNode_Node()         {}
-func (*Node_CreateEnumStmt) isNode_Node()            {}
-func (*Node_ViewStmt) isNode_Node()                  {}
-func (*Node_CreateTableAsStmt) isNode_Node()         {}

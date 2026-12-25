@@ -12,20 +12,20 @@ var commentObjects = []struct {
 	words []string
 	typ   pgast.ObjectType
 }{
-	{[]string{"materialized", "view"}, pgast.ObjectType_OBJECT_MATVIEW},
-	{[]string{"foreign", "table"}, pgast.ObjectType_OBJECT_FOREIGN_TABLE},
-	{[]string{"text", "search", "parser"}, pgast.ObjectType_OBJECT_TSPARSER},
-	{[]string{"text", "search", "dictionary"}, pgast.ObjectType_OBJECT_TSDICTIONARY},
-	{[]string{"text", "search", "template"}, pgast.ObjectType_OBJECT_TSTEMPLATE},
-	{[]string{"text", "search", "configuration"}, pgast.ObjectType_OBJECT_TSCONFIGURATION},
-	{[]string{"table"}, pgast.ObjectType_OBJECT_TABLE},
-	{[]string{"sequence"}, pgast.ObjectType_OBJECT_SEQUENCE},
-	{[]string{"view"}, pgast.ObjectType_OBJECT_VIEW},
-	{[]string{"index"}, pgast.ObjectType_OBJECT_INDEX},
-	{[]string{"collation"}, pgast.ObjectType_OBJECT_COLLATION},
-	{[]string{"conversion"}, pgast.ObjectType_OBJECT_CONVERSION},
-	{[]string{"statistics"}, pgast.ObjectType_OBJECT_STATISTIC_EXT},
-	{[]string{"column"}, pgast.ObjectType_OBJECT_COLUMN},
+	{[]string{"materialized", "view"}, pgast.ObjectMatView},
+	{[]string{"foreign", "table"}, pgast.ObjectForeignTable},
+	{[]string{"text", "search", "parser"}, pgast.ObjectTSParser},
+	{[]string{"text", "search", "dictionary"}, pgast.ObjectTSDictionary},
+	{[]string{"text", "search", "template"}, pgast.ObjectTSTemplate},
+	{[]string{"text", "search", "configuration"}, pgast.ObjectTSConfiguration},
+	{[]string{"table"}, pgast.ObjectTable},
+	{[]string{"sequence"}, pgast.ObjectSequence},
+	{[]string{"view"}, pgast.ObjectView},
+	{[]string{"index"}, pgast.ObjectIndex},
+	{[]string{"collation"}, pgast.ObjectCollation},
+	{[]string{"conversion"}, pgast.ObjectConversion},
+	{[]string{"statistics"}, pgast.ObjectStatisticExt},
+	{[]string{"column"}, pgast.ObjectColumn},
 }
 
 // commentNamedObjects are the object types named by a single name
@@ -34,19 +34,19 @@ var commentNamedObjects = []struct {
 	words []string
 	typ   pgast.ObjectType
 }{
-	{[]string{"access", "method"}, pgast.ObjectType_OBJECT_ACCESS_METHOD},
-	{[]string{"event", "trigger"}, pgast.ObjectType_OBJECT_EVENT_TRIGGER},
-	{[]string{"foreign", "data", "wrapper"}, pgast.ObjectType_OBJECT_FDW},
-	{[]string{"procedural", "language"}, pgast.ObjectType_OBJECT_LANGUAGE},
-	{[]string{"language"}, pgast.ObjectType_OBJECT_LANGUAGE},
-	{[]string{"extension"}, pgast.ObjectType_OBJECT_EXTENSION},
-	{[]string{"publication"}, pgast.ObjectType_OBJECT_PUBLICATION},
-	{[]string{"schema"}, pgast.ObjectType_OBJECT_SCHEMA},
-	{[]string{"server"}, pgast.ObjectType_OBJECT_FOREIGN_SERVER},
-	{[]string{"database"}, pgast.ObjectType_OBJECT_DATABASE},
-	{[]string{"role"}, pgast.ObjectType_OBJECT_ROLE},
-	{[]string{"subscription"}, pgast.ObjectType_OBJECT_SUBSCRIPTION},
-	{[]string{"tablespace"}, pgast.ObjectType_OBJECT_TABLESPACE},
+	{[]string{"access", "method"}, pgast.ObjectAccessMethod},
+	{[]string{"event", "trigger"}, pgast.ObjectEventTrigger},
+	{[]string{"foreign", "data", "wrapper"}, pgast.ObjectFDW},
+	{[]string{"procedural", "language"}, pgast.ObjectLanguage},
+	{[]string{"language"}, pgast.ObjectLanguage},
+	{[]string{"extension"}, pgast.ObjectExtension},
+	{[]string{"publication"}, pgast.ObjectPublication},
+	{[]string{"schema"}, pgast.ObjectSchema},
+	{[]string{"server"}, pgast.ObjectForeignServer},
+	{[]string{"database"}, pgast.ObjectDatabase},
+	{[]string{"role"}, pgast.ObjectRole},
+	{[]string{"subscription"}, pgast.ObjectSubscription},
+	{[]string{"tablespace"}, pgast.ObjectTablespace},
 }
 
 // commentWords are the words that can follow COMMENT ON.
@@ -72,7 +72,7 @@ var commentPhrases = words("materialized view", "foreign table", "foreign data w
 // commentStmt parses COMMENT ON for the objects named by names, types and
 // constraints; comments on functions, operators, casts and the like are
 // skipped.
-func (g *gram) commentStmt() (*pgast.Node, error) {
+func (g *gram) commentStmt() (pgast.Node, error) {
 	start := g.i
 	g.next() // COMMENT
 	if err := g.expect("on"); err != nil {
@@ -95,16 +95,16 @@ func (g *gram) commentStmt() (*pgast.Node, error) {
 	case g.matchWords(&cs.Objtype, commentNamedObjects):
 		var name string
 		if name, err = g.colID(); err == nil {
-			cs.Object = pgast.MakeStrNode(name)
+			cs.Object = makeString(name)
 		}
 	case g.is("type") || g.is("domain"):
-		cs.Objtype = pgast.ObjectType_OBJECT_TYPE
+		cs.Objtype = pgast.ObjectDataType
 		if g.next().str == "domain" {
-			cs.Objtype = pgast.ObjectType_OBJECT_DOMAIN
+			cs.Objtype = pgast.ObjectDomain
 		}
 		var tn *pgast.TypeName
 		if tn, err = g.typeName(); err == nil {
-			cs.Object = typeNameNode(tn)
+			cs.Object = tn
 		}
 	case g.is("constraint"), g.is("policy"), g.is("rule"), g.is("trigger"):
 		err = g.commentOnSubObject(cs)
@@ -125,7 +125,7 @@ func (g *gram) commentStmt() (*pgast.Node, error) {
 		return nil, g.syntaxError()
 	}
 	g.next()
-	return &pgast.Node{Node: &pgast.Node_CommentStmt{CommentStmt: cs}}, nil
+	return cs, nil
 }
 
 // commentOnSubObject parses CONSTRAINT, POLICY, RULE or TRIGGER name ON
@@ -145,9 +145,9 @@ func (g *gram) commentOnSubObject(cs *pgast.CommentStmt) error {
 		if err != nil {
 			return err
 		}
-		cs.Objtype = pgast.ObjectType_OBJECT_DOMCONSTRAINT
+		cs.Objtype = pgast.ObjectDomConstraint
 		tn := &pgast.TypeName{Names: strNodes(names), Typemod: -1, Location: -1}
-		cs.Object = listNode([]*pgast.Node{typeNameNode(tn), pgast.MakeStrNode(name)})
+		cs.Object = listNode([]pgast.Node{tn, makeString(name)})
 		return nil
 	}
 	names, err := g.anyName()
@@ -156,15 +156,15 @@ func (g *gram) commentOnSubObject(cs *pgast.CommentStmt) error {
 	}
 	switch kind {
 	case "constraint":
-		cs.Objtype = pgast.ObjectType_OBJECT_TABCONSTRAINT
+		cs.Objtype = pgast.ObjectTabConstraint
 	case "policy":
-		cs.Objtype = pgast.ObjectType_OBJECT_POLICY
+		cs.Objtype = pgast.ObjectPolicy
 	case "rule":
-		cs.Objtype = pgast.ObjectType_OBJECT_RULE
+		cs.Objtype = pgast.ObjectRule
 	default:
-		cs.Objtype = pgast.ObjectType_OBJECT_TRIGGER
+		cs.Objtype = pgast.ObjectTrigger
 	}
-	cs.Object = listNode(append(strNodes(names), pgast.MakeStrNode(name)))
+	cs.Object = listNode(append(strNodes(names), makeString(name)))
 	return nil
 }
 
@@ -184,15 +184,15 @@ func (g *gram) matchWords(typ *pgast.ObjectType, table []struct {
 	return false
 }
 
-func variableSet(kind pgast.VariableSetKind, name string, args ...*pgast.Node) *pgast.VariableSetStmt {
+func variableSet(kind pgast.VariableSetKind, name string, args ...pgast.Node) *pgast.VariableSetStmt {
 	return &pgast.VariableSetStmt{Kind: kind, Name: name, Args: args}
 }
 
-func stringConst(t token) *pgast.Node { return pgast.MakeAConstStrNode(t.str, loc(t)) }
+func stringConst(t token) pgast.Node { return makeStringConst(t.str, loc(t)) }
 
 // setStmt parses SET [LOCAL | SESSION] set_rest. SET CONSTRAINTS is
 // skipped.
-func (g *gram) setStmt() (*pgast.Node, error) {
+func (g *gram) setStmt() (pgast.Node, error) {
 	start := g.i
 	g.next() // SET
 	local := false
@@ -213,7 +213,7 @@ func (g *gram) setStmt() (*pgast.Node, error) {
 		return nil, err
 	}
 	vs.IsLocal = local
-	return &pgast.Node{Node: &pgast.Node_VariableSetStmt{VariableSetStmt: vs}}, nil
+	return vs, nil
 }
 
 // setRest parses set_rest: the special forms of SET and generic_set.
@@ -228,18 +228,18 @@ func (g *gram) setRest() (*pgast.VariableSetStmt, error) {
 			return nil, g.syntaxError()
 		}
 		g.next()
-		return variableSet(pgast.VariableSetKind_VAR_SET_MULTI, "TRANSACTION SNAPSHOT", stringConst(t)), nil
+		return variableSet(pgast.VarSetMulti, "TRANSACTION SNAPSHOT", stringConst(t)), nil
 	case g.is("transaction") && !assign:
 		g.next()
 		modes, err := g.transactionModes()
-		return variableSet(pgast.VariableSetKind_VAR_SET_MULTI, "TRANSACTION", modes...), err
+		return variableSet(pgast.VarSetMulti, "TRANSACTION", modes...), err
 	case g.is("session") && isWord(next, "characteristics"):
 		g.i += 2
 		if err := g.expect("as", "transaction"); err != nil {
 			return nil, err
 		}
 		modes, err := g.transactionModes()
-		return variableSet(pgast.VariableSetKind_VAR_SET_MULTI, "SESSION CHARACTERISTICS", modes...), err
+		return variableSet(pgast.VarSetMulti, "SESSION CHARACTERISTICS", modes...), err
 	case g.is("time") && isWord(next, "zone"):
 		g.i += 2
 		return g.zoneValue()
@@ -247,34 +247,34 @@ func (g *gram) setRest() (*pgast.VariableSetStmt, error) {
 		return nil, g.errorAt(next, "current database cannot be changed")
 	case g.is("schema") && next.kind == tString:
 		g.i += 2
-		return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, "search_path", stringConst(next)), nil
+		return variableSet(pgast.VarSetValue, "search_path", stringConst(next)), nil
 	case g.is("names") && !assign:
 		g.next()
 		if t := g.peek(); t.kind == tString {
 			g.next()
-			return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, "client_encoding", stringConst(t)), nil
+			return variableSet(pgast.VarSetValue, "client_encoding", stringConst(t)), nil
 		}
 		g.accept("default")
-		return variableSet(pgast.VariableSetKind_VAR_SET_DEFAULT, "client_encoding"), nil
+		return variableSet(pgast.VarSetDefault, "client_encoding"), nil
 	case g.is("role") && !assign:
 		g.next()
 		v, err := g.nonReservedWordOrSconst()
-		return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, "role", v), err
+		return variableSet(pgast.VarSetValue, "role", v), err
 	case g.is("session") && isWord(next, "authorization"):
 		g.i += 2
 		if g.accept("default") {
-			return variableSet(pgast.VariableSetKind_VAR_SET_DEFAULT, "session_authorization"), nil
+			return variableSet(pgast.VarSetDefault, "session_authorization"), nil
 		}
 		v, err := g.nonReservedWordOrSconst()
-		return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, "session_authorization", v), err
+		return variableSet(pgast.VarSetValue, "session_authorization", v), err
 	case g.is("xml") && isWord(next, "option"):
 		g.i += 2
 		t := g.peek()
 		if !g.accept("document") && !g.accept("content") {
 			return nil, g.syntaxError()
 		}
-		v := pgast.MakeAConstStrNode(strings.ToUpper(t.str), loc(t))
-		return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, "xmloption", v), nil
+		v := makeStringConst(strings.ToUpper(t.str), loc(t))
+		return variableSet(pgast.VarSetValue, "xmloption", v), nil
 	}
 	return g.genericSet()
 }
@@ -286,15 +286,15 @@ func (g *gram) genericSet() (*pgast.VariableSetStmt, error) {
 		return nil, err
 	}
 	if g.accept("from") {
-		return variableSet(pgast.VariableSetKind_VAR_SET_CURRENT, name), g.expect("current")
+		return variableSet(pgast.VarSetCurrent, name), g.expect("current")
 	}
 	if !g.accept("to") && !g.acceptSelf("=") {
 		return nil, g.syntaxError()
 	}
 	if g.accept("default") {
-		return variableSet(pgast.VariableSetKind_VAR_SET_DEFAULT, name), nil
+		return variableSet(pgast.VarSetDefault, name), nil
 	}
-	var args []*pgast.Node
+	var args []pgast.Node
 	for {
 		v, err := g.varValue()
 		if err != nil {
@@ -302,7 +302,7 @@ func (g *gram) genericSet() (*pgast.VariableSetStmt, error) {
 		}
 		args = append(args, v)
 		if !g.acceptSelf(",") {
-			return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, name, args...), nil
+			return variableSet(pgast.VarSetValue, name, args...), nil
 		}
 	}
 }
@@ -325,7 +325,7 @@ func (g *gram) varName() (string, error) {
 
 // varValue parses var_value: TRUE, FALSE, ON, a non-reserved word, a
 // string or a number, as a constant.
-func (g *gram) varValue() (*pgast.Node, error) {
+func (g *gram) varValue() (pgast.Node, error) {
 	t := g.peek()
 	switch {
 	case g.isNumberAhead() || g.isSelf("+") || g.isSelf("-"):
@@ -343,7 +343,7 @@ func (g *gram) varValue() (*pgast.Node, error) {
 
 // nonReservedWordOrSconst parses NonReservedWord_or_Sconst as a string
 // constant.
-func (g *gram) nonReservedWordOrSconst() (*pgast.Node, error) {
+func (g *gram) nonReservedWordOrSconst() (pgast.Node, error) {
 	t := g.peek()
 	if t.kind != tString && !isNonReservedWord(t) {
 		return nil, g.syntaxError()
@@ -358,24 +358,24 @@ func (g *gram) zoneValue() (*pgast.VariableSetStmt, error) {
 	t := g.peek()
 	switch {
 	case g.accept("default"), g.accept("local"):
-		return variableSet(pgast.VariableSetKind_VAR_SET_DEFAULT, "timezone"), nil
+		return variableSet(pgast.VarSetDefault, "timezone"), nil
 	case t.kind == tString || t.kind == tQIdent || (t.kind == tIdent && !unreservedKeywords[t.str]):
 		g.next()
-		return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, "timezone", stringConst(t)), nil
+		return variableSet(pgast.VarSetValue, "timezone", stringConst(t)), nil
 	case g.isNumberAhead():
 		v, err := g.numericOnly()
 		if err != nil {
 			return nil, err
 		}
-		return variableSet(pgast.VariableSetKind_VAR_SET_VALUE, "timezone", numericConst(v, loc(t))), nil
+		return variableSet(pgast.VarSetValue, "timezone", numericConst(v, loc(t))), nil
 	}
 	return nil, g.syntaxError()
 }
 
 // transactionModes parses transaction_mode_list: modes separated by commas
 // or spaces.
-func (g *gram) transactionModes() ([]*pgast.Node, error) {
-	var modes []*pgast.Node
+func (g *gram) transactionModes() ([]pgast.Node, error) {
+	var modes []pgast.Node
 	for {
 		if _, err := g.phrase(words("isolation level", "read only", "read write", "deferrable", "not deferrable")...); err != nil {
 			return nil, err
@@ -401,15 +401,15 @@ func (g *gram) transactionModes() ([]*pgast.Node, error) {
 			default:
 				return nil, g.syntaxError()
 			}
-			modes = append(modes, defElem("transaction_isolation", pgast.MakeAConstStrNode(name, loc(lvl)), at))
+			modes = append(modes, defElem("transaction_isolation", makeStringConst(name, loc(lvl)), at))
 		case g.acceptSeq("read", "only"):
-			modes = append(modes, defElem("transaction_read_only", intConst(1, at), at))
+			modes = append(modes, defElem("transaction_read_only", makeIntConst(1, at), at))
 		case g.acceptSeq("read", "write"):
-			modes = append(modes, defElem("transaction_read_only", intConst(0, at), at))
+			modes = append(modes, defElem("transaction_read_only", makeIntConst(0, at), at))
 		case g.accept("deferrable"):
-			modes = append(modes, defElem("transaction_deferrable", intConst(1, at), at))
+			modes = append(modes, defElem("transaction_deferrable", makeIntConst(1, at), at))
 		case g.acceptSeq("not", "deferrable"):
-			modes = append(modes, defElem("transaction_deferrable", intConst(0, at), at))
+			modes = append(modes, defElem("transaction_deferrable", makeIntConst(0, at), at))
 		default:
 			return nil, g.syntaxError()
 		}
@@ -422,24 +422,24 @@ func (g *gram) transactionModes() ([]*pgast.Node, error) {
 
 // resetStmt parses RESET: a variable, ALL, TIME ZONE, TRANSACTION ISOLATION
 // LEVEL or SESSION AUTHORIZATION.
-func (g *gram) resetStmt() (*pgast.Node, error) {
+func (g *gram) resetStmt() (pgast.Node, error) {
 	g.next() // RESET
 	var vs *pgast.VariableSetStmt
 	switch {
 	case g.accept("all"):
-		vs = variableSet(pgast.VariableSetKind_VAR_RESET_ALL, "")
+		vs = variableSet(pgast.VarResetAll, "")
 	case g.acceptSeq("time", "zone"):
-		vs = variableSet(pgast.VariableSetKind_VAR_RESET, "timezone")
+		vs = variableSet(pgast.VarReset, "timezone")
 	case g.acceptSeq("transaction", "isolation", "level"):
-		vs = variableSet(pgast.VariableSetKind_VAR_RESET, "transaction_isolation")
+		vs = variableSet(pgast.VarReset, "transaction_isolation")
 	case g.acceptSeq("session", "authorization"):
-		vs = variableSet(pgast.VariableSetKind_VAR_RESET, "session_authorization")
+		vs = variableSet(pgast.VarReset, "session_authorization")
 	default:
 		name, err := g.varName()
 		if err != nil {
 			return nil, err
 		}
-		vs = variableSet(pgast.VariableSetKind_VAR_RESET, name)
+		vs = variableSet(pgast.VarReset, name)
 	}
-	return &pgast.Node{Node: &pgast.Node_VariableSetStmt{VariableSetStmt: vs}}, nil
+	return vs, nil
 }

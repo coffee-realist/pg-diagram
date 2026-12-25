@@ -45,13 +45,13 @@ type deparser struct {
 
 // deparseNode prints an expression as libpg_query's deparser prints it in a
 // select list: the deparse of "SELECT <expr>" without "SELECT ".
-func deparseNode(n *pgast.Node) (string, error) {
+func deparseNode(n pgast.Node) (string, error) {
 	if n == nil {
 		return "", errNoDeparse
 	}
 	d := &deparser{parts: make([][]byte, 1), touched: []bool{true}}
-	if n.GetColumnRef() != nil {
-		d.columnRef(n.GetColumnRef())
+	if as[*pgast.ColumnRef](n) != nil {
+		d.columnRef(as[*pgast.ColumnRef](n))
 	} else {
 		d.expr(n, ctxAExpr)
 	}
