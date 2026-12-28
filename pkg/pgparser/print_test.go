@@ -1,6 +1,8 @@
 package pgparser
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
@@ -73,9 +75,9 @@ func TestPrintOracle(t *testing.T) {
 	t.Logf("exprs.jsonl: %d compared, %d errors expected", compared, errs)
 }
 
-// printCorpus returns the expressions the live and differential tests
-// print: the oracle tables, the hand-written edge cases, the seeds and
-// cached corpus of FuzzExpr, and generated variants aimed at the
+// printCorpus returns the expressions TestPrintCorpus prints: the oracle
+// tables, the hand-written edge cases, the seeds of FuzzExpr (in the code
+// and in testdata/fuzz), and generated variants aimed at the
 // parenthesisation model and the joining rules.
 func printCorpus(t *testing.T) []string {
 	t.Helper()
@@ -89,8 +91,7 @@ func printCorpus(t *testing.T) []string {
 		t.Fatal(err)
 	}
 	out = append(out, fuzzExprSeeds...)
-	out = append(out, fuzzCache(t, "FuzzExpr")...)
-	out = append(out, fuzzCache(t, "FuzzPrintMatchesDeparse")...)
+	out = append(out, fuzzSeedFiles(t, "FuzzExpr")...)
 	out = append(out, generatedExprs()...)
 	seen := map[string]bool{}
 	uniq := out[:0]
@@ -112,24 +113,20 @@ var fuzzExprSeeds = []string{
 	"* FROM (a JOIN b USING (c)) j, LATERAL f(x) WITH ORDINALITY", "trim(both 'x' from y)",
 }
 
-// fuzzCache reads the inputs the fuzzer of the named target cached in
-// GOCACHE, when there are any.
-func fuzzCache(t *testing.T, target string) []string {
+// fuzzSeedFiles reads the string inputs that testdata/fuzz holds for the
+// named fuzz target.
+func fuzzSeedFiles(t *testing.T, target string) []string {
 	t.Helper()
-	cache, err := exec.Command("go", "env", "GOCACHE").Output()
-	if err != nil {
-		return nil
-	}
-	dir := filepath.Join(strings.TrimSpace(string(cache)), "fuzz", "github.com", "coffee-realist", "pg-diagram", "pkg", "pgparser", target)
+	dir := filepath.Join("testdata", "fuzz", target)
 	ents, err := os.ReadDir(dir)
 	if err != nil {
-		return nil
+		t.Fatal(err)
 	}
 	var out []string
 	for _, e := range ents {
 		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
 		if err != nil {
-			continue
+			t.Fatal(err)
 		}
 		for _, line := range strings.Split(string(b), "\n") {
 			if v, ok := strings.CutPrefix(line, "string("); ok {
@@ -140,6 +137,63 @@ func fuzzCache(t *testing.T, target string) []string {
 		}
 	}
 	return out
+}
+
+// oracleAnswers returns libpg_query's answers for the inputs of one corpus,
+// a deparse or a line starting with "!ERROR" or "!DEPARSE-ERROR". With
+// PGORACLE set it asks the live pgoracle through ask, and with
+// UPDATE_GOLDEN set as well it records the answers in
+// testdata/print/<name>.jsonl. Without PGORACLE it reads them from that
+// file, so every run checks the whole corpus; an input the file has no
+// answer for fails the test.
+func oracleAnswers(t *testing.T, name string, srcs []string, ask func(path string, srcs []string) []string) []string {
+	t.Helper()
+	file := filepath.Join("testdata", "print", name+".jsonl")
+	type answer struct {
+		Src  string `json:"src"`
+		Want string `json:"want"`
+	}
+	if path := os.Getenv("PGORACLE"); path != "" {
+		want := ask(path, srcs)
+		if os.Getenv("UPDATE_GOLDEN") != "" {
+			var b bytes.Buffer
+			enc := json.NewEncoder(&b)
+			enc.SetEscapeHTML(false)
+			for i, s := range srcs {
+				if err := enc.Encode(answer{s, want[i]}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, b.Bytes(), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return want
+	}
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded := map[string]string{}
+	for _, line := range bytes.Split(bytes.TrimSpace(b), []byte("\n")) {
+		var a answer
+		if err := json.Unmarshal(line, &a); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		recorded[a.Src] = a.Want
+	}
+	want := make([]string, len(srcs))
+	for i, s := range srcs {
+		w, ok := recorded[s]
+		if !ok {
+			t.Fatalf("%s has no answer for %q: record the corpus again with make print-golden PGORACLE=<pgoracle>", file, s)
+		}
+		want[i] = w
+	}
+	return want
 }
 
 // Operands and contexts of the generated variants: every operand in every
@@ -295,11 +349,9 @@ func runOracle(t *testing.T, path string, exprs []string) []string {
 	return res
 }
 
-func TestPrintLiveOracle(t *testing.T) {
-	path := os.Getenv("PGORACLE")
-	if path == "" {
-		t.Skip("PGORACLE is not set")
-	}
+// TestPrintCorpus compares the printer with libpg_query on the whole
+// expression corpus (see oracleAnswers).
+func TestPrintCorpus(t *testing.T) {
 	var exprs []string
 	var trees []pgast.Node
 	for _, s := range printCorpus(t) {
@@ -310,15 +362,14 @@ func TestPrintLiveOracle(t *testing.T) {
 		exprs = append(exprs, s)
 		trees = append(trees, e)
 	}
-	want := runOracle(t, path, exprs)
-	compared, mismatches, parseDiffs := 0, 0, 0
+	want := oracleAnswers(t, "exprs", exprs, func(path string, srcs []string) []string { return runOracle(t, path, srcs) })
+	compared, mismatches := 0, 0
 	for i, s := range exprs {
 		got, err := printExpr(trees[i])
 		w := want[i]
 		switch {
 		case strings.HasPrefix(w, "!ERROR"):
-			parseDiffs++ // our parser accepts what PostgreSQL rejects: not the printer's matter
-			continue
+			t.Errorf("parser accepts %q, which PostgreSQL rejects: %s", s, w)
 		case strings.HasPrefix(w, "!DEPARSE-ERROR"):
 			compared++
 			if err == nil {
@@ -333,8 +384,7 @@ func TestPrintLiveOracle(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("live oracle: %d compared, %d mismatches, %d rejected by PostgreSQL",
-		compared, mismatches, parseDiffs)
+	t.Logf("expression corpus: %d compared, %d mismatches", compared, mismatches)
 }
 
 // TestPrintDepth checks that trees nested deeper than maxPrintDepth fail

@@ -191,6 +191,8 @@ grammar is built into:
   statement (a token deleted, doubled, or the text cut after it) and requires
   the same verdict and the same error as libpg_query, and compares the
   deparse of about 20,000 expressions and statements with libpg_query's.
+  `make print-golden PGORACLE=...` records those deparses in
+  `pkg/pgparser/testdata/print`, which the tests compare with in every run.
 
 Architecture and the layout algorithm are described in
 [docs/design.md](docs/design.md). Test schemas live in `testdata/`:
@@ -217,7 +219,7 @@ same database through `pgdiagram query`), `plain.sql` (hand-written DDL),
 pgdiagram is released under the [MIT License](LICENSE).
 
 It contains code derived from other projects, under their own permissive
-licences, which are kept next to that code:
+licences:
 
 - `pkg/pgparser`: the lexer, keywords and grammar follow PostgreSQL's
   `scan.l`, `kwlist.h` and `gram.y`, and the node types of `pkg/pgast` its

@@ -98,7 +98,7 @@ func recoverPrint(err *error) {
 	if !ok {
 		panic(r)
 	}
-	*err = fmt.Errorf("%w: malformed tree: %v", errNotPrintable, re)
+	*err = fmt.Errorf("%w: malformed tree: %w", errNotPrintable, re)
 }
 
 // checkTree fails the print of a tree that holds a nil pointer as a Node or

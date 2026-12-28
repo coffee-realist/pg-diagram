@@ -345,7 +345,7 @@ func (p *printer) jsonAggTail(c *pgast.JsonAggConstructor) {
 	if c.Over != nil {
 		p.word("OVER")
 		if c.Over.Name != "" {
-			p.ident(c.Over.Name)
+			p.word(c.Over.Name) // not quoted by libpg_query, as in funcCall
 		} else {
 			p.windowDef(c.Over)
 		}
@@ -567,7 +567,7 @@ func (p *printer) jsonTable(n *pgast.JsonTable) {
 	}
 	p.close()
 	if n.Alias != nil {
-		p.tableFuncAlias(n.Alias)
+		p.alias(n.Alias)
 	}
 }
 
@@ -701,7 +701,7 @@ func (p *printer) xmlTable(n *pgast.RangeTableFunc) {
 	p.close()
 	if n.Alias != nil {
 		p.word("AS")
-		p.tableFuncAlias(n.Alias)
+		p.alias(n.Alias)
 	}
 }
 
@@ -729,26 +729,4 @@ func (p *printer) xmlTableColumn(c *pgast.RangeTableFuncCol) {
 	if c.IsNotNull {
 		p.words("NOT", "NULL")
 	}
-}
-
-// tableFuncAlias prints the alias of a table function, name[(columns)],
-// without AS.
-func (p *printer) tableFuncAlias(a *pgast.Alias) {
-	p.ident(a.Aliasname)
-	if len(a.Colnames) == 0 {
-		return
-	}
-	p.call()
-	for i, c := range a.Colnames {
-		if i > 0 {
-			p.comma()
-		}
-		s, ok := c.(*pgast.String)
-		if !ok || s == nil {
-			p.failNode(c)
-			return
-		}
-		p.ident(s.Sval)
-	}
-	p.close()
 }

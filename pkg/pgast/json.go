@@ -126,7 +126,7 @@ func unwrapNodes(js []jsonNode) []Node {
 	return ns
 }
 
-// MarshalJSON writes x as _outAConst of libpg_query does: either isnull or
+// MarshalJSON writes x as libpg_query writes an A_Const: either isnull or
 // the value, with a false Boolean as an empty object, and the location
 // even when it is zero.
 func (x *A_Const) MarshalJSON() ([]byte, error) {

@@ -495,6 +495,11 @@ func (p *printer) rangeTableSample(ts *pgast.RangeTableSample) {
 		p.failNode(ts)
 		return
 	}
+	// Only a table can be sampled.
+	if rv, ok := ts.Relation.(*pgast.RangeVar); !ok || rv == nil {
+		p.failNode(ts)
+		return
+	}
 	p.fromItem(ts.Relation)
 	p.word("TABLESAMPLE")
 	p.name(ts.Method)

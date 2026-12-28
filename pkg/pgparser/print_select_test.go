@@ -45,10 +45,9 @@ func TestPrintSelectOracle(t *testing.T) {
 	t.Logf("selects.jsonl: %d compared", compared)
 }
 
-// selectCorpus returns the statements the live and differential tests
-// print: selects.jsonl, the hand-written edge cases, the view queries of
-// the SQL files in testdata, the cached corpus of the fuzz target and
-// generated variants.
+// selectCorpus returns the statements TestPrintSelectCorpus prints:
+// selects.jsonl, the hand-written edge cases, the view queries of the SQL
+// files in testdata, the seed statements below and generated variants.
 func selectCorpus(t *testing.T) []string {
 	t.Helper()
 	var out []string
@@ -61,8 +60,7 @@ func selectCorpus(t *testing.T) []string {
 	}
 	out = append(out, strings.Split(string(b), "\n")...)
 	out = append(out, viewQueries(t)...)
-	out = append(out, fuzzSelectSeeds...)
-	out = append(out, fuzzCache(t, "FuzzPrintSelectMatchesDeparse")...)
+	out = append(out, selectSeeds...)
 	out = append(out, generatedSelects()...)
 	seen := map[string]bool{}
 	uniq := out[:0]
@@ -147,8 +145,8 @@ func viewQuery(st string) string {
 	return ""
 }
 
-// fuzzSelectSeeds are the seeds of FuzzPrintSelectMatchesDeparse.
-var fuzzSelectSeeds = []string{
+// selectSeeds are statements that each touch many clauses at once.
+var selectSeeds = []string{
 	"SELECT DISTINCT ON (a) a, b AS c INTO TEMP x FROM ONLY s.t AS y (p, q) WHERE a GROUP BY ROLLUP (a, (b, c)) HAVING true",
 	"WITH RECURSIVE r (n) AS NOT MATERIALIZED (SELECT 1 UNION ALL SELECT n FROM r) CYCLE n SET c USING p SELECT * FROM r",
 	"(SELECT 1 ORDER BY 1) UNION ALL SELECT 2 INTERSECT (VALUES (3)) ORDER BY 1 FETCH FIRST 2 ROWS WITH TIES",
@@ -336,11 +334,9 @@ func runOracleOne(t *testing.T, path, stmt string) string {
 	return "!DEPARSE-ERROR " + err.Error()
 }
 
-func TestPrintSelectLiveOracle(t *testing.T) {
-	path := os.Getenv("PGORACLE")
-	if path == "" {
-		t.Skip("PGORACLE is not set")
-	}
+// TestPrintSelectCorpus compares the statement printer with libpg_query on
+// the whole statement corpus (see oracleAnswers).
+func TestPrintSelectCorpus(t *testing.T) {
 	var stmts []string
 	var trees []*pgast.SelectStmt
 	for _, s := range selectCorpus(t) {
@@ -352,14 +348,14 @@ func TestPrintSelectLiveOracle(t *testing.T) {
 		stmts = append(stmts, s)
 		trees = append(trees, sel)
 	}
-	want := runOracleSelects(t, path, stmts)
-	compared, mismatches, parseDiffs := 0, 0, 0
+	want := oracleAnswers(t, "selects", stmts, func(path string, srcs []string) []string { return runOracleSelects(t, path, srcs) })
+	compared, mismatches := 0, 0
 	for i, s := range stmts {
 		got, err := printSelect(trees[i])
 		w := want[i]
 		switch {
 		case strings.HasPrefix(w, "!ERROR"):
-			parseDiffs++ // our parser accepts what PostgreSQL rejects: not the printer's matter
+			t.Errorf("parser accepts %q, which PostgreSQL rejects: %s", s, w)
 		case strings.HasPrefix(w, "!DEPARSE-ERROR"):
 			compared++
 			if err == nil {
@@ -374,8 +370,7 @@ func TestPrintSelectLiveOracle(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("live oracle: %d compared, %d mismatches, %d rejected by PostgreSQL",
-		compared, mismatches, parseDiffs)
+	t.Logf("statement corpus: %d compared, %d mismatches", compared, mismatches)
 }
 
 // TestPrintSelectErrors checks that trees the parser does not build fail

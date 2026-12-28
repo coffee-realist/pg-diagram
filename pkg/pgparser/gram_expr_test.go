@@ -213,15 +213,13 @@ func TestExprLinear(t *testing.T) {
 	}
 }
 
-// FuzzExpr checks that no input makes the parser or the deparser panic, and
-// that what parses deparses to text that parses again.
+// FuzzExpr checks that no input makes the parser or the deparser panic,
+// that what parses deparses to text that parses again, and that the
+// statement deparses to text that parses to a tree printing the same. The
+// exceptions are the deparses that libpg_query itself leaves unparsable: a
+// type modifier printed as an empty slot and a function dropped from FROM.
 func FuzzExpr(f *testing.F) {
-	for _, s := range []string{
-		"1", "a.b[1:2]", "f(x ORDER BY y) FILTER (WHERE z) OVER (w ROWS 1 PRECEDING)",
-		"CASE WHEN a THEN b ELSE c END", "x::numeric(10,2)[]", "(SELECT 1 UNION SELECT 2)",
-		"interval '1' day to second(3)", "x IN (1, (2), (SELECT 3))", "NOT a IS NOT NULL AND b",
-		"* FROM (a JOIN b USING (c)) j, LATERAL f(x) WITH ORDINALITY", "trim(both 'x' from y)",
-	} {
+	for _, s := range fuzzExprSeeds {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
@@ -233,25 +231,51 @@ func FuzzExpr(f *testing.F) {
 			return
 		}
 		sel := as[*pgast.SelectStmt](n)
-		if _, err := printSelect(sel); err != nil {
-			return
+		whole, err := printSelect(sel)
+		if err != nil || strings.Contains(whole, "?") {
+			return // $0 prints as ?, as libpg_query prints it, which reads as an operator
+		}
+		// The deparse of the statement parses again, to a tree that prints
+		// the same.
+		if again, err := parseSelect(whole); err != nil {
+			if !hasOddTypmod(sel) && !hasDroppedFromFunction(sel) &&
+				!strings.Contains(err.Error(), "stack depth limit exceeded") {
+				t.Errorf("%q deparses to %q, which does not parse: %v", s, whole, err)
+			}
+		} else if twice, err := printSelect(as[*pgast.SelectStmt](again)); err != nil || twice != whole {
+			t.Errorf("%q deparses to %q, which deparses to %q (%v)", s, whole, twice, err)
 		}
 		for _, rt := range sel.GetTargetList() {
 			out, err := printExpr(as[*pgast.ResTarget](rt).GetVal())
 			if err != nil || strings.Contains(out, "?") {
 				continue // $0 prints as ?, as libpg_query prints it
 			}
-			if hasOddTypmod(rt) {
-				continue // printed as an empty slot, as libpg_query prints it
-			}
 			// The deparser puts parentheses around nested prefix operators,
 			// which cost nesting of their own: a deep enough input stays
 			// within maxParseDepth while its deparse does not.
-			if _, err := parseSelect("SELECT " + out); err != nil && !strings.Contains(err.Error(), "stack depth limit exceeded") {
+			if _, err := parseSelect("SELECT " + out); err != nil && !strings.Contains(err.Error(), "stack depth limit exceeded") && !hasOddTypmod(rt) {
 				t.Errorf("%q deparses to %q, which does not parse: %v", s, out, err)
 			}
 		}
 	})
+}
+
+// hasDroppedFromFunction reports whether a FROM clause holds a function
+// that libpg_query prints as nothing (see fromFunction), which leaves the
+// deparse unparsable.
+func hasDroppedFromFunction(n pgast.Node) bool {
+	found := false
+	pgast.Inspect(n, func(n pgast.Node) bool {
+		if rf, ok := n.(*pgast.RangeFunction); ok {
+			for _, f := range rf.Functions {
+				if fn, _, ok := funcPair(f); ok && !fromFunction(fn) {
+					found = true
+				}
+			}
+		}
+		return !found
+	})
+	return found
 }
 
 // hasOddTypmod reports whether a tree holds a type modifier other than a
@@ -277,17 +301,33 @@ func hasOddTypmod(n pgast.Node) bool {
 
 // TestBitStringQuotes checks that a quote ends a bit string, as in
 // PostgreSQL: a doubled quote is not one quote there, so the next quote
-// starts another string, which may not follow.
+// starts another string, which may not follow. A bit string continued on
+// the next line is one constant, and the other strings keep doubled quotes.
 func TestBitStringQuotes(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct{ src, near string }{
-		{"B''''", `"''"`},
-		{"X''''", `"''"`},
-		{"B'1''0'", `"'0'"`},
+	for _, tc := range []struct{ src, want string }{
+		{"B''''", `syntax error at or near "''"`},
+		{"X''''", `syntax error at or near "''"`},
+		{"B'1''0'", `syntax error at or near "'0'"`},
+		{"B'1'\n'0'", "b'10'"},
+		{"E'a''b'", "'a''b'"},
+		{"U&'a''b'", "'a''b'"},
+		{"'a''b'", "'a''b'"},
 	} {
-		_, err := parseSelect("SELECT " + tc.src)
-		if err == nil || err.Error() != "syntax error at or near "+tc.near {
-			t.Errorf("%s: error %v, want a syntax error at or near %s", tc.src, err, tc.near)
-		}
+		t.Run(tc.src, func(t *testing.T) {
+			t.Parallel()
+			got := ""
+			n, err := parseSelect("SELECT " + tc.src)
+			if err == nil {
+				got, err = printSelect(as[*pgast.SelectStmt](n))
+				got = strings.TrimPrefix(got, "SELECT ")
+			}
+			if err != nil {
+				got = err.Error()
+			}
+			if got != tc.want {
+				t.Errorf("got %s, want %s", got, tc.want)
+			}
+		})
 	}
 }

@@ -9,7 +9,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS ?= -s -w -X github.com/coffee-realist/pg-diagram/internal/cli.Version=$(VERSION)
 OUT     ?= out
 
-.PHONY: help build install test test-race lint fuzz bench examples goldens oracle-test pgast clean
+.PHONY: help build install test test-race lint fuzz bench examples goldens oracle-test print-golden pgast clean
 
 help: ## list the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_.\/-]+:.*## / { printf "%-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -56,7 +56,11 @@ pgast: ## regenerate the *_gen.go files of pkg/pgast from its schema_*.go
 
 oracle-test: ## compare syntax errors and deparses with libpg_query live (PGORACLE=<build of tools/pgoracle>)
 	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
-	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run 'TestMutationsMatchOracle|LiveOracle' -timeout 20m ./pkg/pgparser
+	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run 'TestMutationsMatchOracle|Corpus' -timeout 20m ./pkg/pgparser
+
+print-golden: ## record libpg_query's deparses of the printer corpus in pkg/pgparser/testdata/print (PGORACLE=<build of tools/pgoracle>)
+	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
+	PGORACLE=$(PGORACLE) UPDATE_GOLDEN=1 $(GO) test -count=1 -run Corpus ./pkg/pgparser
 
 goldens: ## regenerate testdata/parser/golden with ORACLE=<a cgo build of pgdiagram from branch cgo>
 	@test -n "$(ORACLE)" || { echo 'set ORACLE to a cgo build of pgdiagram (branch cgo)' >&2; exit 2; }

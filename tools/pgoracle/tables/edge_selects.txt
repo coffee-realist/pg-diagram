@@ -170,3 +170,12 @@ WITH RECURSIVE r(n) AS (SELECT 1) CYCLE n SET c TO 'Y' DEFAULT 'N' USING p SELEC
 WITH RECURSIVE r(n) AS (SELECT 1) CYCLE n SET c TO 1 DEFAULT 0 USING p SELECT n FROM r
 VALUES (1, DEFAULT), (DEFAULT, 2)
 SELECT * FROM xmltable('/r' PASSING x COLUMNS a int __pg__is_not_null 1)
+SELECT * FROM nullif(1, 2)
+SELECT * FROM nullif(1, 2) WITH ORDINALITY AS t
+SELECT * FROM merge_action()
+SELECT * FROM json_object('a': 1) AS j
+SELECT * FROM LATERAL json_query('1', '$') AS q
+SELECT * FROM json_value('1', '$'), json_exists('1', '$')
+SELECT * FROM json_scalar(1), json_serialize('1'), json('1')
+SELECT * FROM ROWS FROM (json_array(1) AS (a int), f())
+SELECT * FROM json_array(1) AS t (a int)

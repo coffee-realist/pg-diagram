@@ -93,7 +93,8 @@ Every layer is tested against libpg_query itself:
 | `TestExprOracle`, `TestSelectOracle`, `TestGram*` | libpg_query's trees and deparse for about 1200 expressions, SELECTs and statements (`testdata/parser/ast`, `pkg/pgparser/testdata/ast`), recorded by `tools/pgoracle` |
 | `TestSplitStatements` | the output of `pg_query_split_with_scanner` |
 | `TestMutationsMatchOracle` (`make oracle-test`) | libpg_query live: every statement mutated, the same verdict and error required |
-| `TestPrint*LiveOracle` (`make oracle-test`) | libpg_query live: the deparse of about 20,000 expressions, SELECTs and FROM items, from the tables, the fuzz corpora and generated variants |
+| `TestPrintOracle`, `TestPrintSelectOracle`, `TestPrintXMLJSONOracle` | the deparses of the recorded tables (`testdata/parser/ast`) |
+| `TestPrintCorpus`, `TestPrintSelectCorpus`, `TestPrintXMLJSONCorpus` | libpg_query's deparse of about 20,000 expressions, SELECTs and FROM items (the tables, the edge cases, the fuzz seeds and generated variants), recorded in `pkg/pgparser/testdata/print` by `make print-golden`, and live with `make oracle-test` |
 | `FuzzParse`, `FuzzGramStatement`, `FuzzExpr` | no panics; every parsed expression deparses to text that parses again, except a type modifier that libpg_query prints as an empty slot |
 
 ## Layout algorithm

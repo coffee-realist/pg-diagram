@@ -1,7 +1,6 @@
 package pgparser
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -176,7 +175,7 @@ func (c xmlJSONCase) print() (string, error) {
 }
 
 // xmlJSONCaseOf returns the case of src, or false when src is neither an
-// expression nor a JSON_TABLE or XMLTABLE item, or holds a subquery.
+// expression nor a FROM item.
 func xmlJSONCaseOf(src string) (xmlJSONCase, bool) {
 	if e := selectExpr(src); e != nil {
 		return xmlJSONCase{src: src, tree: e}, true
@@ -234,24 +233,22 @@ func TestPrintXMLJSONOracle(t *testing.T) {
 	t.Logf("selects.jsonl: %d FROM items compared", compared)
 }
 
-func TestPrintXMLJSONLiveOracle(t *testing.T) {
-	path := os.Getenv("PGORACLE")
-	if path == "" {
-		t.Skip("PGORACLE is not set")
-	}
+// TestPrintXMLJSONCorpus compares the XML and SQL/JSON printers with
+// libpg_query on their generated corpus (see oracleAnswers).
+func TestPrintXMLJSONCorpus(t *testing.T) {
 	cases, skipped := xmlJSONCases()
 	srcs := make([]string, len(cases))
 	for i, c := range cases {
 		srcs[i] = c.src
 	}
-	want := runOracle(t, path, srcs)
-	compared, mismatches, parseDiffs := 0, 0, 0
+	want := oracleAnswers(t, "xmljson", srcs, func(path string, srcs []string) []string { return runOracle(t, path, srcs) })
+	compared, mismatches := 0, 0
 	for i, c := range cases {
 		got, err := c.print()
 		w := want[i]
 		switch {
 		case strings.HasPrefix(w, "!ERROR"):
-			parseDiffs++ // our parser accepts what PostgreSQL rejects
+			t.Errorf("parser accepts %q, which PostgreSQL rejects: %s", c.src, w)
 		case strings.HasPrefix(w, "!DEPARSE-ERROR"):
 			compared++
 			if err == nil {
@@ -266,6 +263,5 @@ func TestPrintXMLJSONLiveOracle(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("live oracle: %d compared, %d mismatches, %d skipped, %d rejected by PostgreSQL",
-		compared, mismatches, skipped, parseDiffs)
+	t.Logf("XML and SQL/JSON corpus: %d compared, %d mismatches, %d inputs that do not parse", compared, mismatches, skipped)
 }

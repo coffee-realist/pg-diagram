@@ -659,3 +659,6 @@ int4 $1
 f(1) $1
 interval $1 hour
 numeric(10, 2) $2
+json_arrayagg(a) OVER "W x"
+json_objectagg(k: v) OVER "W x"
+json_arrayagg(a ORDER BY b) FILTER (WHERE c) OVER "Win"
