@@ -14,9 +14,11 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 //     with a blank before its parenthesis like a keyword.
 //   - No operand of these constructs is parenthesised, not even the
 //     argument of IS DOCUMENT and IS JSON, except the row expression of
-//     XMLTABLE, which always is. As operands, JSON_EXISTS, JSON_QUERY and
-//     JSON_VALUE are wrapped where function calls are (clsFunc), the
-//     others nowhere (clsOther).
+//     XMLTABLE, which always is, and AT TIME ZONE and AT LOCAL in XMLEXISTS.
+//     As operands, JSON_EXISTS, JSON_QUERY and JSON_VALUE (clsJSONQuery)
+//     are wrapped in subscripts, field selections and POSITION, JSON(...),
+//     JSON_SCALAR, JSON_SERIALIZE and IS JSON (clsJSON) in POSITION only,
+//     and the others nowhere (clsOther).
 //   - Several constructs leave an empty operand (blank) where an optional
 //     clause is missing or after a clause, which comes out as a doubled
 //     blank or a blank before "," and ")": after the context item of the
@@ -191,6 +193,10 @@ func (p *printer) xmlSerialize(n *pgast.XmlSerialize) {
 	p.close()
 }
 
+// posXMLExists: the operands of XMLEXISTS, where libpg_query wraps only
+// AT TIME ZONE and AT LOCAL.
+const posXMLExists operandPos = clsZone
+
 // xmlExists prints XMLEXISTS(...), the pg_catalog.xmlexists call in SQL
 // syntax.
 func (p *printer) xmlExists(fc *pgast.FuncCall) {
@@ -200,23 +206,20 @@ func (p *printer) xmlExists(fc *pgast.FuncCall) {
 	}
 	p.word("xmlexists")
 	p.open()
-	p.expr(fc.Args[0])
+	p.exprAt(posXMLExists, fc.Args[0])
 	p.word("PASSING")
-	p.expr(fc.Args[1])
+	p.exprAt(posXMLExists, fc.Args[1])
 	p.close()
 }
 
 // jsonFormat prints FORMAT JSON [ENCODING enc], or nothing for the default
-// format.
+// format. The JSONB format, which no syntax gives, is printed as JSON too,
+// as the former deparser does.
 func (p *printer) jsonFormat(f *pgast.JsonFormat) {
 	if f == nil || f.FormatType == pgast.JSFormatDefault {
 		return
 	}
-	if f.FormatType == pgast.JSFormatJSONB {
-		p.words("FORMAT", "JSONB")
-	} else {
-		p.words("FORMAT", "JSON")
-	}
+	p.words("FORMAT", "JSON")
 	switch f.Encoding {
 	case pgast.JSEncUTF8:
 		p.words("ENCODING", "utf8")
