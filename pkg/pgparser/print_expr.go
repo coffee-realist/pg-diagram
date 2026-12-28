@@ -35,7 +35,8 @@ const (
 	clsSigned
 	// clsZone: x AT TIME ZONE z and x AT LOCAL.
 	clsZone
-	// clsFunc: the other function calls, in SQL-standard syntax or not.
+	// clsFunc: the other function calls, in SQL-standard syntax or not,
+	// and JSON_EXISTS, JSON_QUERY and JSON_VALUE.
 	clsFunc
 	clsColumn
 	clsIndirection
@@ -115,6 +116,8 @@ func classOf(n pgast.Node) exprClass {
 		if isSQLFunc(n, "timezone") {
 			return clsZone
 		}
+		return clsFunc
+	case *pgast.JsonFuncExpr:
 		return clsFunc
 	case *pgast.ColumnRef:
 		return clsColumn
