@@ -53,6 +53,10 @@ type lexer struct {
 	// keyword reports whether the last token was a keyword of any category,
 	// for the splitter.
 	keyword bool
+	// raw scans as PostgreSQL's core scanner does, for the splitter: the
+	// UESCAPE clause and the escapes of U&'...' and U&"..." are left to the
+	// grammar, so UESCAPE is a keyword of its own and a bad escape is no error.
+	raw bool
 }
 
 // next returns the next token or a scanner error.
@@ -93,8 +97,8 @@ func (l *lexer) skipSpace() *SyntaxError {
 		case c == '-' && l.pos+1 < len(s) && s[l.pos+1] == '-':
 			l.pos = strings.IndexByte(s[l.pos:]+"\n", '\n') + l.pos
 		case c == '/' && l.pos+1 < len(s) && s[l.pos+1] == '*':
-			end := skipBlockComment([]byte(s), l.pos+2)
-			if !closedComment(s, l.pos, end) {
+			end := skipBlockComment(s, l.pos+2)
+			if end < 0 {
 				return l.errorAt(l.pos, "unterminated /* comment")
 			}
 			l.pos = end
@@ -103,12 +107,6 @@ func (l *lexer) skipSpace() *SyntaxError {
 		}
 	}
 	return nil
-}
-
-// closedComment reports whether the comment from start to end was closed;
-// skipBlockComment returns len(s) either way at the end of the text.
-func closedComment(s string, start, end int) bool {
-	return end-start >= 4 && s[end-2:end] == "*/"
 }
 
 // errorAt reports a scanner error. Like scanner_yyerror it quotes the rest of
@@ -259,6 +257,9 @@ func (l *lexer) quoted(start, body int, kind byte) (token, *SyntaxError) {
 			return token{}, l.errorAt(start, "invalid byte sequence for encoding \"UTF8\"")
 		}
 	case 'u':
+		if l.raw {
+			break
+		}
 		esc, err := l.uescape()
 		if err != nil {
 			return token{}, err
@@ -483,7 +484,7 @@ func (l *lexer) quotedIdent(start, body int, unicode bool) (token, *SyntaxError)
 		// input: flex has cut yytext after the closing quote.
 		return token{}, &SyntaxError{Pos: start, Msg: `zero-length delimited identifier at or near "` + s[start:i] + `"`}
 	}
-	if unicode {
+	if unicode && !l.raw {
 		esc, err := l.uescape()
 		if err != nil {
 			return token{}, err
@@ -574,12 +575,7 @@ func (l *lexer) number(start int) (token, *SyntaxError) {
 			}
 		}
 	}
-	if j < len(s) && identStart(s[j]) {
-		// integer_junk and its kin: the number with the identifier after it.
-		e := j
-		for e < len(s) && (identStart(s[e]) || isDigit(s[e]) || s[e] == '$') {
-			e++
-		}
+	if e := junkEnd(s, start, j); e > 0 {
 		return token{}, l.errorSpan(start, e, "trailing junk after numeric literal")
 	}
 	l.pos = j
@@ -594,6 +590,27 @@ func (l *lexer) number(start int) (token, *SyntaxError) {
 		}
 	}
 	return token{kind: tFloat, str: text, pos: start, end: j}, nil
+}
+
+// junkEnd returns the end of integer_junk and its kin, a decimal number with
+// an identifier after it, when that match is longer than the number scanned
+// from start to j, or -1. As flex takes the longest match, the identifier may
+// start inside the number: at the _ of 1_000$, the e of 1e5$ or the x of
+// 0x1F$, but not past the dot of 1_0.5$.
+func junkEnd(s string, start, j int) int {
+	for p := start + 1; p <= j && p < len(s); p++ {
+		if !identStart(s[p]) || (p < j && !isDigit(s[p-1])) {
+			continue
+		}
+		e := p
+		for e < len(s) && (identStart(s[e]) || isDigit(s[e]) || s[e] == '$') {
+			e++
+		}
+		if e > j {
+			return e
+		}
+	}
+	return -1
 }
 
 // scanDigits returns the end of a run of digits of base starting at i, with

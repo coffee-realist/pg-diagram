@@ -4,8 +4,9 @@ package pgparser
 // of internal/source/sqldump has its own copy.
 
 // skipBlockComment returns the offset after the */ that closes a comment
-// whose body starts at i; PostgreSQL comments nest.
-func skipBlockComment(b []byte, i int) int {
+// whose body starts at i, or -1 when the text ends first; PostgreSQL
+// comments nest.
+func skipBlockComment(b string, i int) int {
 	depth := 1
 	for i < len(b) {
 		switch {
@@ -22,7 +23,7 @@ func skipBlockComment(b []byte, i int) int {
 			i++
 		}
 	}
-	return len(b)
+	return -1
 }
 
 // identStart reports whether c may start an unquoted identifier; bytes of
