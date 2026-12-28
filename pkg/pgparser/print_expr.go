@@ -268,9 +268,13 @@ func (p *printer) aConst(c *pgast.A_Const) {
 	}
 }
 
-// stringLiteral quotes s as a SQL string constant: quotes doubled, and an
-// E” literal with doubled backslashes when s holds a backslash.
+// stringLiteral quotes s as a SQL string constant: quotes doubled, and the
+// E'...' form with doubled backslashes when s holds a backslash. The value
+// ends at a NUL byte, as the C string of libpg_query does.
 func stringLiteral(s string) string {
+	if i := strings.IndexByte(s, 0); i >= 0 {
+		s = s[:i]
+	}
 	q := strings.ReplaceAll(s, "'", "''")
 	if strings.Contains(s, `\`) {
 		return "E'" + strings.ReplaceAll(q, `\`, `\\`) + "'"

@@ -36,8 +36,8 @@ import (
 //     follows ("f(x IS  NORMALIZED )"). The printers write such an operand
 //     as blank().
 //   - In a few places libpg_query drops the blanks written so far before it
-//     goes on (before AND, after the operand and the results of CASE, before
-//     a window frame and the end of a window, and at the end of the text);
+//     goes on (before AND, after the operand and the results of CASE, after
+//     the lists of a window and at its end, and at the end of the text);
 //     the printers mark them with trim().
 //   - "USING op" in an ORDER BY item sticks to a following NULLS FIRST or
 //     NULLS LAST: "y USING >NULLS LAST".
@@ -105,7 +105,7 @@ type printToken struct {
 // The methods for the printers of other files:
 //
 //   - word, words, ident, name: text tokens;
-//   - open, call, close, comma, sub, subClose: punctuation;
+//   - open, call, close, comma, sub, subClose, glued, parens: punctuation;
 //   - blank, trim, stick: the markers of the joining rules above;
 //   - expr, exprAt, exprList, typeName, sortList, windowDef: nested nodes;
 //   - fail, failNode: errors.
