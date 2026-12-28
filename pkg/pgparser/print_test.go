@@ -99,8 +99,23 @@ func TestPrintOracle(t *testing.T) {
 		}
 	}
 	for _, r := range readOracle(t, "selects.jsonl") {
-		if r.Error == "" && r.Deparse != nil {
-			skipped++ // every statement is a SelectStmt, printed by phase 2
+		if r.Error != "" || r.Deparse == nil {
+			continue
+		}
+		n, err := parseSelect(r.SQL)
+		if err != nil {
+			continue // TestSelectOracle reports it
+		}
+		got, err := printSelect(as[*pgast.SelectStmt](n))
+		switch {
+		case errors.Is(err, errNotPrintable):
+			skipped++ // a node whose printer is still a stub
+		case err != nil:
+			t.Errorf("print %s: %v", r.SQL, err)
+		case got != *r.Deparse:
+			t.Errorf("print %s:\n got %s\nwant %s", r.SQL, got, *r.Deparse)
+		default:
+			compared++
 		}
 	}
 	t.Logf("exprs.jsonl and selects.jsonl: %d compared, %d errors expected, %d skipped", compared, errs, skipped)
@@ -232,7 +247,9 @@ var (
 		"pg_catalog.interval(32767, a)", `"interval"`, `"Foo"`, "a.b", "a.b.c", `"select"`, `pg_catalog."select"`,
 		`pg_catalog."Bit"`, `a."left"`, "mytype(1, 'a')", "int[]", "int[3]", "int[][]", "int array", "int array[2]",
 		"text[3][4]", "varchar(3)[2]", "timestamp with time zone[]", "a.b%TYPE", "a%TYPE", "setof int", "setof a.b%TYPE",
-		"pg_catalog.bool", "pg_catalog.bool[]", "pg_catalog.float4(5)",
+		"pg_catalog.bool", "pg_catalog.bool[]", "pg_catalog.float4(5)", "t(1, a+1, 2)", "t(a+1, b+1)", "numeric(1+2)",
+		"t(f(1))", "t(-1)", "t($1)", "t(a.*)", "t(x IS NULL)", "pg_catalog.timetz(1+2)", "pg_catalog.timestamptz(a.b)",
+		"pg_catalog.timetz(1, 2)", "pg_catalog.numeric(1, a+1, 2)",
 	}
 	genTypeContexts = []string{
 		"x::T", "'t'::T", "'f'::T", "1::T", "-1::T", "1.5::T", "NULL::T", `'a\b'::T`, "CAST(x AS T)", "(x::T)[1]",
@@ -397,7 +414,10 @@ func samePrint(e pgast.Node) string {
 //     or OVERLAPS, which libpg_query drops before WHEN and END;
 //   - INTERVAL modifiers that are not integer constants, which libpg_query
 //     fails on, or a precision after a mask that names no fields, which it
-//     prints.
+//     prints;
+//   - other type modifiers than constants, column references and
+//     parameters, which libpg_query leaves out (and fails on for time and
+//     timestamp with time zone, as on column references there).
 func formerDeparseBug(e pgast.Node) bool {
 	found := false
 	pgast.Inspect(e, func(n pgast.Node) bool {
@@ -407,6 +427,17 @@ func formerDeparseBug(e pgast.Node) bool {
 				found = true
 			}
 		case *pgast.TypeName:
+			for _, m := range n.Typmods {
+				switch m.(type) {
+				case *pgast.A_Const:
+				case *pgast.ColumnRef, *pgast.ParamRef:
+					if hasName(n.Names, "pg_catalog", "timetz") || hasName(n.Names, "pg_catalog", "timestamptz") {
+						found = true
+					}
+				default:
+					found = true
+				}
+			}
 			if hasName(n.Names, "pg_catalog", "interval") && len(n.Typmods) > 0 {
 				var vals []int32
 				for _, m := range n.Typmods[:min(len(n.Typmods), 2)] {

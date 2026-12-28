@@ -578,9 +578,9 @@ func hasName(names []pgast.Node, parts ...string) bool {
 	if len(names) != len(parts) {
 		return false
 	}
-	for i, n := range names {
-		s, ok := n.(*pgast.String)
-		if !ok || s == nil || s.Sval != parts[i] {
+	for i, part := range parts {
+		s, ok := names[i].(*pgast.String)
+		if !ok || s == nil || s.Sval != part {
 			return false
 		}
 	}

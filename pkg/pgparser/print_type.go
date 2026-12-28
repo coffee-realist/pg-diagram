@@ -88,6 +88,12 @@ func (p *printer) typeName(tn *pgast.TypeName) {
 					p.intervalTypmods(tn.Typmods)
 				case "timetz", "timestamptz":
 					if len(tn.Typmods) > 0 {
+						// Only constants are printed here; others fail.
+						for _, m := range tn.Typmods {
+							if _, ok := m.(*pgast.A_Const); !ok {
+								p.failNode(m)
+							}
+						}
 						p.open()
 						p.exprList(tn.Typmods)
 						p.close()
@@ -118,12 +124,25 @@ func (p *printer) typeName(tn *pgast.TypeName) {
 	p.arrayBounds(tn.ArrayBounds)
 }
 
+// typmods prints the modifiers of a type in parentheses. libpg_query
+// prints constants, column references and parameters there and leaves any
+// other expression out, keeping its comma: t(1, , 2).
 func (p *printer) typmods(mods []pgast.Node) {
 	if len(mods) == 0 {
 		return
 	}
 	p.call()
-	p.exprList(mods)
+	for i, m := range mods {
+		if i > 0 {
+			p.comma()
+		}
+		switch m.(type) {
+		case *pgast.A_Const, *pgast.ColumnRef, *pgast.ParamRef:
+			p.expr(m)
+		default:
+			p.blank()
+		}
+	}
 	p.close()
 }
 
