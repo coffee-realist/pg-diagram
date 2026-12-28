@@ -47,8 +47,9 @@ func Parse(sql string) (*pgast.ParseResult, error) {
 // Split cuts SQL text into statements as libpg_query's
 // pg_query_split_with_scanner does: at semicolons outside literals,
 // comments and parentheses. The parts keep their surrounding blanks and
-// exclude the semicolons; empty statements are dropped. An unterminated
-// literal or comment is returned as a *SyntaxError.
+// exclude the semicolons; parts without a keyword, empty ones among them,
+// are dropped. An unterminated literal or comment is returned as a
+// *SyntaxError.
 func Split(sql string) ([]string, error) {
 	return splitStatements(sql)
 }
