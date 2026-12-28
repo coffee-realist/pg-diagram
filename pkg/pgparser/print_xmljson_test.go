@@ -360,11 +360,30 @@ func FuzzPrintXMLJSONMatchesDeparse(f *testing.F) {
 			return
 		}
 		c, ok := xmlJSONCaseOf(s)
-		if !ok || formerXMLJSONBug(c) {
+		if !ok || !hasXMLJSON(c.tree) || formerXMLJSONBug(c) {
 			return
 		}
 		if d := sameXMLJSONPrint(c); d != "" {
 			t.Errorf("%q: %s", s, d)
 		}
 	})
+}
+
+// hasXMLJSON reports whether a tree holds an XML or SQL/JSON construct;
+// the other expressions are the matter of FuzzPrintMatchesDeparse.
+func hasXMLJSON(n pgast.Node) bool {
+	found := false
+	pgast.Inspect(n, func(n pgast.Node) bool {
+		switch n := n.(type) {
+		case *pgast.XmlExpr, *pgast.XmlSerialize, *pgast.JsonObjectConstructor, *pgast.JsonArrayConstructor,
+			*pgast.JsonArrayQueryConstructor, *pgast.JsonObjectAgg, *pgast.JsonArrayAgg, *pgast.JsonParseExpr,
+			*pgast.JsonScalarExpr, *pgast.JsonSerializeExpr, *pgast.JsonFuncExpr, *pgast.JsonIsPredicate,
+			*pgast.JsonTable, *pgast.RangeTableFunc:
+			found = true
+		case *pgast.FuncCall:
+			found = isSQLFunc(n, "xmlexists")
+		}
+		return !found
+	})
+	return found
 }
