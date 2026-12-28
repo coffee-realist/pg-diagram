@@ -13,8 +13,10 @@ import "github.com/coffee-realist/pg-diagram/pkg/pgast"
 // libpg_query writes no parentheses of the source; it adds them around the
 // operands of set operations and the right operand of joins, as below.
 
-// posFetch: the count of FETCH FIRST ... WITH TIES, which libpg_query wraps
-// unless it is a c_expr of the grammar (LIMIT and OFFSET wrap nothing).
+// posFetch: the count of FETCH FIRST ... WITH TIES, where libpg_query wraps
+// operators, predicates, casts, COLLATE, AT TIME ZONE and DEFAULT, but not
+// signed constants: "FETCH FIRST (a::int) ROWS", "FETCH FIRST -1 ROWS". The
+// counts of LIMIT and OFFSET wrap nothing.
 const posFetch = posOperand | clsCast | clsCollate | clsZone | clsDefault
 
 // selectStmt prints a SELECT, VALUES or set operation. It is the hook of
