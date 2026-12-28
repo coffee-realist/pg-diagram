@@ -162,12 +162,8 @@ generates the getters, enum names, `Walk` and the JSON of node fields from
 them: run `make pgast` after changing the schema, and a test fails if the
 generated files are stale.
 
-pgdiagram itself has no dependencies outside the Go standard library either.
-The part of `golang.org/x/image/vector` it uses is copied into
-`internal/vector` under its BSD licence. The embedded Go fonts (Go Regular,
-Bold and Mono, by Bigelow & Holmes) are in `internal/fonts/gofont` with their
-BSD-style licence, which also covers their copies embedded in SVG and HTML
-output.
+pgdiagram itself has no dependencies outside the Go standard library either:
+`go.mod` lists none.
 
 ## Development
 
@@ -214,3 +210,22 @@ same database through `pgdiagram query`), `plain.sql` (hand-written DDL),
   - data-modifying statements inside a WITH (`WITH x AS (INSERT ...)`),
     which a view cannot contain;
   - in JSON_TABLE, a column named `nested` whose type is named `path`.
+
+## License
+
+pgdiagram is released under the [MIT License](LICENSE).
+
+It contains code derived from other projects, under their own permissive
+licences, which are kept next to that code:
+
+- `pkg/pgparser`: the lexer, keywords and grammar follow PostgreSQL's
+  `scan.l`, `kwlist.h` and `gram.y` (PostgreSQL Licence), and the deparser
+  is a port of libpg_query's (BSD 3-Clause); both notices are in
+  [pkg/pgparser/NOTICE](pkg/pgparser/NOTICE). The node types of `pkg/pgast`
+  follow PostgreSQL's parse node definitions under the same notice.
+- `internal/vector`: the part of `golang.org/x/image/vector` pgdiagram uses
+  (BSD 3-Clause, [internal/vector/LICENSE](internal/vector/LICENSE)).
+- `internal/fonts/gofont`: the Go fonts by Bigelow & Holmes (BSD 3-Clause,
+  [internal/fonts/gofont/LICENSE](internal/fonts/gofont/LICENSE)); the
+  licence also covers the copies of the fonts that pgdiagram embeds in SVG
+  and HTML output.

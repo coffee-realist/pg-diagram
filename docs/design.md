@@ -54,9 +54,10 @@ import each other; renderers never re-measure text or move anything, the
 
    The trees match libpg_query's node for node, locations included. So
    `stmt.go`, `query.go` and `types.go` of `internal/source/sqldump`, which
-   read the trees, are the code of the libpg_query builds, with tree walks
-   through `pgast.Walk` instead of protobuf reflection. Statements that cannot shape the
-   diagram (functions, grants, sequences, ...) are recognised and skipped.
+   read the trees, follow the code of the libpg_query build (branch `cgo`)
+   rule for rule, with tree walks through `pgast.Walk`. Statements that
+   cannot shape the diagram (functions, grants, sequences, ...) are
+   recognised and skipped.
    Syntax errors are reported at the token where PostgreSQL reports them,
    because a skipped statement's warning names its line.
 4. **Deparse.** `deparse*.go` prints expressions (defaults, generated
@@ -79,9 +80,8 @@ numbered in PostgreSQL's order from zero, and carry their PostgreSQL name
 (`SORTBY_ASC`) as a comment, which is their name in JSON. `tools/pgastgen`
 generates the getters, enum names, `Walk` and the JSON of node fields from
 the schema; `//pgast:custom-json` marks A_Const, whose JSON is written by
-hand. `Walk`/`Inspect` replace protobuf reflection, and `encoding/json`
-reads and writes libpg_query's JSON, checked by a round trip of every
-recorded tree.
+hand. `Walk`/`Inspect` traverse the trees, and `encoding/json` reads and
+writes libpg_query's JSON, checked by a round trip of every recorded tree.
 
 Every layer is tested against libpg_query itself:
 

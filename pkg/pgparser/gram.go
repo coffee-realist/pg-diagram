@@ -8,8 +8,8 @@ import (
 
 // The parser is a recursive-descent rendering of the parts of PostgreSQL's
 // grammar (src/backend/parser/gram.y) that schema dumps use. It builds the
-// same parse trees as libpg_query, so the code that interprets them is
-// shared with the builds that use libpg_query itself. Its files:
+// same parse trees as libpg_query, so the code that interprets them follows
+// the builds that use libpg_query itself rule for rule. Its files:
 //
 //	gram.go        the token cursor, names and errors shared by all rules
 //	gram_stmt*.go  statements: CREATE TABLE/INDEX/VIEW/TYPE, ALTER TABLE, COMMENT, SET, ...
