@@ -1,11 +1,9 @@
 package pgparser
 
 import (
-	"fmt"
 	"os"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
@@ -177,39 +175,17 @@ func (c xmlJSONCase) print() (string, error) {
 	return "* FROM " + s, err
 }
 
-// deparse prints the case with the former deparser.
-func (c xmlJSONCase) deparse() (string, error) {
-	if c.sel == nil {
-		return deparseNode(c.tree)
-	}
-	s, err := DeparseSelect(c.sel)
-	return strings.TrimPrefix(s, "SELECT "), err
-}
-
 // xmlJSONCaseOf returns the case of src, or false when src is neither an
 // expression nor a JSON_TABLE or XMLTABLE item, or holds a subquery.
 func xmlJSONCaseOf(src string) (xmlJSONCase, bool) {
 	if e := selectExpr(src); e != nil {
-		return xmlJSONCase{src: src, tree: e}, !outOfScope(e)
+		return xmlJSONCase{src: src, tree: e}, true
 	}
 	sel, item := fromItem(src)
-	if item == nil || hasSubquery(item) {
+	if item == nil {
 		return xmlJSONCase{}, false
 	}
 	return xmlJSONCase{src: src, tree: item, sel: sel}, true
-}
-
-// hasSubquery reports whether a FROM item holds a subquery, whose printer
-// is still a stub.
-func hasSubquery(n pgast.Node) bool {
-	found := false
-	pgast.Inspect(n, func(n pgast.Node) bool {
-		if _, ok := n.(*pgast.SelectStmt); ok {
-			found = true
-		}
-		return !found
-	})
-	return found
 }
 
 // xmlJSONCases returns the cases of the generated variants and the FROM
@@ -292,98 +268,4 @@ func TestPrintXMLJSONLiveOracle(t *testing.T) {
 	}
 	t.Logf("live oracle: %d compared, %d mismatches, %d skipped, %d rejected by PostgreSQL",
 		compared, mismatches, skipped, parseDiffs)
-}
-
-// formerXMLJSONBug reports whether a case holds a construct the former
-// deparser printed otherwise than libpg_query (checked by
-// TestPrintXMLJSONLiveOracle on the same cases), those of formerDeparseBug
-// and:
-//
-//   - AT TIME ZONE or AT LOCAL as the argument of IS DOCUMENT, which
-//     libpg_query does not parenthesise.
-func formerXMLJSONBug(c xmlJSONCase) bool {
-	if formerDeparseBug(c.tree) {
-		return true
-	}
-	found := false
-	pgast.Inspect(c.tree, func(n pgast.Node) bool {
-		if x, ok := n.(*pgast.XmlExpr); ok && x.Op == pgast.IsDocument && len(x.Args) == 1 && classOf(x.Args[0]) == clsZone {
-			found = true
-		}
-		return !found
-	})
-	return found
-}
-
-// sameXMLJSONPrint compares the printer with the former deparser on one
-// case and returns a description of the difference, or "".
-func sameXMLJSONPrint(c xmlJSONCase) string {
-	got, err := c.print()
-	old, oldErr := c.deparse()
-	switch {
-	case (err == nil) != (oldErr == nil):
-		return fmt.Sprintf("print %q (%v), deparse %q (%v)", got, err, old, oldErr)
-	case err == nil && got != old:
-		return fmt.Sprintf("print %q, deparse %q", got, old)
-	}
-	return ""
-}
-
-func TestPrintXMLJSONMatchesDeparse(t *testing.T) {
-	t.Parallel()
-	cases, skipped := xmlJSONCases()
-	compared, known := 0, 0
-	for _, c := range cases {
-		if formerXMLJSONBug(c) {
-			known++
-			continue
-		}
-		compared++
-		if d := sameXMLJSONPrint(c); d != "" {
-			t.Errorf("%s: %s", c.src, d)
-		}
-	}
-	t.Logf("former deparser: %d compared, %d skipped, %d known former deparser bugs", compared, skipped, known)
-}
-
-// FuzzPrintXMLJSONMatchesDeparse checks that the printer and the former
-// deparser agree on XML and SQL/JSON expressions and FROM items.
-func FuzzPrintXMLJSONMatchesDeparse(f *testing.F) {
-	for _, s := range xjOperands {
-		f.Add(s)
-	}
-	for _, it := range xjFromItems {
-		f.Add("* FROM " + it)
-	}
-	f.Fuzz(func(t *testing.T, s string) {
-		if !utf8.ValidString(s) {
-			return
-		}
-		c, ok := xmlJSONCaseOf(s)
-		if !ok || !hasXMLJSON(c.tree) || formerXMLJSONBug(c) {
-			return
-		}
-		if d := sameXMLJSONPrint(c); d != "" {
-			t.Errorf("%q: %s", s, d)
-		}
-	})
-}
-
-// hasXMLJSON reports whether a tree holds an XML or SQL/JSON construct;
-// the other expressions are the matter of FuzzPrintMatchesDeparse.
-func hasXMLJSON(n pgast.Node) bool {
-	found := false
-	pgast.Inspect(n, func(n pgast.Node) bool {
-		switch n := n.(type) {
-		case *pgast.XmlExpr, *pgast.XmlSerialize, *pgast.JsonObjectConstructor, *pgast.JsonArrayConstructor,
-			*pgast.JsonArrayQueryConstructor, *pgast.JsonObjectAgg, *pgast.JsonArrayAgg, *pgast.JsonParseExpr,
-			*pgast.JsonScalarExpr, *pgast.JsonSerializeExpr, *pgast.JsonFuncExpr, *pgast.JsonIsPredicate,
-			*pgast.JsonTable, *pgast.RangeTableFunc:
-			found = true
-		case *pgast.FuncCall:
-			found = isSQLFunc(n, "xmlexists")
-		}
-		return !found
-	})
-	return found
 }

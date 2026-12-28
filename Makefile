@@ -54,9 +54,9 @@ PGORACLE ?=
 pgast: ## regenerate the *_gen.go files of pkg/pgast from its schema_*.go
 	$(GO) generate ./pkg/pgast
 
-oracle-test: ## compare syntax errors with libpg_query on mutated statements (PGORACLE=<build of tools/pgoracle>)
+oracle-test: ## compare syntax errors and deparses with libpg_query live (PGORACLE=<build of tools/pgoracle>)
 	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
-	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run TestMutationsMatchOracle -timeout 20m ./pkg/pgparser
+	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run 'TestMutationsMatchOracle|LiveOracle' -timeout 20m ./pkg/pgparser
 
 goldens: ## regenerate testdata/parser/golden with ORACLE=<a cgo build of pgdiagram from branch cgo>
 	@test -n "$(ORACLE)" || { echo 'set ORACLE to a cgo build of pgdiagram (branch cgo)' >&2; exit 2; }

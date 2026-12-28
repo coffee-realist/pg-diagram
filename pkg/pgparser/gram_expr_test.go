@@ -120,7 +120,7 @@ func TestExprOracle(t *testing.T) {
 			continue // a column label, not part of the expression
 		}
 		val := rt.GetVal()
-		got, err := deparseNode(val)
+		got, err := printExpr(val)
 		if err != nil {
 			t.Errorf("deparse %s: %v", r.Expr, err)
 			continue
@@ -138,7 +138,7 @@ func TestSelectOracle(t *testing.T) {
 		if want == nil || r.Deparse == nil {
 			continue
 		}
-		got, err := deparseSelect(as[*pgast.SelectStmt](want))
+		got, err := printSelect(as[*pgast.SelectStmt](want))
 		if err != nil {
 			t.Errorf("deparse %s: %v", r.SQL, err)
 			continue
@@ -200,10 +200,10 @@ func TestExprLinear(t *testing.T) {
 			t.Parallel()
 			start := time.Now()
 			if n, err := parseSelect(tt.src); err == nil {
-				// Trees deeper than maxDeparseDepth fail to deparse, which
+				// Trees deeper than maxPrintDepth fail to deparse, which
 				// is the bound working.
 				for _, rt := range as[*pgast.SelectStmt](n).GetTargetList() {
-					_, _ = deparseNode(as[*pgast.ResTarget](rt).GetVal())
+					_, _ = printExpr(as[*pgast.ResTarget](rt).GetVal())
 				}
 			}
 			if d := time.Since(start); d > 10*time.Second {
@@ -233,13 +233,16 @@ func FuzzExpr(f *testing.F) {
 			return
 		}
 		sel := as[*pgast.SelectStmt](n)
-		if _, err := deparseSelect(sel); err != nil {
+		if _, err := printSelect(sel); err != nil {
 			return
 		}
 		for _, rt := range sel.GetTargetList() {
-			out, err := deparseNode(as[*pgast.ResTarget](rt).GetVal())
+			out, err := printExpr(as[*pgast.ResTarget](rt).GetVal())
 			if err != nil || strings.Contains(out, "?") {
 				continue // $0 prints as ?, as libpg_query prints it
+			}
+			if hasOddTypmod(rt) {
+				continue // printed as an empty slot, as libpg_query prints it
 			}
 			// The deparser puts parentheses around nested prefix operators,
 			// which cost nesting of their own: a deep enough input stays
@@ -249,4 +252,42 @@ func FuzzExpr(f *testing.F) {
 			}
 		}
 	})
+}
+
+// hasOddTypmod reports whether a tree holds a type modifier other than a
+// constant, a column reference or a parameter. libpg_query prints such a
+// modifier as an empty slot ("t()"), which does not parse again; PostgreSQL
+// rejects such modifiers in a type anyway.
+func hasOddTypmod(n pgast.Node) bool {
+	found := false
+	pgast.Inspect(n, func(n pgast.Node) bool {
+		if tn, ok := n.(*pgast.TypeName); ok {
+			for _, m := range tn.Typmods {
+				switch m.(type) {
+				case *pgast.A_Const, *pgast.ColumnRef, *pgast.ParamRef:
+				default:
+					found = true
+				}
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+// TestBitStringQuotes checks that a quote ends a bit string, as in
+// PostgreSQL: a doubled quote is not one quote there, so the next quote
+// starts another string, which may not follow.
+func TestBitStringQuotes(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ src, near string }{
+		{"B''''", `"''"`},
+		{"X''''", `"''"`},
+		{"B'1''0'", `"'0'"`},
+	} {
+		_, err := parseSelect("SELECT " + tc.src)
+		if err == nil || err.Error() != "syntax error at or near "+tc.near {
+			t.Errorf("%s: error %v, want a syntax error at or near %s", tc.src, err, tc.near)
+		}
+	}
 }

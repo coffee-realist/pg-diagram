@@ -57,12 +57,12 @@ func Split(sql string) ([]string, error) {
 // select list ("SELECT <expr>"). It fails for nodes the deparser does not
 // print.
 func Deparse(expr pgast.Node) (string, error) {
-	return deparseNode(expr)
+	return printExpr(expr)
 }
 
 // DeparseSelect prints a SELECT statement as libpg_query's deparser does.
 func DeparseSelect(sel *pgast.SelectStmt) (string, error) {
-	return deparseSelect(sel)
+	return printSelect(sel)
 }
 
 // QuoteIdent quotes an identifier as PostgreSQL's quote_identifier does:

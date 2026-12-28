@@ -213,8 +213,8 @@ func (p *printer) xmlExists(fc *pgast.FuncCall) {
 }
 
 // jsonFormat prints FORMAT JSON [ENCODING enc], or nothing for the default
-// format. The JSONB format, which no syntax gives, is printed as JSON too,
-// as the former deparser does.
+// format. The JSONB format, which no syntax gives, is printed as FORMAT
+// JSON too.
 func (p *printer) jsonFormat(f *pgast.JsonFormat) {
 	if f == nil || f.FormatType == pgast.JSFormatDefault {
 		return

@@ -14,14 +14,12 @@ import (
 )
 
 // The statement printer is checked as the expression printer is (see
-// print_test.go): against the deparses recorded in selects.jsonl, against
-// a live pgoracle over a corpus of statements, and against the former
-// deparser. Trees with XML or SQL/JSON nodes are counted as skipped, since
-// their printers are written elsewhere.
+// print_test.go): against the deparses recorded in selects.jsonl and
+// against a live pgoracle over a corpus of statements.
 
 func TestPrintSelectOracle(t *testing.T) {
 	t.Parallel()
-	compared, skipped := 0, 0
+	compared := 0
 	for _, r := range readOracle(t, "selects.jsonl") {
 		if r.Error != "" || (r.Deparse == nil && r.DeparseError == "") {
 			continue
@@ -31,10 +29,6 @@ func TestPrintSelectOracle(t *testing.T) {
 			continue // TestSelectOracle reports it
 		}
 		sel := as[*pgast.SelectStmt](n)
-		if outOfScope(sel) {
-			skipped++
-			continue
-		}
 		compared++
 		got, err := printSelect(sel)
 		switch {
@@ -48,7 +42,7 @@ func TestPrintSelectOracle(t *testing.T) {
 			t.Errorf("print %s:\n got %s\nwant %s", r.SQL, got, *r.Deparse)
 		}
 	}
-	t.Logf("selects.jsonl: %d compared, %d skipped (XML or SQL/JSON)", compared, skipped)
+	t.Logf("selects.jsonl: %d compared", compared)
 }
 
 // selectCorpus returns the statements the live and differential tests
@@ -349,17 +343,12 @@ func TestPrintSelectLiveOracle(t *testing.T) {
 	}
 	var stmts []string
 	var trees []*pgast.SelectStmt
-	skipped := 0
 	for _, s := range selectCorpus(t) {
 		n, err := parseSelect(s)
 		if err != nil {
 			continue
 		}
 		sel := as[*pgast.SelectStmt](n)
-		if outOfScope(sel) {
-			skipped++
-			continue
-		}
 		stmts = append(stmts, s)
 		trees = append(trees, sel)
 	}
@@ -385,65 +374,8 @@ func TestPrintSelectLiveOracle(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("live oracle: %d compared, %d mismatches, %d skipped (XML or SQL/JSON), %d rejected by PostgreSQL",
-		compared, mismatches, skipped, parseDiffs)
-}
-
-// samePrintSelect compares printSelect with the former DeparseSelect on
-// one tree and returns a description of the difference, or "".
-func samePrintSelect(sel *pgast.SelectStmt) string {
-	got, err := printSelect(sel)
-	old, oldErr := DeparseSelect(sel)
-	switch {
-	case (err == nil) != (oldErr == nil):
-		return fmt.Sprintf("print %q (%v), deparse %q (%v)", got, err, old, oldErr)
-	case err == nil && got != old:
-		return fmt.Sprintf("print %q, deparse %q", got, old)
-	}
-	return ""
-}
-
-// formerSelectDeparseBug reports whether a statement holds a construct the
-// former deparser printed otherwise than libpg_query (checked by
-// TestPrintSelectLiveOracle on the same corpus), besides the expression
-// cases of formerDeparseBug:
-//
-//   - SELECT INTO, at the top or in a subquery, which the former deparser
-//     failed on and libpg_query prints as INTO [TEMPORARY | UNLOGGED] name.
-func formerSelectDeparseBug(sel *pgast.SelectStmt) bool {
-	found := false
-	pgast.Inspect(sel, func(n pgast.Node) bool {
-		if s, ok := n.(*pgast.SelectStmt); ok && s != nil && s.IntoClause != nil {
-			found = true
-		}
-		return !found
-	})
-	return found || formerDeparseBug(sel)
-}
-
-func TestPrintSelectMatchesDeparse(t *testing.T) {
-	t.Parallel()
-	compared, skipped, known := 0, 0, 0
-	for _, s := range selectCorpus(t) {
-		n, err := parseSelect(s)
-		if err != nil {
-			continue
-		}
-		sel := as[*pgast.SelectStmt](n)
-		if outOfScope(sel) {
-			skipped++
-			continue
-		}
-		if formerSelectDeparseBug(sel) {
-			known++
-			continue
-		}
-		compared++
-		if d := samePrintSelect(sel); d != "" {
-			t.Errorf("%s: %s", s, d)
-		}
-	}
-	t.Logf("former deparser: %d compared, %d skipped (XML or SQL/JSON), %d known former deparser bugs", compared, skipped, known)
+	t.Logf("live oracle: %d compared, %d mismatches, %d rejected by PostgreSQL",
+		compared, mismatches, parseDiffs)
 }
 
 // TestPrintSelectErrors checks that trees the parser does not build fail
@@ -473,32 +405,4 @@ func TestPrintSelectErrors(t *testing.T) {
 			}
 		})
 	}
-}
-
-// FuzzPrintSelectMatchesDeparse checks that the printer and the former
-// deparser agree on every statement that parses to one SELECT and that the
-// printer covers.
-func FuzzPrintSelectMatchesDeparse(f *testing.F) {
-	for _, s := range fuzzSelectSeeds {
-		f.Add(s)
-	}
-	for _, s := range genSelectClauses {
-		f.Add(s)
-	}
-	f.Fuzz(func(t *testing.T, s string) {
-		if !utf8.ValidString(s) {
-			return
-		}
-		n, err := parseSelect(s)
-		if err != nil {
-			return
-		}
-		sel := as[*pgast.SelectStmt](n)
-		if sel == nil || outOfScope(sel) || formerSelectDeparseBug(sel) {
-			return
-		}
-		if d := samePrintSelect(sel); d != "" {
-			t.Errorf("%q: %s", s, d)
-		}
-	})
 }

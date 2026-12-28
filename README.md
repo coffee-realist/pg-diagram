@@ -189,7 +189,8 @@ grammar is built into:
   `tools/pgoracle/tables`).
 - `make oracle-test PGORACLE=<build of tools/pgoracle>` mutates every test
   statement (a token deleted, doubled, or the text cut after it) and requires
-  the same verdict and the same error as libpg_query.
+  the same verdict and the same error as libpg_query, and compares the
+  deparse of about 20,000 expressions and statements with libpg_query's.
 
 Architecture and the layout algorithm are described in
 [docs/design.md](docs/design.md). Test schemas live in `testdata/`:
@@ -219,10 +220,10 @@ It contains code derived from other projects, under their own permissive
 licences, which are kept next to that code:
 
 - `pkg/pgparser`: the lexer, keywords and grammar follow PostgreSQL's
-  `scan.l`, `kwlist.h` and `gram.y` (PostgreSQL Licence), and the deparser
-  is a port of libpg_query's (BSD 3-Clause); both notices are in
-  [pkg/pgparser/NOTICE](pkg/pgparser/NOTICE). The node types of `pkg/pgast`
-  follow PostgreSQL's parse node definitions under the same notice.
+  `scan.l`, `kwlist.h` and `gram.y`, and the node types of `pkg/pgast` its
+  parse node definitions (PostgreSQL Licence, in
+  [pkg/pgparser/NOTICE](pkg/pgparser/NOTICE)). The deparser is our own: it
+  was written from the output of libpg_query, not from its code.
 - `internal/vector`: the part of `golang.org/x/image/vector` pgdiagram uses
   (BSD 3-Clause, [internal/vector/LICENSE](internal/vector/LICENSE)).
 - `internal/fonts/gofont`: the Go fonts by Bigelow & Holmes (BSD 3-Clause,

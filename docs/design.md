@@ -36,9 +36,9 @@ import each other; renderers never re-measure text or move anything, the
 
 `sqldump` reads SQL in four steps:
 
-1. **Split.** `splitStatements` is a Go port of libpg_query's
-   `pg_query_split_with_scanner` and gives the same statements
-   (`split_cases_test.go` holds the C function's output). If the scanner
+1. **Split.** `splitStatements` gives the same statements as libpg_query's
+   `pg_query_split_with_scanner` (`split_cases_test.go` holds that
+   function's output). If the scanner
    fails, for example on an unterminated literal, the text is cut at lines
    that end with a semicolon instead.
 2. **Lex.** `lexer.go` follows PostgreSQL's `scan.l`: keyword categories of
@@ -60,10 +60,12 @@ import each other; renderers never re-measure text or move anything, the
    recognised and skipped.
    Syntax errors are reported at the token where PostgreSQL reports them,
    because a skipped statement's warning names its line.
-4. **Deparse.** `deparse*.go` prints expressions (defaults, generated
-   columns, index expressions and predicates) exactly as libpg_query's
-   deparser does. It is a port of the relevant parts of
-   `pg_query_deparse.c`.
+4. **Deparse.** `print*.go` prints expressions (defaults, generated
+   columns, index expressions and predicates) and SELECT statements exactly
+   as libpg_query's deparser does. It was written from that deparser's
+   output, not from its code: node printers append tokens, a renderer
+   joins them by libpg_query's spacing rules, and an explicit model of
+   operand positions decides the parentheses (see `print.go`).
 
 The types in `pkg/pgast` are our own rather than imported from pg_query_go:
 importing it would compile libpg_query through cgo whenever a C compiler is
@@ -91,7 +93,8 @@ Every layer is tested against libpg_query itself:
 | `TestExprOracle`, `TestSelectOracle`, `TestGram*` | libpg_query's trees and deparse for about 1200 expressions, SELECTs and statements (`testdata/parser/ast`, `pkg/pgparser/testdata/ast`), recorded by `tools/pgoracle` |
 | `TestSplitStatements` | the output of `pg_query_split_with_scanner` |
 | `TestMutationsMatchOracle` (`make oracle-test`) | libpg_query live: every statement mutated, the same verdict and error required |
-| `FuzzParse`, `FuzzGramStatement`, `FuzzExpr` | no panics; every parsed expression deparses to text that parses again |
+| `TestPrint*LiveOracle` (`make oracle-test`) | libpg_query live: the deparse of about 20,000 expressions, SELECTs and FROM items, from the tables, the fuzz corpora and generated variants |
+| `FuzzParse`, `FuzzGramStatement`, `FuzzExpr` | no panics; every parsed expression deparses to text that parses again, except a type modifier that libpg_query prints as an empty slot |
 
 ## Layout algorithm
 

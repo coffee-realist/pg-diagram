@@ -50,8 +50,8 @@ import (
 
 // maxPrintDepth bounds the nesting the printer follows, so that a deep
 // tree fails with errPrintDepth instead of exhausting the stack. It counts
-// as the bound of the former deparser did: one level per expression, two
-// for an array constructor and an indirection.
+// one level per expression, two for an array constructor and an
+// indirection.
 const maxPrintDepth = 2000
 
 var (

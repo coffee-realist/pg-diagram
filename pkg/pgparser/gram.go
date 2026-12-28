@@ -15,7 +15,7 @@ import (
 //	gram_stmt*.go  statements: CREATE TABLE/INDEX/VIEW/TYPE, ALTER TABLE, COMMENT, SET, ...
 //	gram_type.go   type names (Typename)
 //	gram_expr*.go  expressions (a_expr, b_expr, c_expr), SQL/JSON and XML, SELECT
-//	deparse*.go    expressions printed back as libpg_query's deparser prints them
+//	print*.go      expressions and SELECT printed back as libpg_query's deparser prints them
 
 // maxParseDepth bounds the nesting of rules, like PostgreSQL's stack depth
 // check, so hostile input cannot exhaust the goroutine stack.

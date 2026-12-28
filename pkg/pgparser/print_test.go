@@ -2,7 +2,6 @@ package pgparser
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,15 +13,9 @@ import (
 	"github.com/coffee-realist/pg-diagram/pkg/pgast"
 )
 
-// The printer is checked three ways: against the deparse that libpg_query
-// recorded in the oracle tables, against a live build of tools/pgoracle
-// (with PGORACLE set to its path), and against the former deparser on the
-// same inputs. Trees with nodes the printer leaves to later work (SELECT)
-// are counted as skipped.
-
-// outOfScope reports whether a tree holds nodes the printer leaves to
-// later work; since every node kind is printed, none.
-func outOfScope(pgast.Node) bool { return false }
+// The printer is checked two ways: against the deparse that libpg_query
+// recorded in the oracle tables, and against a live build of
+// tools/pgoracle (with PGORACLE set to its path).
 
 // selectExpr parses "SELECT <src>" and returns the expression of its one
 // unlabelled target, or nil when src does not parse to that alone.
@@ -47,7 +40,7 @@ func selectExpr(src string) pgast.Node {
 
 func TestPrintOracle(t *testing.T) {
 	t.Parallel()
-	var compared, skipped, errs int
+	var compared, errs int
 	for _, r := range readOracle(t, "exprs.jsonl") {
 		if r.Error != "" || (r.Deparse == nil && r.DeparseError == "") {
 			continue
@@ -55,10 +48,6 @@ func TestPrintOracle(t *testing.T) {
 		e := selectExpr(r.Expr)
 		if e == nil {
 			continue // a label or a list, or a parser failure TestExprOracle reports
-		}
-		if outOfScope(e) {
-			skipped++
-			continue
 		}
 		got, err := printExpr(e)
 		if r.DeparseError != "" && !strings.HasPrefix(r.DeparseError, "!DEPARSE-ERROR") {
@@ -81,27 +70,7 @@ func TestPrintOracle(t *testing.T) {
 			t.Errorf("print %s:\n got %s\nwant %s", r.Expr, got, *r.Deparse)
 		}
 	}
-	for _, r := range readOracle(t, "selects.jsonl") {
-		if r.Error != "" || r.Deparse == nil {
-			continue
-		}
-		n, err := parseSelect(r.SQL)
-		if err != nil {
-			continue // TestSelectOracle reports it
-		}
-		got, err := printSelect(as[*pgast.SelectStmt](n))
-		switch {
-		case errors.Is(err, errNotPrintable):
-			skipped++ // a node whose printer is still a stub
-		case err != nil:
-			t.Errorf("print %s: %v", r.SQL, err)
-		case got != *r.Deparse:
-			t.Errorf("print %s:\n got %s\nwant %s", r.SQL, got, *r.Deparse)
-		default:
-			compared++
-		}
-	}
-	t.Logf("exprs.jsonl and selects.jsonl: %d compared, %d errors expected, %d skipped", compared, errs, skipped)
+	t.Logf("exprs.jsonl: %d compared, %d errors expected", compared, errs)
 }
 
 // printCorpus returns the expressions the live and differential tests
@@ -333,14 +302,9 @@ func TestPrintLiveOracle(t *testing.T) {
 	}
 	var exprs []string
 	var trees []pgast.Node
-	skipped := 0
 	for _, s := range printCorpus(t) {
 		e := selectExpr(s)
 		if e == nil {
-			continue
-		}
-		if outOfScope(e) {
-			skipped++
 			continue
 		}
 		exprs = append(exprs, s)
@@ -369,124 +333,12 @@ func TestPrintLiveOracle(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("live oracle: %d compared, %d mismatches, %d skipped out of scope, %d rejected by PostgreSQL",
-		compared, mismatches, skipped, parseDiffs)
-}
-
-// samePrint compares printExpr with the former deparser on one tree and
-// returns a description of the difference, or "".
-func samePrint(e pgast.Node) string {
-	got, err := printExpr(e)
-	old, oldErr := deparseNode(e)
-	switch {
-	case (err == nil) != (oldErr == nil):
-		return fmt.Sprintf("print %q (%v), deparse %q (%v)", got, err, old, oldErr)
-	case err == nil && got != old:
-		return fmt.Sprintf("print %q, deparse %q", got, old)
-	}
-	return ""
-}
-
-// formerDeparseBug reports whether a tree holds a construct the former
-// deparser printed otherwise than libpg_query (checked by
-// TestPrintLiveOracle on the same corpus):
-//
-//   - TRIM with more than two arguments, which libpg_query prints as
-//     TRIM (BOTH  FROM x) without the other arguments;
-//   - a CASE operand or last result that ends in the blank of IS NORMALIZED
-//     or OVERLAPS, which libpg_query drops before WHEN and END;
-//   - INTERVAL modifiers that are not integer constants, which libpg_query
-//     fails on, or a precision after a mask that names no fields, which it
-//     prints;
-//   - other type modifiers than constants, column references and
-//     parameters, which libpg_query leaves out (and fails on for time and
-//     timestamp with time zone, as on column references there).
-func formerDeparseBug(e pgast.Node) bool {
-	found := false
-	pgast.Inspect(e, func(n pgast.Node) bool {
-		switch n := n.(type) {
-		case *pgast.FuncCall:
-			if (isSQLFunc(n, "btrim") || isSQLFunc(n, "ltrim") || isSQLFunc(n, "rtrim")) && len(n.Args) > 2 {
-				found = true
-			}
-		case *pgast.TypeName:
-			for _, m := range n.Typmods {
-				switch m.(type) {
-				case *pgast.A_Const:
-				case *pgast.ColumnRef, *pgast.ParamRef:
-					if hasName(n.Names, "pg_catalog", "timetz") || hasName(n.Names, "pg_catalog", "timestamptz") {
-						found = true
-					}
-				default:
-					found = true
-				}
-			}
-			if hasName(n.Names, "pg_catalog", "interval") && len(n.Typmods) > 0 {
-				var vals []int32
-				for _, m := range n.Typmods[:min(len(n.Typmods), 2)] {
-					if i := as[*pgast.A_Const](m).GetIval(); i != nil {
-						vals = append(vals, i.Ival)
-					} else {
-						found = true
-					}
-				}
-				if len(vals) == 2 && len(n.Typmods) == 2 && vals[0] != pgast.IntervalFull && intervalFields[vals[0]] == "" {
-					found = true
-				}
-			}
-		case *pgast.CaseExpr:
-			last := n.Defresult
-			if last == nil && len(n.Args) > 0 {
-				if w, ok := n.Args[len(n.Args)-1].(*pgast.CaseWhen); ok && w != nil {
-					last = w.Result
-				}
-			}
-			if endsInBlank(n.Arg) || endsInBlank(last) {
-				found = true
-			}
-		}
-		return !found
-	})
-	return found
-}
-
-// endsInBlank reports whether the print of n ends in an empty operand.
-func endsInBlank(n pgast.Node) bool {
-	if n == nil {
-		return false
-	}
-	p := &printer{}
-	p.expr(n)
-	last := len(p.toks) - 1
-	return last >= 0 && p.toks[last] == printToken{}
-}
-
-func TestPrintMatchesDeparse(t *testing.T) {
-	t.Parallel()
-	compared, skipped, known := 0, 0, 0
-	for _, s := range printCorpus(t) {
-		e := selectExpr(s)
-		if e == nil {
-			continue
-		}
-		if outOfScope(e) {
-			skipped++
-			continue
-		}
-		if formerDeparseBug(e) {
-			known++
-			continue
-		}
-		compared++
-		if d := samePrint(e); d != "" {
-			t.Errorf("%s: %s", s, d)
-		}
-	}
-	t.Logf("former deparser: %d compared, %d skipped out of scope, %d known former deparser bugs", compared, skipped, known)
+	t.Logf("live oracle: %d compared, %d mismatches, %d rejected by PostgreSQL",
+		compared, mismatches, parseDiffs)
 }
 
 // TestPrintDepth checks that trees nested deeper than maxPrintDepth fail
-// with errPrintDepth, at the depth the former deparser failed.
+// with errPrintDepth, at the bound.
 func TestPrintDepth(t *testing.T) {
 	t.Parallel()
 	leaf := func() pgast.Node { return &pgast.ColumnRef{Fields: []pgast.Node{makeString("x")}} }
@@ -558,27 +410,4 @@ func TestPrintRender(t *testing.T) {
 			}
 		})
 	}
-}
-
-// FuzzPrintMatchesDeparse checks that the printer and the former deparser
-// agree on every expression that parses and that the printer covers.
-func FuzzPrintMatchesDeparse(f *testing.F) {
-	for _, s := range fuzzExprSeeds {
-		f.Add(s)
-	}
-	for _, o := range genOperands {
-		f.Add(o)
-	}
-	f.Fuzz(func(t *testing.T, s string) {
-		if !utf8.ValidString(s) {
-			return
-		}
-		e := selectExpr(s)
-		if e == nil || outOfScope(e) || formerDeparseBug(e) {
-			return
-		}
-		if d := samePrint(e); d != "" {
-			t.Errorf("%q: %s", s, d)
-		}
-	})
 }
