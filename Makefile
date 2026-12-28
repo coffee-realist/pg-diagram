@@ -54,9 +54,9 @@ PGORACLE ?=
 pgast: ## regenerate the *_gen.go files of pkg/pgast from its schema_*.go
 	$(GO) generate ./pkg/pgast
 
-oracle-test: ## compare syntax errors and deparses with libpg_query live (PGORACLE=<build of tools/pgoracle>)
+oracle-test: ## compare syntax errors, deparses and statement splits with libpg_query live (PGORACLE=<build of tools/pgoracle>)
 	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
-	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run 'TestMutationsMatchOracle|Corpus' -timeout 20m ./pkg/pgparser
+	PGORACLE=$(PGORACLE) $(GO) test -count=1 -run 'TestMutationsMatchOracle|Corpus|LiveOracle' -timeout 20m ./pkg/pgparser
 
 print-golden: ## record libpg_query's deparses of the printer corpus in pkg/pgparser/testdata/print (PGORACLE=<build of tools/pgoracle>)
 	@test -n "$(PGORACLE)" || { echo 'set PGORACLE to a build of tools/pgoracle (needs cgo)' >&2; exit 2; }
