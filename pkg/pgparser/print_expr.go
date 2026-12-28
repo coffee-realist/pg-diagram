@@ -227,6 +227,7 @@ func (p *printer) expr(n pgast.Node) {
 		p.word("merge_action")
 		p.call()
 		p.close()
+		p.blank() // libpg_query leaves a blank after it: "merge_action()  + 1"
 	case *pgast.SQLValueFunction:
 		p.sqlValueFunction(n)
 	case *pgast.SetToDefault:
@@ -268,7 +269,7 @@ func (p *printer) aConst(c *pgast.A_Const) {
 }
 
 // stringLiteral quotes s as a SQL string constant: quotes doubled, and an
-// E'' literal with doubled backslashes when s holds a backslash.
+// E” literal with doubled backslashes when s holds a backslash.
 func stringLiteral(s string) string {
 	q := strings.ReplaceAll(s, "'", "''")
 	if strings.Contains(s, `\`) {

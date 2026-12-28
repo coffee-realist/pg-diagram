@@ -215,12 +215,80 @@ var (
 	}
 )
 
+// Types and their contexts: the forms of gram_type in casts, typed literals
+// and the like, T standing for the type; and calls in a few contexts.
+var (
+	genTypes = []string{
+		"int", "integer", "smallint", "bigint", "int4", "pg_catalog.int8", "real", "float", "float(3)", "float(40)",
+		"double precision", "decimal", "dec(5)", "numeric(10, 2)", "numeric(a)", "boolean", "bool", "char", "character(3)",
+		"nchar", "national character varying(2)", "varchar", "char varying(5)", "bpchar", "pg_catalog.bpchar",
+		"text", "pg_catalog.text", `"char"`, "bit", "bit(3)", "bit varying", "bit varying(2)", "varbit", "json", "jsonb",
+		"time", "time(2)", "time with time zone", "time(1) without time zone", "timetz", "timestamp", "timestamp(0)",
+		"timestamp(3) with time zone", "timestamptz", "pg_catalog.timestamptz(2)", "interval", "interval(2)",
+		"interval year", "interval month", "interval day", "interval hour", "interval minute", "interval second(1)",
+		"interval year to month", "interval day to hour", "interval day to minute", "interval day to second(3)",
+		"interval hour to minute", "interval hour to second", "interval minute to second(0)",
+		"pg_catalog.interval(1, 3)", "pg_catalog.interval(32767)", "pg_catalog.interval(2, 3, 4)", "pg_catalog.interval(a)",
+		"pg_catalog.interval(32767, a)", `"interval"`, `"Foo"`, "a.b", "a.b.c", `"select"`, `pg_catalog."select"`,
+		`pg_catalog."Bit"`, `a."left"`, "mytype(1, 'a')", "int[]", "int[3]", "int[][]", "int array", "int array[2]",
+		"text[3][4]", "varchar(3)[2]", "timestamp with time zone[]", "a.b%TYPE", "a%TYPE", "setof int", "setof a.b%TYPE",
+		"pg_catalog.bool", "pg_catalog.bool[]", "pg_catalog.float4(5)",
+	}
+	genTypeContexts = []string{
+		"x::T", "'t'::T", "'f'::T", "1::T", "-1::T", "1.5::T", "NULL::T", `'a\b'::T`, "CAST(x AS T)", "(x::T)[1]",
+		"(x::T).f", "x::T::text", "-x::T", "x::T IS NULL", `x::T COLLATE "C"`,
+	}
+	genLiteralTypes = []string{
+		"int", "bigint", "boolean", "char", "char(3)", "varchar(3)", "bit", "bit varying", "numeric(10,2)",
+		"double precision", "real", "float", "name", "public.mytype", `"char"`, "date", "time", "time(2)",
+		"time with time zone", "timestamp(3)", "timestamp with time zone", "timestamptz", "interval", "interval(2)",
+		"json", "f(1)", "numeric(10, 2)", "national character varying",
+	}
+	genFuncs = []string{
+		"f()", "f(*)", "count(*) FILTER (WHERE x)", "f(DISTINCT x, y ORDER BY y)", "f(x ORDER BY y USING <)",
+		"f(x ORDER BY y USING OPERATOR(pg_catalog.<) NULLS LAST)", "f(x ORDER BY y ASC NULLS FIRST, z DESC)",
+		"f(VARIADIC x)", "f(x, VARIADIC y)", `f(a => x, "B" => y)`, "a.b.f(x)", `"F"(x)`, `pg_catalog."select"(x)`,
+		"left(x, 1)", "right(x, 1)", "current_schema()", "substring(x, 1)", "overlay(x, 'a', 1)", "pg_catalog.overlay(a, b, c, d)",
+		"pg_catalog.overlay(a, b, c)", "pg_catalog.overlay(a, b, c, d) OVER w", "pg_catalog.extract(a, b)",
+		"pg_catalog.timezone(a, b)", "pg_catalog.btrim(a)", "pg_catalog.position(a, b)", "pg_catalog.is_normalized(a)",
+		"pg_catalog.pg_collation_for(a)", "pg_catalog.system_user()", "pg_catalog.like_escape(a, b)",
+		"pg_catalog.similar_to_escape(a)", "percentile_cont(0.5) WITHIN GROUP (ORDER BY x DESC)",
+		"max(x) WITHIN GROUP (ORDER BY y) FILTER (WHERE z)", "sum(x) OVER w", "sum(x) OVER (w)", "sum(x) OVER ()",
+		"sum(x) OVER (w ORDER BY y)", "sum(x) OVER (PARTITION BY a, b)", "sum(x) OVER (PARTITION BY a ORDER BY b)",
+		"sum(x) OVER (ROWS UNBOUNDED PRECEDING)", "sum(x) OVER (ROWS 3 PRECEDING)", "sum(x) OVER (RANGE CURRENT ROW)",
+		"sum(x) OVER (GROUPS 2 PRECEDING EXCLUDE GROUP)", "sum(x) OVER (RANGE BETWEEN CURRENT ROW AND 2 FOLLOWING)",
+		"sum(x) OVER (ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW)",
+		"sum(x) OVER (ROWS BETWEEN 1 FOLLOWING AND 2 FOLLOWING)", "sum(x) OVER (ROWS CURRENT ROW EXCLUDE NO OTHERS)",
+		"sum(x) OVER (ORDER BY y RANGE BETWEEN '1 day'::interval PRECEDING AND CURRENT ROW EXCLUDE TIES)",
+		"sum(x) OVER (PARTITION BY a IS NORMALIZED ORDER BY b IS NORMALIZED ROWS BETWEEN c IS NORMALIZED PRECEDING AND CURRENT ROW)",
+		"f() OVER (ORDER BY a IS NORMALIZED)", "f() OVER (PARTITION BY a IS NORMALIZED)",
+		"f(x ORDER BY y IS NORMALIZED NULLS FIRST)", "f(x) FILTER (WHERE y IS NORMALIZED) OVER (ORDER BY z)",
+		"extract(epoch from x)", "extract('hour' from x)", `extract("Year" from x)`, "x AT TIME ZONE 'UTC' AT LOCAL",
+		"normalize(x)", "normalize(x, nfkc)", "x IS NFKD NORMALIZED", "x IS NOT NORMALIZED", "trim(trailing from x)",
+		"trim(leading x, y)", "trim(from x, y, z)", "substring(x for 2 from 1)", "substring(x from 1)",
+		"position(a || b in c)", "collation for (x)", "system_user", "row(a, b) overlaps row(c, d)",
+		"TREAT(x AS text)", "TREAT(x AS a.b)", "GROUPING(a, b)", "MERGE_ACTION()", "CURRENT_TIME(3)", "LOCALTIMESTAMP(0)",
+		"CURRENT_ROLE", "USER", "CURRENT_CATALOG", "CURRENT_SCHEMA", "SESSION_USER", "CURRENT_USER",
+	}
+)
+
 func generatedExprs() []string {
-	out := make([]string, 0, len(genOperands)*len(genContexts))
+	var out []string
 	for _, c := range genContexts {
 		for _, o := range genOperands {
 			out = append(out, strings.ReplaceAll(c, "X", "("+o+")"))
 		}
+	}
+	for _, c := range genTypeContexts {
+		for _, ty := range genTypes {
+			out = append(out, strings.ReplaceAll(c, "T", ty))
+		}
+	}
+	for _, ty := range genLiteralTypes {
+		out = append(out, ty+" 'x'", ty+" '1'", ty+" $1")
+	}
+	for _, f := range genFuncs {
+		out = append(out, f, f+" + 1", "-"+f, "("+f+")::int", "("+f+").f", "("+f+")[1]", f+" IS NULL")
 	}
 	return out
 }
@@ -326,7 +394,10 @@ func samePrint(e pgast.Node) string {
 //   - TRIM with more than two arguments, which libpg_query prints as
 //     TRIM (BOTH  FROM x) without the other arguments;
 //   - a CASE operand or last result that ends in the blank of IS NORMALIZED
-//     or OVERLAPS, which libpg_query drops before WHEN and END.
+//     or OVERLAPS, which libpg_query drops before WHEN and END;
+//   - INTERVAL modifiers that are not integer constants, which libpg_query
+//     fails on, or a precision after a mask that names no fields, which it
+//     prints.
 func formerDeparseBug(e pgast.Node) bool {
 	found := false
 	pgast.Inspect(e, func(n pgast.Node) bool {
@@ -334,6 +405,20 @@ func formerDeparseBug(e pgast.Node) bool {
 		case *pgast.FuncCall:
 			if (isSQLFunc(n, "btrim") || isSQLFunc(n, "ltrim") || isSQLFunc(n, "rtrim")) && len(n.Args) > 2 {
 				found = true
+			}
+		case *pgast.TypeName:
+			if hasName(n.Names, "pg_catalog", "interval") && len(n.Typmods) > 0 {
+				var vals []int32
+				for _, m := range n.Typmods[:min(len(n.Typmods), 2)] {
+					if i := as[*pgast.A_Const](m).GetIval(); i != nil {
+						vals = append(vals, i.Ival)
+					} else {
+						found = true
+					}
+				}
+				if len(vals) == 2 && len(n.Typmods) == 2 && vals[0] != pgast.IntervalFull && intervalFields[vals[0]] == "" {
+					found = true
+				}
 			}
 		case *pgast.CaseExpr:
 			last := n.Defresult
@@ -433,7 +518,14 @@ func TestPrintRender(t *testing.T) {
 		want  string
 	}{
 		{"words", func(p *printer) { p.words("a", "IS", "NULL") }, "a IS NULL"},
-		{"call", func(p *printer) { p.word("f"); p.call(); p.word("a"); p.comma(); p.word("b"); p.close() }, "f(a, b)"},
+		{"call", func(p *printer) {
+			p.word("f")
+			p.call()
+			p.word("a")
+			p.comma()
+			p.word("b")
+			p.close()
+		}, "f(a, b)"},
 		{"open after keyword", func(p *printer) { p.words("x", "IN"); p.open(); p.word("1"); p.close() }, "x IN (1)"},
 		{"glued", func(p *printer) { p.word("x"); p.glued("::"); p.word("int") }, "x::int"},
 		{"blank", func(p *printer) { p.words("BOTH"); p.blank(); p.words("FROM", "x") }, "BOTH  FROM x"},

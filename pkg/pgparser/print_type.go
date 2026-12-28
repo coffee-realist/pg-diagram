@@ -59,14 +59,14 @@ var builtinTypes = map[string]string{
 
 // intervalFields are the field lists of INTERVAL by their typmod mask.
 var intervalFields = map[int32]string{
-	pgast.IntervalYear:   "year",
-	pgast.IntervalMonth:  "month",
-	pgast.IntervalDay:    "day",
-	pgast.IntervalHour:   "hour",
-	pgast.IntervalMinute: "minute",
-	pgast.IntervalSecond: "second",
-	pgast.IntervalYear | pgast.IntervalMonth:                                             "year to month",
-	pgast.IntervalDay | pgast.IntervalHour:                                               "day to hour",
+	pgast.IntervalYear:                       "year",
+	pgast.IntervalMonth:                      "month",
+	pgast.IntervalDay:                        "day",
+	pgast.IntervalHour:                       "hour",
+	pgast.IntervalMinute:                     "minute",
+	pgast.IntervalSecond:                     "second",
+	pgast.IntervalYear | pgast.IntervalMonth: "year to month",
+	pgast.IntervalDay | pgast.IntervalHour:   "day to hour",
 	pgast.IntervalDay | pgast.IntervalHour | pgast.IntervalMinute:                        "day to minute",
 	pgast.IntervalDay | pgast.IntervalHour | pgast.IntervalMinute | pgast.IntervalSecond: "day to second",
 	pgast.IntervalHour | pgast.IntervalMinute:                                            "hour to minute",
