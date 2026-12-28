@@ -63,7 +63,7 @@ func (p *printer) funcCall(fc *pgast.FuncCall) {
 	if fc.Over != nil {
 		p.word("OVER")
 		if fc.Over.Name != "" {
-			p.ident(fc.Over.Name)
+			p.word(fc.Over.Name) // not quoted by libpg_query, as in WINDOW: OVER x y
 		} else {
 			p.windowDef(fc.Over)
 		}

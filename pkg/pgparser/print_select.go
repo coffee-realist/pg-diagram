@@ -171,7 +171,7 @@ func (p *printer) simpleSelect(s *pgast.SelectStmt) {
 				p.failNode(n)
 				return
 			}
-			p.ident(w.Name)
+			p.word(w.Name) // libpg_query does not quote it: WINDOW x y AS ()
 			p.word("AS")
 			p.windowDef(w)
 		}
@@ -341,7 +341,7 @@ func (p *printer) joinExpr(j *pgast.JoinExpr) {
 		p.close()
 		if j.JoinUsingAlias != nil {
 			p.word("AS")
-			p.ident(j.JoinUsingAlias.Aliasname)
+			p.word(j.JoinUsingAlias.Aliasname) // not quoted by libpg_query
 		}
 	}
 	if j.Quals != nil {
