@@ -3,6 +3,8 @@ package pgparser
 import (
 	"errors"
 	"fmt"
+	"reflect"
+	"runtime"
 	"strings"
 
 	"github.com/coffee-realist/pg-diagram/pkg/pgast"
@@ -48,9 +50,10 @@ import (
 // and the parentheses of the source play no part, since the parser does
 // not keep them.
 
-// maxPrintDepth bounds the nesting the printer follows, so that a deep
-// tree fails with errPrintDepth instead of exhausting the stack. It counts
-// one level per expression, two for an array constructor and an
+// maxPrintDepth bounds the nesting the printer follows, so that a deep or
+// cyclic tree fails with errPrintDepth instead of exhausting the stack. It
+// counts one level per expression, statement, FROM item, grouping set and
+// NESTED column of JSON_TABLE, and two for an array constructor and an
 // indirection.
 const maxPrintDepth = 2000
 
@@ -60,22 +63,81 @@ var (
 	// that the printer does not support.
 	errNotPrintable = errors.New("pgparser: cannot print node")
 	// errPrintDepth is the error for trees nested deeper than maxPrintDepth.
-	errPrintDepth = errors.New("pgparser: expression nested too deeply to print")
+	errPrintDepth = errors.New("pgparser: tree nested too deeply to print")
 )
 
 // printExpr prints an expression as libpg_query prints it in a select list:
 // the deparse of "SELECT <expr>" without "SELECT ".
-func printExpr(n pgast.Node) (string, error) {
+func printExpr(n pgast.Node) (out string, err error) {
+	defer recoverPrint(&err)
 	p := &printer{}
+	p.checkTree(n)
 	p.expr(n)
 	return p.result()
 }
 
 // printSelect prints a SELECT statement as libpg_query deparses it.
-func printSelect(sel *pgast.SelectStmt) (string, error) {
+func printSelect(sel *pgast.SelectStmt) (out string, err error) {
+	defer recoverPrint(&err)
 	p := &printer{}
+	p.checkTree(sel)
 	p.selectStmt(sel)
 	return p.result()
+}
+
+// recoverPrint turns a runtime error of a printer into errNotPrintable.
+// The printers expect the trees the parser builds; a tree built by hand
+// may lack what they rely on, such as a type name in a cast, and must give
+// an error rather than a crash.
+func recoverPrint(err *error) {
+	r := recover()
+	if r == nil {
+		return
+	}
+	re, ok := r.(runtime.Error)
+	if !ok {
+		panic(r)
+	}
+	*err = fmt.Errorf("%w: malformed tree: %v", errNotPrintable, re)
+}
+
+// checkTree fails the print of a tree that holds a nil pointer as a Node or
+// a Value, such as Node((*ColumnRef)(nil)), which the parser never builds.
+// It walks the tree without recursion and visits a shared node once, so a
+// deep or cyclic tree is left to the depth bound of the printers.
+func (p *printer) checkTree(root pgast.Node) {
+	stack := []reflect.Value{reflect.ValueOf(&root).Elem()}
+	seen := map[uintptr]bool{}
+	for len(stack) > 0 {
+		v := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		switch v.Kind() {
+		case reflect.Interface:
+			if v.IsNil() {
+				continue
+			}
+			if e := v.Elem(); e.Kind() == reflect.Pointer && e.IsNil() {
+				p.fail(fmt.Errorf("%w: nil %s", errNotPrintable, e.Type()))
+				return
+			}
+			stack = append(stack, v.Elem())
+		case reflect.Pointer:
+			if v.IsNil() || seen[v.Pointer()] {
+				continue
+			}
+			seen[v.Pointer()] = true
+			stack = append(stack, v.Elem())
+		case reflect.Struct:
+			for i := range v.NumField() {
+				stack = append(stack, v.Field(i))
+			}
+		case reflect.Slice:
+			for i := range v.Len() {
+				stack = append(stack, v.Index(i))
+			}
+		default:
+		}
+	}
 }
 
 // tokenFlags say how a token joins its neighbours.
@@ -135,26 +197,22 @@ func (p *printer) words(ws ...string) {
 func (p *printer) ident(s string) { p.word(quoteIdent(s)) }
 
 // name appends a qualified name of String nodes: quoted parts joined with
-// dots. Other nodes in the list fail.
+// dots. An empty name and other nodes in the list fail.
 func (p *printer) name(names []pgast.Node) {
-	s, ok := p.dottedName(names)
-	if ok {
-		p.word(s)
+	if len(names) == 0 {
+		p.fail(fmt.Errorf("%w: empty name", errNotPrintable))
+		return
 	}
-}
-
-// dottedName joins a qualified name of String nodes into one word.
-func (p *printer) dottedName(names []pgast.Node) (string, bool) {
 	parts := make([]string, 0, len(names))
 	for _, n := range names {
 		s, ok := n.(*pgast.String)
 		if !ok || s == nil {
 			p.failNode(n)
-			return "", false
+			return
 		}
 		parts = append(parts, quoteIdent(s.Sval))
 	}
-	return strings.Join(parts, "."), true
+	p.word(strings.Join(parts, "."))
 }
 
 // open appends "(" after a keyword or at the start of an operand: a blank

@@ -539,9 +539,13 @@ func (p *printer) groupItems(items []pgast.Node) {
 			p.failNode(n)
 			return
 		}
+		if !p.enter() {
+			return
+		}
 		p.open()
 		p.groupItems(gs.Content)
 		p.close()
+		p.leave()
 	}
 }
 

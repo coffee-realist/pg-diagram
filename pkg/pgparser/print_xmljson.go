@@ -609,6 +609,10 @@ func (p *printer) jsonTableColumn(c *pgast.JsonTableColumn) {
 			p.failNode(c)
 			return
 		}
+		if !p.enter() {
+			return
+		}
+		defer p.leave()
 		p.words("NESTED", "PATH")
 		p.jsonTablePath(c.Pathspec)
 		p.jsonTableColumns(c.Columns)
