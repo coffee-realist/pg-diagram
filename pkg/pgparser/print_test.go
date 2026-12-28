@@ -26,7 +26,7 @@ func outOfScope(n pgast.Node) bool {
 	found := false
 	pgast.Inspect(n, func(n pgast.Node) bool {
 		switch n := n.(type) {
-		case *pgast.SelectStmt, *pgast.XmlExpr, *pgast.XmlSerialize,
+		case *pgast.XmlExpr, *pgast.XmlSerialize,
 			*pgast.JsonObjectConstructor, *pgast.JsonArrayConstructor, *pgast.JsonArrayQueryConstructor,
 			*pgast.JsonObjectAgg, *pgast.JsonArrayAgg, *pgast.JsonParseExpr, *pgast.JsonScalarExpr,
 			*pgast.JsonSerializeExpr, *pgast.JsonFuncExpr, *pgast.JsonIsPredicate,
