@@ -211,7 +211,9 @@ func (l *lexer) quoted(start, body int, kind byte) (token, *SyntaxError) {
 		for i < len(s) {
 			c := s[i]
 			if c == '\'' {
-				if i+1 < len(s) && s[i+1] == '\'' {
+				// A doubled quote stands for one, except in a bit string,
+				// which the first quote ends, as in PostgreSQL.
+				if i+1 < len(s) && s[i+1] == '\'' && kind != 'b' && kind != 'x' {
 					val.WriteByte('\'')
 					i += 2
 					continue
