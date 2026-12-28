@@ -405,7 +405,11 @@ func (p *printer) rangeFunction(rf *pgast.RangeFunction) {
 			p.failNode(n)
 			return
 		}
-		p.expr(fn)
+		if fromFunction(fn) {
+			p.expr(fn)
+		} else {
+			p.blank()
+		}
 		if !rf.IsRowsfrom {
 			continue
 		}
@@ -429,6 +433,20 @@ func (p *printer) rangeFunction(rf *pgast.RangeFunction) {
 		}
 		p.colDefList(rf.Coldeflist)
 	}
+}
+
+// fromFunction reports whether libpg_query prints n where FROM holds a
+// function: calls, the SQL-standard function syntax, casts, COALESCE,
+// GREATEST, LEAST and the XML functions. It prints nothing for the others
+// that the grammar allows there (NULLIF, MERGE_ACTION() and the SQL/JSON
+// functions), and the blank they leave shows: "FROM  WITH ORDINALITY t".
+func fromFunction(n pgast.Node) bool {
+	switch n.(type) {
+	case *pgast.FuncCall, *pgast.SQLValueFunction, *pgast.TypeCast, *pgast.CoalesceExpr,
+		*pgast.MinMaxExpr, *pgast.XmlExpr, *pgast.XmlSerialize:
+		return true
+	}
+	return false
 }
 
 // funcPair splits an item of RangeFunction.Functions, a list of the

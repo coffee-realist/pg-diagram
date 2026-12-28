@@ -43,6 +43,11 @@ const (
 	clsArray
 	// clsDefault: DEFAULT (SetToDefault).
 	clsDefault
+	// clsJSONQuery: JSON_EXISTS, JSON_QUERY and JSON_VALUE.
+	clsJSONQuery
+	// clsJSON: JSON(...), JSON_SCALAR, JSON_SERIALIZE and IS JSON. The other
+	// SQL/JSON constructors and the XML functions are clsOther.
+	clsJSON
 	// clsOther: everything else (constants, parameters, CASE, COALESCE,
 	// subqueries, ...), which no position wraps.
 	clsOther
@@ -64,7 +69,7 @@ const (
 	// posSubscript: the argument of an indirection that starts with a
 	// subscript, (x)[1]; posField: of one that starts with a field, (x).f,
 	// which also wraps a column reference.
-	posSubscript = clsOp | clsPred | clsCast | clsZone | clsFunc | clsIndirection | clsRow | clsArray
+	posSubscript = clsOp | clsPred | clsCast | clsZone | clsFunc | clsIndirection | clsRow | clsArray | clsJSONQuery
 	posField     = posSubscript | clsColumn
 	// posBoolTest: the argument of IS [NOT] TRUE, FALSE, UNKNOWN.
 	posBoolTest = clsAnd | clsOr | clsNot
@@ -73,7 +78,8 @@ const (
 	// written on the right shows: a AND (b AND c).
 	posBool = clsAnd | clsOr
 	// posPosition: the operands of POSITION(a IN b).
-	posPosition = clsPred | clsAnd | clsOr | clsNullTest | clsBoolTest | clsCast | clsCollate | clsZone | clsDefault
+	posPosition = clsPred | clsAnd | clsOr | clsNullTest | clsBoolTest | clsCast | clsCollate | clsZone | clsDefault |
+		clsJSONQuery | clsJSON
 )
 
 // classOf returns the class of an expression node.
@@ -116,6 +122,10 @@ func classOf(n pgast.Node) exprClass {
 			return clsZone
 		}
 		return clsFunc
+	case *pgast.JsonFuncExpr:
+		return clsJSONQuery
+	case *pgast.JsonParseExpr, *pgast.JsonScalarExpr, *pgast.JsonSerializeExpr, *pgast.JsonIsPredicate:
+		return clsJSON
 	case *pgast.ColumnRef:
 		return clsColumn
 	case *pgast.A_Indirection:

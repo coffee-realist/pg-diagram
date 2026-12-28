@@ -105,7 +105,8 @@ type printToken struct {
 // The methods for the printers of other files:
 //
 //   - word, words, ident, name: text tokens;
-//   - open, call, close, comma, sub, subClose, glued, parens: punctuation;
+//   - open, call, close, comma, attach, sub, subClose, glued, parens:
+//     punctuation;
 //   - blank, trim, stick: the markers of the joining rules above;
 //   - expr, exprAt, exprList, typeName, sortList, windowDef: nested nodes;
 //   - fail, failNode: errors.
@@ -169,6 +170,10 @@ func (p *printer) close() { p.add(")", stickLeft) }
 
 // comma appends "," between list items.
 func (p *printer) comma() { p.add(",", stickLeft) }
+
+// attach appends punctuation that sticks to what precedes it and takes a
+// blank before what follows, such as the ":" after a key of JSON_OBJECT.
+func (p *printer) attach(s string) { p.add(s, stickLeft) }
 
 // sub appends "[" of a subscript or of ARRAY[.
 func (p *printer) sub() { p.add("[", stickLeft|stickRight) }

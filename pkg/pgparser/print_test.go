@@ -17,30 +17,12 @@ import (
 // The printer is checked three ways: against the deparse that libpg_query
 // recorded in the oracle tables, against a live build of tools/pgoracle
 // (with PGORACLE set to its path), and against the former deparser on the
-// same inputs. Trees with nodes the printer leaves to later work (SELECT,
-// XML and SQL/JSON) are counted as skipped.
+// same inputs. Trees with nodes the printer leaves to later work (SELECT)
+// are counted as skipped.
 
-// outOfScope reports whether a tree holds nodes whose printers are still
-// stubs: subqueries, XML and SQL/JSON.
-func outOfScope(n pgast.Node) bool {
-	found := false
-	pgast.Inspect(n, func(n pgast.Node) bool {
-		switch n := n.(type) {
-		case *pgast.XmlExpr, *pgast.XmlSerialize,
-			*pgast.JsonObjectConstructor, *pgast.JsonArrayConstructor, *pgast.JsonArrayQueryConstructor,
-			*pgast.JsonObjectAgg, *pgast.JsonArrayAgg, *pgast.JsonParseExpr, *pgast.JsonScalarExpr,
-			*pgast.JsonSerializeExpr, *pgast.JsonFuncExpr, *pgast.JsonIsPredicate,
-			*pgast.JsonTable, *pgast.RangeTableFunc:
-			found = true
-		case *pgast.FuncCall:
-			if isSQLFunc(n, "xmlexists") {
-				found = true
-			}
-		}
-		return !found
-	})
-	return found
-}
+// outOfScope reports whether a tree holds nodes the printer leaves to
+// later work; since every node kind is printed, none.
+func outOfScope(pgast.Node) bool { return false }
 
 // selectExpr parses "SELECT <src>" and returns the expression of its one
 // unlabelled target, or nil when src does not parse to that alone.
