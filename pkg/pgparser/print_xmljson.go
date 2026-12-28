@@ -49,3 +49,11 @@ func (p *printer) jsonFuncExpr(n *pgast.JsonFuncExpr) { p.failNode(n) }
 // jsonIsPredicate prints expr IS [NOT] JSON [VALUE | ARRAY | OBJECT |
 // SCALAR] [WITH | WITHOUT UNIQUE KEYS].
 func (p *printer) jsonIsPredicate(n *pgast.JsonIsPredicate) { p.failNode(n) }
+
+// jsonTable prints JSON_TABLE(...), a FROM item; the FROM printer of
+// print_select.go routes it here.
+func (p *printer) jsonTable(n *pgast.JsonTable) { p.failNode(n) }
+
+// xmlTable prints XMLTABLE(...), a FROM item; the FROM printer of
+// print_select.go routes it here.
+func (p *printer) xmlTable(n *pgast.RangeTableFunc) { p.failNode(n) }
