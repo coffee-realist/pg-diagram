@@ -97,6 +97,7 @@ func Build(ctx context.Context, s *schema.Schema, opts Options) (*Scene, error) 
 		Styles:        b.styles,
 		FallbackFonts: opts.FallbackFonts,
 		Stats:         res.Stats,
+		Migrations:    s.Migrations,
 	}
 	ox, oy := b.th.Margin, b.th.Margin
 	if t := strings.TrimSpace(opts.Title); t != "" {

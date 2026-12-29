@@ -86,6 +86,7 @@ type renderFlags struct {
 	embedFonts        bool
 	embedMode         string
 	embedHeight       int
+	changes           int
 	scale             float64
 	aspect            float64
 	effort            int
@@ -97,10 +98,15 @@ type renderFlags struct {
 func newRenderCmd(streams IO) *cobra.Command {
 	f := renderFlags{}
 	cmd := &cobra.Command{
-		Use:   "render <schema-file | ->",
+		Use:   "render <schema-file | migrations-dir | ->",
 		Short: "Draw a schema as SVG, PNG or interactive HTML",
 		Long: `Render reads a schema file (pg_dump --schema-only output, plain DDL, or
 catalog JSON from 'pgdiagram query'; '-' reads stdin) and writes a diagram.
+
+A directory is a history of SQL migrations (golang-migrate, goose, Flyway,
+dbmate, Prisma, Sqitch and similar layouts), applied in order. The HTML
+page then lists the migrations and highlights what the latest ones
+changed; --changes says how many it starts with.
 
 The format of each -o file follows its extension (.svg, .png, .html);
 -o may be repeated to write several formats from one layout. Without -o
@@ -113,6 +119,7 @@ Confluence HTML macro: paste the file's content into the block.`,
   pgdiagram render schema.sql -o er.html --indexes section
   pgdiagram render schema.sql -o er.png --scale 3 --theme dark
   pgdiagram render schema.sql -o er.embed.html --embed-height 800
+  pgdiagram render db/migrations -o er.html --changes 3
   pgdiagram render schema.sql --schema billing --exclude '*_audit' > billing.svg
   pgdiagram render schema.sql -o users.svg --focus auth.users --depth 1 --columns keys`,
 		Args: usageArgs(cobra.ExactArgs(1)),
@@ -156,6 +163,7 @@ Confluence HTML macro: paste the file's content into the block.`,
 	fs.StringVar(&f.embedMode, "embed-mode", "inline",
 		"embed format: inline (styles and script scoped to the fragment, CSS hover without scripts) or iframe (the page in a sandboxed <iframe srcdoc>)")
 	fs.IntVar(&f.embedHeight, "embed-height", html.DefaultHeight, "height of the embed fragment in px")
+	fs.IntVar(&f.changes, "changes", 1, "for a migrations directory: highlight in HTML what the last N migrations changed when the page opens; 0 is none")
 
 	def := layout.DefaultOptions()
 	fs.Float64Var(&f.aspect, "aspect", def.AspectRatio, "desired width/height ratio of the drawing")
@@ -313,6 +321,9 @@ func (f *renderFlags) diagramOptions() (diagram.Options, error) {
 	if !slices.Contains(embedModes, f.embedMode) {
 		return diagram.Options{}, usagef("--embed-mode must be %s, not %q", strings.Join(embedModes, " or "), f.embedMode)
 	}
+	if f.changes < 0 {
+		return diagram.Options{}, usagef("--changes must not be negative, not %d", f.changes)
+	}
 	if f.embedHeight < 100 || f.embedHeight > 10000 {
 		return diagram.Options{}, usagef("--embed-height must be between 100 and 10000, not %d", f.embedHeight)
 	}
@@ -466,14 +477,15 @@ func writeOutput(streams IO, o output, sc *diagram.Scene, f *renderFlags, warn f
 		case formatPNG:
 			return png.Render(w, sc, png.Options{Scale: f.scale, Rounded: rounded, Warn: warn})
 		case formatHTML:
-			return html.Render(w, sc, html.Options{PageTitle: f.pageTitle, EmbedFonts: f.embedFonts, Rounded: rounded})
+			return html.Render(w, sc, html.Options{PageTitle: f.pageTitle, EmbedFonts: f.embedFonts, Rounded: rounded,
+				Recent: f.changes})
 		case formatEmbed:
 			mode := html.ModeInline
 			if f.embedMode == "iframe" {
 				mode = html.ModeFrame
 			}
 			return html.Render(w, sc, html.Options{PageTitle: f.pageTitle, EmbedFonts: f.embedFonts, Rounded: rounded,
-				Mode: mode, Height: f.embedHeight})
+				Mode: mode, Height: f.embedHeight, Recent: f.changes})
 		}
 		return fmt.Errorf("unsupported format %q", o.format)
 	}

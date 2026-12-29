@@ -21,6 +21,8 @@ func (g *gram) statement() (*pg_query.Node, error) {
 		return g.createStmt()
 	case g.is("alter"):
 		return g.alterStmt()
+	case g.is("drop"):
+		return g.dropStmt()
 	case g.is("comment"):
 		return g.commentStmt()
 	case g.is("set"):

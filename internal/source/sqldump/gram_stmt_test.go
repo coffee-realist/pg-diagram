@@ -233,7 +233,69 @@ var stmtCases = []astCase{
 	{"type_shell", "CREATE TYPE s.t"},
 	{"type_composite", "CREATE TYPE s.t AS (a int, b text)"},
 	{"alter_index_ignored", "ALTER INDEX public.p_idx ATTACH PARTITION public.c_idx"},
-	{"alter_rename_ignored", "ALTER TABLE t RENAME COLUMN a TO b"},
+	{"alter_rename_column_kw", "ALTER TABLE t RENAME COLUMN a TO b"},
+
+	// DROP, RENAME, SET SCHEMA and the enum forms of ALTER TYPE.
+	{"drop_table", "DROP TABLE IF EXISTS a, s.b CASCADE"},
+	{"drop_table_long_name", "DROP TABLE a.b.c.d RESTRICT"},
+	{"drop_table_named_if", "DROP TABLE if"},
+	{"drop_view", "DROP VIEW v, s.w"},
+	{"drop_matview", "DROP MATERIALIZED VIEW IF EXISTS m"},
+	{"drop_foreign_table", "DROP FOREIGN TABLE f CASCADE"},
+	{"drop_index", "DROP INDEX s.i, j"},
+	{"drop_index_concurrently", "DROP INDEX CONCURRENTLY IF EXISTS i RESTRICT"},
+	{"drop_type", "DROP TYPE IF EXISTS s.t, int[], SETOF varchar(10) CASCADE"},
+	{"drop_schema", "DROP SCHEMA IF EXISTS s, t CASCADE"},
+	{"drop_ignored", "DROP SEQUENCE s; DROP FOREIGN DATA WRAPPER w"},
+	{"rename_table", "ALTER TABLE IF EXISTS ONLY s.t RENAME TO u"},
+	{"rename_view", "ALTER VIEW IF EXISTS v RENAME TO w"},
+	{"rename_matview", "ALTER MATERIALIZED VIEW m RENAME TO n"},
+	{"rename_foreign_table", "ALTER FOREIGN TABLE IF EXISTS f RENAME TO g"},
+	{"rename_index", "ALTER INDEX IF EXISTS s.i RENAME TO j"},
+	{"rename_column", "ALTER TABLE IF EXISTS t RENAME a TO b"},
+	{"rename_view_column", "ALTER VIEW v RENAME COLUMN a TO b"},
+	{"rename_matview_column", "ALTER MATERIALIZED VIEW IF EXISTS m RENAME a TO b"},
+	{"rename_foreign_column", "ALTER FOREIGN TABLE ONLY f RENAME COLUMN a TO b"},
+	{"rename_constraint", "ALTER TABLE ONLY t RENAME CONSTRAINT a TO b"},
+	{"set_schema_table", "ALTER TABLE IF EXISTS ONLY t SET SCHEMA s"},
+	{"set_schema_view", "ALTER VIEW s.v SET SCHEMA t"},
+	{"set_schema_matview", "ALTER MATERIALIZED VIEW IF EXISTS m SET SCHEMA s"},
+	{"set_schema_foreign", "ALTER FOREIGN TABLE f SET SCHEMA s"},
+	{"enum_add", "ALTER TYPE s.t ADD VALUE 'x'"},
+	{"enum_add_before", "ALTER TYPE t ADD VALUE IF NOT EXISTS 'x' BEFORE 'y'"},
+	{"enum_add_after", "ALTER TYPE t ADD VALUE E'x\\n' AFTER U&'d\\0061'"},
+	{"enum_rename_value", "ALTER TYPE t RENAME VALUE 'a' TO 'b'"},
+	{"type_rename", "ALTER TYPE s.t RENAME TO u"},
+	{"alter_type_ignored", "ALTER TYPE t SET SCHEMA s; ALTER TYPE t ADD ATTRIBUTE a int; ALTER TYPE t RENAME ATTRIBUTE a TO b"},
+	{"alter_index_set_ignored", "ALTER INDEX i SET TABLESPACE ts; ALTER INDEX IF EXISTS i ALTER COLUMN 1 SET STATISTICS 5"},
+	{"err_drop_schema_dotted", "DROP SCHEMA s.x"},
+	{"err_drop_concurrently", "DROP INDEX concurrently"},
+	{"err_drop_if_exists", "DROP TABLE if exists"},
+	{"err_drop_comma", "DROP TABLE t,"},
+	{"err_drop_behaviors", "DROP TABLE t CASCADE RESTRICT"},
+	{"err_drop_matview_part", "DROP MATERIALIZED v"},
+	{"err_drop_foreign_part", "DROP FOREIGN f"},
+	{"err_drop_fdw_part", "DROP FOREIGN DATA w"},
+	{"err_rename_view_constraint", "ALTER VIEW v RENAME CONSTRAINT a TO b"},
+	{"err_rename_foreign_constraint", "ALTER FOREIGN TABLE f RENAME CONSTRAINT a TO b"},
+	{"err_rename_index_column", "ALTER INDEX i RENAME COLUMN a TO b"},
+	{"err_rename_index_what", "ALTER INDEX i RENAME foo"},
+	{"err_alter_index_what", "ALTER INDEX i TO j"},
+	{"err_rename_no_to", "ALTER TABLE t RENAME a"},
+	{"err_rename_qualified", "ALTER TABLE t RENAME TO s.u"},
+	{"err_rename_matview_only", "ALTER MATERIALIZED VIEW ONLY m RENAME TO x"},
+	{"err_set_schema_qualified", "ALTER TABLE t SET SCHEMA s.x"},
+	{"err_set_schema_end", "ALTER VIEW v SET SCHEMA"},
+	{"err_type_rename_what", "ALTER TYPE t RENAME foo"},
+	{"err_type_add_what", "ALTER TYPE t ADD foo"},
+	{"err_type_what", "ALTER TYPE t TO u"},
+	{"err_type_end", "ALTER TYPE t"},
+	{"err_enum_neighbor", "ALTER TYPE t ADD VALUE 'x' BEFORE"},
+	{"err_enum_if", "ALTER TYPE t ADD VALUE IF EXISTS 'x'"},
+	{"err_enum_if_end", "ALTER TYPE t ADD VALUE IF NOT EXISTS"},
+	{"err_enum_rename_ident", "ALTER TYPE t RENAME VALUE 'a' TO b"},
+	{"err_enum_trailing", "ALTER TYPE t ADD VALUE 'a' IF"},
+	{"err_type_rename_qualified", "ALTER TYPE t RENAME TO s.u"},
 
 	// Several statements in one text, and empty ones.
 	{"multi", "CREATE TABLE a (id int); ; CREATE TABLE b (id int);"},
@@ -288,11 +350,26 @@ func keptStatement(n *pg_query.Node) bool {
 	switch {
 	case n.GetCreateStmt() != nil, n.GetCreateForeignTableStmt() != nil, n.GetIndexStmt() != nil,
 		n.GetViewStmt() != nil, n.GetCreateTableAsStmt() != nil, n.GetCreateEnumStmt() != nil,
-		n.GetVariableSetStmt() != nil, n.GetSelectStmt() != nil:
+		n.GetVariableSetStmt() != nil, n.GetSelectStmt() != nil, n.GetAlterEnumStmt() != nil:
 		return true
+	case n.GetDropStmt() != nil:
+		t := n.GetDropStmt().GetRemoveType()
+		return relationKind(t) || t == pg_query.ObjectType_OBJECT_INDEX ||
+			t == pg_query.ObjectType_OBJECT_TYPE || t == pg_query.ObjectType_OBJECT_SCHEMA
+	case n.GetRenameStmt() != nil:
+		rs := n.GetRenameStmt()
+		switch rs.GetRenameType() {
+		case pg_query.ObjectType_OBJECT_INDEX, pg_query.ObjectType_OBJECT_TABCONSTRAINT, pg_query.ObjectType_OBJECT_TYPE:
+			return true
+		case pg_query.ObjectType_OBJECT_COLUMN:
+			return relationKind(rs.GetRelationType())
+		}
+		return relationKind(rs.GetRenameType())
+	case n.GetAlterObjectSchemaStmt() != nil:
+		return relationKind(n.GetAlterObjectSchemaStmt().GetObjectType())
 	case n.GetAlterTableStmt() != nil:
 		switch n.GetAlterTableStmt().GetObjtype() {
-		case pg_query.ObjectType_OBJECT_INDEX, pg_query.ObjectType_OBJECT_SEQUENCE:
+		case pg_query.ObjectType_OBJECT_INDEX, pg_query.ObjectType_OBJECT_SEQUENCE, pg_query.ObjectType_OBJECT_TYPE:
 			return false
 		}
 		return true
@@ -305,6 +382,17 @@ func keptStatement(n *pg_query.Node) bool {
 			pg_query.ObjectType_OBJECT_CAST, pg_query.ObjectType_OBJECT_TRANSFORM:
 			return false
 		}
+		return true
+	}
+	return false
+}
+
+// relationKind reports whether t is a table, a view, a materialized view or
+// a foreign table.
+func relationKind(t pg_query.ObjectType) bool {
+	switch t {
+	case pg_query.ObjectType_OBJECT_TABLE, pg_query.ObjectType_OBJECT_VIEW,
+		pg_query.ObjectType_OBJECT_MATVIEW, pg_query.ObjectType_OBJECT_FOREIGN_TABLE:
 		return true
 	}
 	return false

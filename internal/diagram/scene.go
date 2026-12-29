@@ -26,6 +26,9 @@ type Scene struct {
 	// are drawn as column notes instead of edges (Options.CollapseRefs and
 	// CollapseThreshold), in the order of Boxes.
 	Collapsed []string
+	// Migrations is the history of the schema (schema.Schema.Migrations),
+	// for renderers that show what recent migrations changed.
+	Migrations []schema.Migration
 }
 
 // Style returns the style of texts with role r.

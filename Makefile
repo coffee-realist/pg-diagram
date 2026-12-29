@@ -47,6 +47,7 @@ examples: build ## render the test schemas into out/
 	$(BIN) render testdata/shop.sql -o $(OUT)/shop-classic.png --theme classic --indexes section
 	$(BIN) render testdata/large.sql -o $(OUT)/large.html -o $(OUT)/large.svg --stats --collapse-threshold 20 --labels auto
 	$(BIN) render testdata/shop.sql -o $(OUT)/shop.embed.html --embed-fonts=false
+	$(BIN) render testdata/migrations -o $(OUT)/migrations.html --indexes section --changes 3
 
 ORACLE ?=
 PGORACLE ?=

@@ -1244,6 +1244,66 @@
       ]
     }
   },
+  "alter_index_set_ignored": {
+    "sql": "ALTER INDEX i SET TABLESPACE ts; ALTER INDEX IF EXISTS i ALTER COLUMN 1 SET STATISTICS 5",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "i",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 12
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_SetTableSpace",
+                    "name": "ts",
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_INDEX"
+            }
+          },
+          "stmt_len": 31
+        },
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "i",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 55
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_SetStatistics",
+                    "num": 1,
+                    "def": {
+                      "Integer": {
+                        "ival": 5
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_INDEX",
+              "missing_ok": true
+            }
+          },
+          "stmt_location": 32
+        }
+      ]
+    }
+  },
   "alter_inherit": {
     "sql": "ALTER TABLE t INHERIT p, NO INHERIT q, OF typ, NOT OF",
     "tree": {
@@ -1486,7 +1546,7 @@
       ]
     }
   },
-  "alter_rename_ignored": {
+  "alter_rename_column_kw": {
     "sql": "ALTER TABLE t RENAME COLUMN a TO b",
     "tree": {
       "version": 170007,
@@ -1878,6 +1938,96 @@
               "objtype": "OBJECT_TABLE"
             }
           }
+        }
+      ]
+    }
+  },
+  "alter_type_ignored": {
+    "sql": "ALTER TYPE t SET SCHEMA s; ALTER TYPE t ADD ATTRIBUTE a int; ALTER TYPE t RENAME ATTRIBUTE a TO b",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterObjectSchemaStmt": {
+              "objectType": "OBJECT_TYPE",
+              "object": {
+                "List": {
+                  "items": [
+                    {
+                      "String": {
+                        "sval": "t"
+                      }
+                    }
+                  ]
+                }
+              },
+              "newschema": "s"
+            }
+          },
+          "stmt_len": 25
+        },
+        {
+          "stmt": {
+            "AlterTableStmt": {
+              "relation": {
+                "relname": "t",
+                "relpersistence": "p",
+                "location": 38
+              },
+              "cmds": [
+                {
+                  "AlterTableCmd": {
+                    "subtype": "AT_AddColumn",
+                    "def": {
+                      "ColumnDef": {
+                        "colname": "a",
+                        "typeName": {
+                          "names": [
+                            {
+                              "String": {
+                                "sval": "pg_catalog"
+                              }
+                            },
+                            {
+                              "String": {
+                                "sval": "int4"
+                              }
+                            }
+                          ],
+                          "typemod": -1,
+                          "location": 56
+                        },
+                        "is_local": true,
+                        "location": 54
+                      }
+                    },
+                    "behavior": "DROP_RESTRICT"
+                  }
+                }
+              ],
+              "objtype": "OBJECT_TYPE"
+            }
+          },
+          "stmt_location": 26,
+          "stmt_len": 33
+        },
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_ATTRIBUTE",
+              "relationType": "OBJECT_TYPE",
+              "relation": {
+                "relname": "t",
+                "relpersistence": "p",
+                "location": 72
+              },
+              "subname": "a",
+              "newname": "b",
+              "behavior": "DROP_RESTRICT"
+            }
+          },
+          "stmt_location": 60
         }
       ]
     }
@@ -4214,6 +4364,471 @@
       ]
     }
   },
+  "drop_foreign_table": {
+    "sql": "DROP FOREIGN TABLE f CASCADE",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "f"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_FOREIGN_TABLE",
+              "behavior": "DROP_CASCADE"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_ignored": {
+    "sql": "DROP SEQUENCE s; DROP FOREIGN DATA WRAPPER w",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "s"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_SEQUENCE",
+              "behavior": "DROP_RESTRICT"
+            }
+          },
+          "stmt_len": 15
+        },
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "String": {
+                    "sval": "w"
+                  }
+                }
+              ],
+              "removeType": "OBJECT_FDW",
+              "behavior": "DROP_RESTRICT"
+            }
+          },
+          "stmt_location": 16
+        }
+      ]
+    }
+  },
+  "drop_index": {
+    "sql": "DROP INDEX s.i, j",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "s"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "i"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "j"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_INDEX",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_index_concurrently": {
+    "sql": "DROP INDEX CONCURRENTLY IF EXISTS i RESTRICT",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "i"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_INDEX",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true,
+              "concurrent": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_matview": {
+    "sql": "DROP MATERIALIZED VIEW IF EXISTS m",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "m"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_MATVIEW",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_schema": {
+    "sql": "DROP SCHEMA IF EXISTS s, t CASCADE",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "String": {
+                    "sval": "s"
+                  }
+                },
+                {
+                  "String": {
+                    "sval": "t"
+                  }
+                }
+              ],
+              "removeType": "OBJECT_SCHEMA",
+              "behavior": "DROP_CASCADE",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_table": {
+    "sql": "DROP TABLE IF EXISTS a, s.b CASCADE",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "a"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "s"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "b"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_TABLE",
+              "behavior": "DROP_CASCADE",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_table_long_name": {
+    "sql": "DROP TABLE a.b.c.d RESTRICT",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "a"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "b"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "c"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "d"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_TABLE",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_table_named_if": {
+    "sql": "DROP TABLE if",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "if"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_TABLE",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_type": {
+    "sql": "DROP TYPE IF EXISTS s.t, int[], SETOF varchar(10) CASCADE",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "TypeName": {
+                    "names": [
+                      {
+                        "String": {
+                          "sval": "s"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "t"
+                        }
+                      }
+                    ],
+                    "typemod": -1,
+                    "location": 20
+                  }
+                },
+                {
+                  "TypeName": {
+                    "names": [
+                      {
+                        "String": {
+                          "sval": "pg_catalog"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "int4"
+                        }
+                      }
+                    ],
+                    "typemod": -1,
+                    "arrayBounds": [
+                      {
+                        "Integer": {
+                          "ival": -1
+                        }
+                      }
+                    ],
+                    "location": 25
+                  }
+                },
+                {
+                  "TypeName": {
+                    "names": [
+                      {
+                        "String": {
+                          "sval": "pg_catalog"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "varchar"
+                        }
+                      }
+                    ],
+                    "setof": true,
+                    "typmods": [
+                      {
+                        "A_Const": {
+                          "ival": {
+                            "ival": 10
+                          },
+                          "location": 46
+                        }
+                      }
+                    ],
+                    "typemod": -1,
+                    "location": 38
+                  }
+                }
+              ],
+              "removeType": "OBJECT_TYPE",
+              "behavior": "DROP_CASCADE",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drop_view": {
+    "sql": "DROP VIEW v, s.w",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "DropStmt": {
+              "objects": [
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "v"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "List": {
+                    "items": [
+                      {
+                        "String": {
+                          "sval": "s"
+                        }
+                      },
+                      {
+                        "String": {
+                          "sval": "w"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "removeType": "OBJECT_VIEW",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
   "enum": {
     "sql": "CREATE TYPE crm.status AS ENUM ('lead', 'customer', 'it''s')",
     "tree": {
@@ -4257,6 +4872,82 @@
       ]
     }
   },
+  "enum_add": {
+    "sql": "ALTER TYPE s.t ADD VALUE 'x'",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterEnumStmt": {
+              "typeName": [
+                {
+                  "String": {
+                    "sval": "s"
+                  }
+                },
+                {
+                  "String": {
+                    "sval": "t"
+                  }
+                }
+              ],
+              "newVal": "x",
+              "newValIsAfter": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "enum_add_after": {
+    "sql": "ALTER TYPE t ADD VALUE E'x\\n' AFTER U\u0026'd\\0061'",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterEnumStmt": {
+              "typeName": [
+                {
+                  "String": {
+                    "sval": "t"
+                  }
+                }
+              ],
+              "newVal": "x\n",
+              "newValNeighbor": "da",
+              "newValIsAfter": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "enum_add_before": {
+    "sql": "ALTER TYPE t ADD VALUE IF NOT EXISTS 'x' BEFORE 'y'",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterEnumStmt": {
+              "typeName": [
+                {
+                  "String": {
+                    "sval": "t"
+                  }
+                }
+              ],
+              "newVal": "x",
+              "newValNeighbor": "y",
+              "skipIfNewValExists": true
+            }
+          }
+        }
+      ]
+    }
+  },
   "enum_empty": {
     "sql": "CREATE TYPE e AS ENUM ()",
     "tree": {
@@ -4278,6 +4969,29 @@
       ]
     }
   },
+  "enum_rename_value": {
+    "sql": "ALTER TYPE t RENAME VALUE 'a' TO 'b'",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterEnumStmt": {
+              "typeName": [
+                {
+                  "String": {
+                    "sval": "t"
+                  }
+                }
+              ],
+              "oldVal": "a",
+              "newVal": "b"
+            }
+          }
+        }
+      ]
+    }
+  },
   "err_alter_attach_comma": {
     "sql": "ALTER TABLE p ATTACH PARTITION c DEFAULT, OWNER TO x",
     "error": "syntax error at or near \",\""
@@ -4289,6 +5003,10 @@
   "err_alter_column_part": {
     "sql": "ALTER TABLE t ALTER c SET NOT",
     "error": "syntax error at end of input"
+  },
+  "err_alter_index_what": {
+    "sql": "ALTER INDEX i TO j",
+    "error": "syntax error at or near \"TO\""
   },
   "err_alter_nothing": {
     "sql": "ALTER TABLE t",
@@ -4354,9 +5072,61 @@
     "sql": "CREATE TABLE broken (id int,, name text)",
     "error": "syntax error at or near \",\""
   },
+  "err_drop_behaviors": {
+    "sql": "DROP TABLE t CASCADE RESTRICT",
+    "error": "syntax error at or near \"RESTRICT\""
+  },
+  "err_drop_comma": {
+    "sql": "DROP TABLE t,",
+    "error": "syntax error at end of input"
+  },
+  "err_drop_concurrently": {
+    "sql": "DROP INDEX concurrently",
+    "error": "syntax error at end of input"
+  },
+  "err_drop_fdw_part": {
+    "sql": "DROP FOREIGN DATA w",
+    "error": "syntax error at or near \"w\""
+  },
+  "err_drop_foreign_part": {
+    "sql": "DROP FOREIGN f",
+    "error": "syntax error at or near \"f\""
+  },
   "err_drop_identity_if": {
     "sql": "ALTER TABLE t ALTER c DROP IDENTITY IF , ALTER d DROP DEFAULT",
     "error": "syntax error at or near \",\""
+  },
+  "err_drop_if_exists": {
+    "sql": "DROP TABLE if exists",
+    "error": "syntax error at end of input"
+  },
+  "err_drop_matview_part": {
+    "sql": "DROP MATERIALIZED v",
+    "error": "syntax error at or near \"v\""
+  },
+  "err_drop_schema_dotted": {
+    "sql": "DROP SCHEMA s.x",
+    "error": "syntax error at or near \".\""
+  },
+  "err_enum_if": {
+    "sql": "ALTER TYPE t ADD VALUE IF EXISTS 'x'",
+    "error": "syntax error at or near \"EXISTS\""
+  },
+  "err_enum_if_end": {
+    "sql": "ALTER TYPE t ADD VALUE IF NOT EXISTS",
+    "error": "syntax error at end of input"
+  },
+  "err_enum_neighbor": {
+    "sql": "ALTER TYPE t ADD VALUE 'x' BEFORE",
+    "error": "syntax error at end of input"
+  },
+  "err_enum_rename_ident": {
+    "sql": "ALTER TYPE t RENAME VALUE 'a' TO b",
+    "error": "syntax error at or near \"b\""
+  },
+  "err_enum_trailing": {
+    "sql": "ALTER TYPE t ADD VALUE 'a' IF",
+    "error": "syntax error at or near \"IF\""
   },
   "err_garbage": {
     "sql": "this is not sql",
@@ -4442,6 +5212,34 @@
     "sql": "CREATE TABLE t (a int, PRIMARY KEY (a) NOT VALID)",
     "error": "PRIMARY KEY constraints cannot be marked NOT VALID"
   },
+  "err_rename_foreign_constraint": {
+    "sql": "ALTER FOREIGN TABLE f RENAME CONSTRAINT a TO b",
+    "error": "syntax error at or near \"CONSTRAINT\""
+  },
+  "err_rename_index_column": {
+    "sql": "ALTER INDEX i RENAME COLUMN a TO b",
+    "error": "syntax error at or near \"COLUMN\""
+  },
+  "err_rename_index_what": {
+    "sql": "ALTER INDEX i RENAME foo",
+    "error": "syntax error at or near \"foo\""
+  },
+  "err_rename_matview_only": {
+    "sql": "ALTER MATERIALIZED VIEW ONLY m RENAME TO x",
+    "error": "syntax error at or near \"ONLY\""
+  },
+  "err_rename_no_to": {
+    "sql": "ALTER TABLE t RENAME a",
+    "error": "syntax error at end of input"
+  },
+  "err_rename_qualified": {
+    "sql": "ALTER TABLE t RENAME TO s.u",
+    "error": "syntax error at or near \".\""
+  },
+  "err_rename_view_constraint": {
+    "sql": "ALTER VIEW v RENAME CONSTRAINT a TO b",
+    "error": "syntax error at or near \"CONSTRAINT\""
+  },
   "err_reserved_name": {
     "sql": "CREATE TABLE select (id int)",
     "error": "syntax error at or near \"select\""
@@ -4470,6 +5268,14 @@
     "sql": "SET search_path = select",
     "error": "syntax error at or near \"select\""
   },
+  "err_set_schema_end": {
+    "sql": "ALTER VIEW v SET SCHEMA",
+    "error": "syntax error at end of input"
+  },
+  "err_set_schema_qualified": {
+    "sql": "ALTER TABLE t SET SCHEMA s.x",
+    "error": "syntax error at or near \".\""
+  },
   "err_set_sign": {
     "sql": "SET extra_float_digits = -",
     "error": "syntax error at end of input"
@@ -4482,9 +5288,29 @@
     "sql": "CREATE TABLE t (a int) foo",
     "error": "syntax error at or near \"foo\""
   },
+  "err_type_add_what": {
+    "sql": "ALTER TYPE t ADD foo",
+    "error": "syntax error at or near \"foo\""
+  },
   "err_type_after_name": {
     "sql": "CREATE TABLE t (a int int)",
     "error": "syntax error at or near \"int\""
+  },
+  "err_type_end": {
+    "sql": "ALTER TYPE t",
+    "error": "syntax error at end of input"
+  },
+  "err_type_rename_qualified": {
+    "sql": "ALTER TYPE t RENAME TO s.u",
+    "error": "syntax error at or near \".\""
+  },
+  "err_type_rename_what": {
+    "sql": "ALTER TYPE t RENAME foo",
+    "error": "syntax error at or near \"foo\""
+  },
+  "err_type_what": {
+    "sql": "ALTER TYPE t TO u",
+    "error": "syntax error at or near \"TO\""
   },
   "err_unterminated": {
     "sql": "CREATE TABLE t (id int",
@@ -5439,6 +6265,256 @@
       ]
     }
   },
+  "rename_column": {
+    "sql": "ALTER TABLE IF EXISTS t RENAME a TO b",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_COLUMN",
+              "relationType": "OBJECT_TABLE",
+              "relation": {
+                "relname": "t",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 22
+              },
+              "subname": "a",
+              "newname": "b",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_constraint": {
+    "sql": "ALTER TABLE ONLY t RENAME CONSTRAINT a TO b",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_TABCONSTRAINT",
+              "relationType": "OBJECT_ACCESS_METHOD",
+              "relation": {
+                "relname": "t",
+                "relpersistence": "p",
+                "location": 17
+              },
+              "subname": "a",
+              "newname": "b",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_foreign_column": {
+    "sql": "ALTER FOREIGN TABLE ONLY f RENAME COLUMN a TO b",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_COLUMN",
+              "relationType": "OBJECT_FOREIGN_TABLE",
+              "relation": {
+                "relname": "f",
+                "relpersistence": "p",
+                "location": 25
+              },
+              "subname": "a",
+              "newname": "b",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_foreign_table": {
+    "sql": "ALTER FOREIGN TABLE IF EXISTS f RENAME TO g",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_FOREIGN_TABLE",
+              "relationType": "OBJECT_ACCESS_METHOD",
+              "relation": {
+                "relname": "f",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 30
+              },
+              "newname": "g",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_index": {
+    "sql": "ALTER INDEX IF EXISTS s.i RENAME TO j",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_INDEX",
+              "relationType": "OBJECT_ACCESS_METHOD",
+              "relation": {
+                "schemaname": "s",
+                "relname": "i",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 22
+              },
+              "newname": "j",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_matview": {
+    "sql": "ALTER MATERIALIZED VIEW m RENAME TO n",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_MATVIEW",
+              "relationType": "OBJECT_ACCESS_METHOD",
+              "relation": {
+                "relname": "m",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 24
+              },
+              "newname": "n",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_matview_column": {
+    "sql": "ALTER MATERIALIZED VIEW IF EXISTS m RENAME a TO b",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_COLUMN",
+              "relationType": "OBJECT_MATVIEW",
+              "relation": {
+                "relname": "m",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 34
+              },
+              "subname": "a",
+              "newname": "b",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_table": {
+    "sql": "ALTER TABLE IF EXISTS ONLY s.t RENAME TO u",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_TABLE",
+              "relationType": "OBJECT_ACCESS_METHOD",
+              "relation": {
+                "schemaname": "s",
+                "relname": "t",
+                "relpersistence": "p",
+                "location": 27
+              },
+              "newname": "u",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_view": {
+    "sql": "ALTER VIEW IF EXISTS v RENAME TO w",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_VIEW",
+              "relationType": "OBJECT_ACCESS_METHOD",
+              "relation": {
+                "relname": "v",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 21
+              },
+              "newname": "w",
+              "behavior": "DROP_RESTRICT",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rename_view_column": {
+    "sql": "ALTER VIEW v RENAME COLUMN a TO b",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_COLUMN",
+              "relationType": "OBJECT_VIEW",
+              "relation": {
+                "relname": "v",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 11
+              },
+              "subname": "a",
+              "newname": "b",
+              "behavior": "DROP_RESTRICT"
+            }
+          }
+        }
+      ]
+    }
+  },
   "reset": {
     "sql": "RESET search_path",
     "tree": {
@@ -5849,6 +6925,96 @@
                   }
                 }
               ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "set_schema_foreign": {
+    "sql": "ALTER FOREIGN TABLE f SET SCHEMA s",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterObjectSchemaStmt": {
+              "objectType": "OBJECT_FOREIGN_TABLE",
+              "relation": {
+                "relname": "f",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 20
+              },
+              "newschema": "s"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "set_schema_matview": {
+    "sql": "ALTER MATERIALIZED VIEW IF EXISTS m SET SCHEMA s",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterObjectSchemaStmt": {
+              "objectType": "OBJECT_MATVIEW",
+              "relation": {
+                "relname": "m",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 34
+              },
+              "newschema": "s",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "set_schema_table": {
+    "sql": "ALTER TABLE IF EXISTS ONLY t SET SCHEMA s",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterObjectSchemaStmt": {
+              "objectType": "OBJECT_TABLE",
+              "relation": {
+                "relname": "t",
+                "relpersistence": "p",
+                "location": 27
+              },
+              "newschema": "s",
+              "missing_ok": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "set_schema_view": {
+    "sql": "ALTER VIEW s.v SET SCHEMA t",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "AlterObjectSchemaStmt": {
+              "objectType": "OBJECT_VIEW",
+              "relation": {
+                "schemaname": "s",
+                "relname": "v",
+                "inh": true,
+                "relpersistence": "p",
+                "location": 11
+              },
+              "newschema": "t"
             }
           }
         }
@@ -8556,6 +9722,40 @@
                   }
                 }
               ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type_rename": {
+    "sql": "ALTER TYPE s.t RENAME TO u",
+    "tree": {
+      "version": 170007,
+      "stmts": [
+        {
+          "stmt": {
+            "RenameStmt": {
+              "renameType": "OBJECT_TYPE",
+              "relationType": "OBJECT_ACCESS_METHOD",
+              "object": {
+                "List": {
+                  "items": [
+                    {
+                      "String": {
+                        "sval": "s"
+                      }
+                    },
+                    {
+                      "String": {
+                        "sval": "t"
+                      }
+                    }
+                  ]
+                }
+              },
+              "newname": "u",
+              "behavior": "DROP_RESTRICT"
             }
           }
         }

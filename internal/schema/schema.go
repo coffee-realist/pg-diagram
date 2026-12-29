@@ -93,6 +93,9 @@ type Schema struct {
 	Relations []*Relation `json:"relations"`
 	// Enums maps "schema.type" to its labels; used to annotate columns.
 	Enums map[string][]string `json:"enums,omitempty"`
+	// Migrations is the history the schema was built from, oldest first,
+	// when it was read from a migrations directory.
+	Migrations []Migration `json:"migrations,omitempty"`
 }
 
 // Relation returns the relation with the given name, or nil.

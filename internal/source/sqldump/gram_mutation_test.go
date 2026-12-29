@@ -11,7 +11,9 @@ import (
 
 // readStmt matches the statements the interpreter reads; the others are
 // skipped without a full syntax check by design.
-var readStmt = regexp.MustCompile(`(?i)^\s*(create\s+(unique\s+|or\s+replace\s+|temp\s+|temporary\s+|unlogged\s+|foreign\s+|recursive\s+|materialized\s+)*(table|index|view|type)|alter\s+table|comment\s+on|set\s|reset\s|select|values|with)\b`)
+var readStmt = regexp.MustCompile(`(?i)^\s*(create\s+(unique\s+|or\s+replace\s+|temp\s+|temporary\s+|unlogged\s+|foreign\s+|recursive\s+|materialized\s+)*(table|index|view|type)|` +
+	`alter\s+(table|view|materialized|foreign)|alter\s+index\s+(if\s+exists\s+)?\S+\s+rename|alter\s+type\s+\S+\s+(add|rename)|` +
+	`drop\s+(table|view|materialized|foreign|index|type|schema)|comment\s+on|set\s|reset\s|select|values|with)\b`)
 
 // TestMutationsMatchOracle mutates every statement and expression of the
 // oracle tables (a token deleted, doubled, or the text cut after it) and

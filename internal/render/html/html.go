@@ -71,6 +71,10 @@ type Options struct {
 	// Height is the height of a fragment in CSS pixels; 0 means
 	// DefaultHeight. The page fills the window and ignores it.
 	Height int
+	// Recent is how many of the latest migrations have their changes
+	// highlighted when the page opens, for a scene with a history
+	// (Scene.Migrations); 0 highlights none until the viewer picks.
+	Recent int
 }
 
 // ErrNilScene is returned by Render for a nil scene.
@@ -83,6 +87,9 @@ func Render(w io.Writer, sc *diagram.Scene, opts Options) error {
 	}
 	if opts.Height < 0 {
 		return fmt.Errorf("html: negative height %d", opts.Height)
+	}
+	if opts.Recent < 0 {
+		return fmt.Errorf("html: negative number of recent migrations %d", opts.Recent)
 	}
 	if opts.Height == 0 {
 		opts.Height = DefaultHeight
@@ -130,15 +137,20 @@ func Render(w io.Writer, sc *diagram.Scene, opts Options) error {
 	v := struct {
 		ID, Mode, Title string
 		Inline, NoJS    bool
-		CSS             template.CSS
-		SVG             template.HTML
-		Legend          template.HTML
-		Data            template.JS
-		JS              template.JS
-		Stats           string
+		// Migrations counts the history; Recent is how much of it the
+		// page highlights first.
+		Migrations, Recent int
+		CSS                template.CSS
+		SVG                template.HTML
+		Legend             template.HTML
+		Data               template.JS
+		JS                 template.JS
+		Stats              string
 	}{
 		ID: id, Mode: mode, Title: title,
-		Inline: inline,
+		Inline:     inline,
+		Migrations: len(sc.Migrations),
+		Recent:     min(opts.Recent, len(sc.Migrations)),
 		// Until the script runs; it removes the class.
 		NoJS: inline,
 		CSS:  template.CSS(strings.ReplaceAll(css, "#R", scope)), //nolint:gosec // constant CSS, colours and ids we format
@@ -230,6 +242,13 @@ func vars(t theme.Theme, height int) string {
 	} {
 		b.WriteString("--" + kv.k + ":" + kv.c.Hex() + ";")
 	}
+	// Colours of what recent migrations changed, as code review tools
+	// colour a diff.
+	if t.Dark {
+		b.WriteString("--add:#3fb950;--chg:#d29922;--ren:#58a6ff;--del:#f85149;")
+	} else {
+		b.WriteString("--add:#1a7f37;--chg:#bf8700;--ren:#0969da;--del:#cf222e;")
+	}
 	if t.Dark {
 		b.WriteString("color-scheme:dark;")
 	} else {
@@ -279,6 +298,33 @@ type jsonData struct {
 	H     float64    `json:"h"`
 	Rels  []jsonRel  `json:"rels"`
 	Edges []jsonEdge `json:"edges"`
+	Migs  []jsonMig  `json:"migs,omitempty"`
+}
+
+// jsonMig is a migration of the history, oldest first.
+type jsonMig struct {
+	Version string       `json:"v,omitempty"`
+	Name    string       `json:"n"`
+	File    string       `json:"f"`
+	Changes []jsonChange `json:"c,omitempty"`
+}
+
+// jsonChange is a change of a migration with the scene elements it is
+// about today, found by following later renames: the box, the column row,
+// the edge of a foreign key, the row of an index, the rows typed by an
+// enum. They are absent when the object is gone or not drawn.
+type jsonChange struct {
+	Op     string   `json:"o"`
+	Object string   `json:"k"`
+	Rel    string   `json:"r,omitempty"`
+	Name   string   `json:"n,omitempty"`
+	Old    string   `json:"w,omitempty"`
+	Detail string   `json:"d,omitempty"`
+	Box    *int     `json:"b,omitempty"`
+	Row    *int     `json:"row,omitempty"`
+	Edge   *int     `json:"e,omitempty"`
+	Index  *int     `json:"ix,omitempty"`
+	Cells  [][2]int `json:"cells,omitempty"`
 }
 
 type jsonRel struct {
@@ -355,6 +401,7 @@ func pageData(sc *diagram.Scene) jsonData {
 		d.Edges[i] = jsonEdge{ID: e.ID, Kind: e.Kind.Class(), From: e.From, To: e.To, Name: e.Name,
 			Cols: e.Columns, RefCols: e.RefColumns, OnDelete: e.OnDelete, OnUpdate: e.OnUpdate, Nullable: e.Nullable}
 	}
+	d.Migs = historyData(sc)
 	return d
 }
 
