@@ -3,10 +3,11 @@
 Draws an ER diagram of a PostgreSQL schema from one file: SVG, PNG, or a
 self-contained interactive HTML page.
 
-- **Input**: `pg_dump --schema-only` output, plain DDL, or a JSON export of a
-  live database's catalog (`pgdiagram query`). SQL is parsed by the real
-  PostgreSQL parser ([pg_query_go](https://github.com/pganalyze/pg_query_go)),
-  so anything PostgreSQL accepts parses the same way.
+- **Input**: `pg_dump --schema-only` output, plain DDL, a directory of
+  migrations, or a JSON export of a live database's catalog
+  (`pgdiagram query`). SQL is parsed by the real PostgreSQL parser
+  ([pg_query_go](https://github.com/pganalyze/pg_query_go)), so anything
+  PostgreSQL accepts parses the same way.
 - **Tables and views**: views and materialized views are drawn as dashed boxes
   with dashed dependency edges to the relations they read; partitions fold
   into their parent.
@@ -17,6 +18,9 @@ self-contained interactive HTML page.
 - **Interactive HTML**: hover a table to dim everything not connected to it,
   hover an edge for its details, click to pin, search, pan and zoom. One file,
   no network. Also as a fragment for a wiki page (Confluence HTML macro).
+- **Migrations**: from a migrations directory, the page lists the
+  migrations and highlights what the last N of them changed: new and
+  changed tables, columns, keys and indexes in diff colours.
 
 ## Install
 
@@ -52,6 +56,50 @@ pgdiagram render schema.sql -o er.svg --columns keys --labels columns   # compac
 pgdiagram inspect schema.sql          # what was parsed: relations, FKs, indexes
 pgdiagram inspect --json schema.sql   # the parsed model; render accepts it as input
 ```
+
+### From migrations
+
+Point `render` or `inspect` at the migrations directory instead of a file:
+
+```bash
+pgdiagram render db/migrations -o er.html               # the page highlights the last migration
+pgdiagram render db/migrations -o er.html --changes 5   # ... or the last 5
+pgdiagram inspect db/migrations --changes 3             # what the last 3 migrations changed, as text
+```
+
+The migrations are applied in order and the diagram shows the result.
+The layouts of the common tools are recognised by themselves:
+
+| Tool | Files |
+| --- | --- |
+| golang-migrate, Atlas, Drizzle, plain numbered files | `0001_init.up.sql` (`.down.sql` skipped), `20240101120000_init.sql` |
+| goose, dbmate, sql-migrate | `00001_init.sql` with `-- +goose Up` / `-- migrate:up` / `-- +migrate Up` sections; down sections skipped |
+| Flyway | `V1__init.sql`, `V1_2__more.sql`, then the repeatable `R__views.sql`; `U` files skipped |
+| Prisma, Diesel | a directory per migration with `migration.sql` or `up.sql` |
+| Sqitch | the order of `sqitch.plan`, the files of `deploy/` |
+
+Files are applied in the order of their versions, compared as numbers:
+`2_x` before `10_x`, `V1.2` before `V1.10`. Migrations can create, alter,
+rename and drop tables, views, columns, keys, indexes and enum types;
+data statements (INSERT, UPDATE) and functions are skipped.
+
+In the HTML page, the Changes panel at the right lists the migrations,
+newest first:
+- **Last N of M**: the field and the slider choose how many of the latest
+  migrations to highlight (`--changes` sets the start, 1 by default; keys
+  `[` and `]` change it).
+- **On the diagram**: new tables get a green frame and a `new` badge.
+  Changed tables get an amber frame and a badge with counts (`+2 −1 ~1`:
+  added, dropped, changed). Added, changed and renamed columns and indexes
+  get a coloured band. New and changed foreign keys are coloured. With
+  **fade the rest** the other tables fade.
+- **Each migration**: click one to highlight everything since it and to
+  see its changes; dropped objects are struck through there. Click a
+  change to go to its table. Hover a migration to see its changes alone.
+- **Show** zooms to the changed tables.
+- **Tooltips** of a table or a column say in which migration it appeared
+  and last changed, and for a table, what the highlighted migrations did
+  to it.
 
 `-o` may be repeated: the layout is computed once and written in every
 format. The format follows the extension (`.svg`, `.png`, `.html`,
@@ -109,6 +157,7 @@ fonts, so it may fit a little less snugly. Several diagrams may share one page.
 | `--embed-mode` | `inline`, `iframe` | the `.embed.html` fragment: scoped markup, or the page in a sandboxed `<iframe srcdoc>` |
 | `--embed-height` | `640` | height of the `.embed.html` fragment, px |
 | `--embed-fonts` | `true` | embed the fonts into SVG/HTML, so text renders exactly as measured (about 630 KB) |
+| `--changes` | `1` | from a migrations directory: how many of the latest migrations the HTML page highlights when it opens; 0 is none |
 | `--aspect` | `1.6` | desired width/height ratio |
 | `--effort` | `2` | 1 fast … 3 fewest crossings |
 | `--merge-edges` | `true` | edges into the same key share one bus line |
@@ -138,7 +187,8 @@ Architecture and the layout algorithm are described in
 [docs/design.md](docs/design.md). Test schemas live in `testdata/`:
 `shop.sql` (a pg_dump of `shop.ddl.sql`, 55 relations), `shop.json` (the
 same database through `pgdiagram query`), `plain.sql` (hand-written DDL),
-`large.sql` (241 relations, made by `go run ./tools/genschema`).
+`large.sql` (241 relations, made by `go run ./tools/genschema`),
+`migrations/` (a history of 10 golang-migrate migrations).
 
 ## Limits
 
@@ -147,3 +197,7 @@ same database through `pgdiagram query`), `plain.sql` (hand-written DDL),
   JSON has them).
 - Dependencies of views that read tables only through functions are not
   found.
+- Migrations: changes made inside functions, `DO` blocks or by `psql`
+  meta-commands are not seen; expression indexes keep a dropped column's
+  name, and a view keeps its column names when a column it reads is
+  renamed.

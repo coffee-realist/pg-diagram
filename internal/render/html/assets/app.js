@@ -91,14 +91,21 @@
     zlvl.textContent = Math.round(s * 100) + '%';
   }
   function schedule() { if (!raf) { raf = requestAnimationFrame(apply); } }
+  // side returns the width the open history panel takes at the right
+  // edge, or 0 when it is closed or sits at the bottom of a narrow canvas.
+  function side() {
+    var p = root.querySelector('.pgd-hist');
+    return p && p.open && p.offsetTop < bar.offsetTop + bar.offsetHeight ? p.offsetWidth + 12 : 0;
+  }
   // fitRect shows the diagram rectangle in the canvas area below the
-  // toolbar.
+  // toolbar and left of the history panel.
   function fitRect(x, y, w, h, maxScale) {
-    var c = size(), pad = 24, top = bar.offsetHeight + 24;
-    var aw = Math.max(1, c.w - 2 * pad), ah = Math.max(1, c.h - top - pad);
+    var c = size(), pad = 24, top = bar.offsetHeight + 24, right = side();
+    var aw = Math.max(1, c.w - 2 * pad - right), ah = Math.max(1, c.h - top - pad);
     s = clamp(Math.min(aw / w, ah / h, maxScale || MAX));
-    // Centre of the free area, shifted down by the toolbar.
-    cx = x + w / 2;
+    // Centre of the free area, shifted down by the toolbar and left by
+    // the panel.
+    cx = x + w / 2 + right / 2 / s;
     cy = y + h / 2 - (top - pad) / 2 / s;
     schedule();
   }
@@ -216,6 +223,9 @@
   }
   function unpin() { pinned = null; clearHL(); }
 
+  // Set by the history below when the diagram has one.
+  var histRelTip = function () {}, histColTip = function () {};
+
   // Tooltips: built with textContent only.
   function line(cls, text) {
     var d = document.createElement('div');
@@ -246,7 +256,7 @@
       var rows = r.rows || [];
       for (var k = 0; k < rows.length; k++) {
         var row = rows[k];
-        if (y >= row.y && y < row.y + row.h) { return colTip(ri, row); }
+        if (y >= row.y && y < row.y + row.h) { colTip(ri, row); histColTip(ri, k); return true; }
       }
       var ixs = r.ix || [];
       for (k = 0; k < ixs.length; k++) {
@@ -265,6 +275,7 @@
     line('s', sub);
     if (r.refs) { line('s', 'referenced by ' + r.refs + (r.refs === 1 ? ' foreign key' : ' foreign keys') + ' shown as column notes'); }
     if (r.comment) { line('c', r.comment); }
+    histRelTip(ri);
     return true;
   }
   function colTip(ri, row) {
@@ -402,7 +413,7 @@
   // The page takes keys from the whole document, the fragment only while
   // it has focus, so typing elsewhere on a wiki page is left alone.
   (inline ? root : document).addEventListener('keydown', function (ev) {
-    if (ev.target === q || ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
+    if (ev.target.tagName === 'INPUT' || ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
     switch (ev.key) {
       case 'Escape': unpin(); hideTip(); break;
       case '/': ev.preventDefault(); q.focus(); q.select(); break;
@@ -411,9 +422,323 @@
       case '0': fit(); break;
       case '1': actual(); break;
       case 'f': if (canFull) { toggleFull(); } break;
+      case '[': if (migs.length) { setN(hN - 1); } break;
+      case ']': if (migs.length) { setN(hN + 1); } break;
       default: return;
     }
   });
+
+
+  // Migration history: highlight what the latest migrations changed.
+  // migs lists the migrations oldest first; each change carries the box,
+  // row, edge or index row it is about today (b, row, e, ix, cells), or
+  // none when that object is gone or not drawn.
+  var migs = data.migs || [];
+  var hist = $('pgd-hist');
+  var NS = 'http://www.w3.org/2000/svg';
+  // Rank of the marks: a table created in the range is "new" whatever
+  // else happened to it, and a rename tells more than a change.
+  var RANK = { add: 3, ren: 2, chg: 1 };
+  var OPMARK = { add: 'add', rename: 'ren', alter: 'chg', drop: 'chg' };
+  var GLYPH = { add: '+', drop: '−', alter: '~', rename: '↦' };
+  var hN = 0, preview = -1, fade = true, marked = [], drawn = [];
+  // Per element, the migrations that touched it, oldest first: for the
+  // tooltips' "added in ..." lines.
+  var relHist = {}, rowHist = {};
+  migs.forEach(function (m, k) {
+    (m.c || []).forEach(function (c) {
+      if (c.b === undefined) { return; }
+      (relHist[c.b] = relHist[c.b] || []).push({ k: k, c: c });
+      if (c.row !== undefined) { (rowHist[c.b + ':' + c.row] = rowHist[c.b + ':' + c.row] || []).push({ k: k, c: c }); }
+    });
+  });
+  function migLabel(k) { var m = migs[k]; return m.v ? m.v + ' ' + m.n : m.n; }
+  function stronger(a, b) { return !a || RANK[b] > RANK[a] ? b : a; }
+
+  // marks returns what migrations lo..hi changed, per scene element.
+  function marks(lo, hi) {
+    var r = { rel: {}, row: {}, ix: {}, edge: {}, count: {}, list: {} };
+    for (var k = lo; k <= hi; k++) {
+      (migs[k].c || []).forEach(function (c) {
+        var m = OPMARK[c.o];
+        if (c.cells) {
+          c.cells.forEach(function (cell) {
+            r.rel[cell[0]] = stronger(r.rel[cell[0]], 'chg');
+            r.row[cell[0] + ':' + cell[1]] = stronger(r.row[cell[0] + ':' + cell[1]], 'chg');
+          });
+        }
+        if (c.b === undefined) { return; }
+        var b = c.b;
+        (r.list[b] = r.list[b] || []).push({ k: k, c: c });
+        var n = r.count[b] = r.count[b] || { add: 0, drop: 0, chg: 0, ren: false, isNew: false };
+        if (c.k === 'rel') {
+          if (c.o === 'add') { n.isNew = true; } else if (c.o === 'rename') { n.ren = true; } else { n.chg++; }
+          r.rel[b] = stronger(r.rel[b], m === 'chg' ? 'chg' : m);
+          return;
+        }
+        if (c.o === 'add') { n.add++; } else if (c.o === 'drop') { n.drop++; } else { n.chg++; }
+        r.rel[b] = stronger(r.rel[b], 'chg');
+        if (c.o === 'drop') { return; }
+        if (c.row !== undefined) { r.row[b + ':' + c.row] = stronger(r.row[b + ':' + c.row], m); }
+        if (c.ix !== undefined) { r.ix[b + ':' + c.ix] = stronger(r.ix[b + ':' + c.ix], m); }
+        if (c.e !== undefined) { r.edge[c.e] = stronger(r.edge[c.e], m); }
+      });
+    }
+    return r;
+  }
+
+  function el(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) { e.setAttribute(a, attrs[a]); }
+    return e;
+  }
+  function clearMarks() {
+    marked.forEach(function (e) { e.classList.remove('ch', 'ch-add', 'ch-chg', 'ch-ren'); });
+    drawn.forEach(function (e) { e.parentNode.removeChild(e); });
+    marked = [];
+    drawn = [];
+    svg.classList.remove('chfade');
+  }
+  function mark(e, m) { if (e) { e.classList.add('ch', 'ch-' + m); marked.push(e); } }
+  // band tints a row of a box and puts a bar at its left edge.
+  function band(i, y, h, m) {
+    var r = rels[i], g = relEl[i];
+    if (!g) { return; }
+    var before = g.querySelector('text');
+    [el('rect', { 'class': 'chrow tint ' + m, x: r.x + 1, y: y, width: r.w - 2, height: h }),
+      el('rect', { 'class': 'chrow ' + m, x: r.x + 1, y: y, width: 3, height: h })].forEach(function (e) {
+      g.insertBefore(e, before);
+      drawn.push(e);
+    });
+  }
+  // badge puts a pill with a short summary on the top edge of a box. Its
+  // width waits for placeBadges, which measures all of them at once: one
+  // layout instead of one per badge.
+  var pending = [];
+  function badge(i, text, m) {
+    var r = rels[i], g = relEl[i];
+    if (!g) { return; }
+    var b = el('g', { 'class': 'chbadge ' + m });
+    var t = el('text', { y: r.y + 3.5, 'text-anchor': 'end' });
+    t.textContent = text;
+    var rect = el('rect', { y: r.y - 7, height: 14, rx: 7 });
+    b.appendChild(rect);
+    b.appendChild(t);
+    g.appendChild(b);
+    drawn.push(b);
+    pending.push({ t: t, rect: rect, right: r.x + r.w - 8, text: text });
+  }
+  function placeBadges() {
+    pending.forEach(function (p) { p.w = (p.t.getComputedTextLength ? p.t.getComputedTextLength() : p.text.length * 6) + 12; });
+    pending.forEach(function (p) {
+      p.t.setAttribute('x', p.right - 6);
+      p.rect.setAttribute('x', p.right - p.w);
+      p.rect.setAttribute('width', p.w);
+    });
+    pending = [];
+  }
+  function badgeText(n) {
+    if (n.isNew) { return 'new'; }
+    var parts = [];
+    if (n.ren) { parts.push('renamed'); }
+    if (n.add) { parts.push('+' + n.add); }
+    if (n.drop) { parts.push('−' + n.drop); }
+    if (n.chg) { parts.push('~' + n.chg); }
+    return parts.join(' ');
+  }
+
+  var shown = null; // the marks on screen, for tooltips and "Show"
+  function paint(lo, hi) {
+    clearMarks();
+    shown = null;
+    if (lo > hi) { return; }
+    var r = shown = marks(lo, hi);
+    r.lo = lo;
+    r.hi = hi;
+    Object.keys(r.rel).forEach(function (i) {
+      mark(relEl[i], r.rel[i]);
+      if (r.count[i]) { badge(+i, badgeText(r.count[i]), r.rel[i]); }
+    });
+    placeBadges();
+    Object.keys(r.row).forEach(function (key) {
+      var p = key.split(':'), i = +p[0], row = (rels[i].rows || [])[+p[1]];
+      if (row && !(r.count[i] && r.count[i].isNew)) { band(i, row.y, row.h, r.row[key]); }
+    });
+    Object.keys(r.ix).forEach(function (key) {
+      var p = key.split(':'), i = +p[0], ix = (rels[i].ix || [])[+p[1]];
+      if (ix && !(r.count[i] && r.count[i].isNew)) { band(i, ix.y, ix.h, r.ix[key]); }
+    });
+    Object.keys(r.edge).forEach(function (j) {
+      mark(edgeEl[j], r.edge[j]);
+      mark(lblEl[j], r.edge[j]);
+    });
+    // An edge between two changed tables stays clear of the fading too.
+    edges.forEach(function (e, j) {
+      if (!r.edge[j] && r.rel[e.f] && r.rel[e.t] && edgeEl[j]) { edgeEl[j].classList.add('ch'); marked.push(edgeEl[j]); }
+    });
+    if (fade) { svg.classList.add('chfade'); }
+  }
+
+  var list, items = [], hn, hr, hsum;
+  function refresh() {
+    var total = migs.length;
+    if (preview >= 0) { paint(preview, preview); } else { paint(total - hN, total - 1); }
+    items.forEach(function (li, k) { li.classList.toggle('in', k >= total - hN); });
+    hn.value = hN;
+    hr.value = hN;
+    hsum.textContent = hN ? (hN === 1 ? 'latest of ' + total : 'last ' + hN + ' of ' + total) : 'off';
+  }
+  function setN(n) {
+    hN = Math.max(0, Math.min(migs.length, n | 0));
+    preview = -1;
+    refresh();
+  }
+  function zoomTo(boxes) {
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    boxes.forEach(function (i) {
+      var r = rels[i];
+      x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y);
+      x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+    });
+    if (x0 < x1) { fitRect(x0 - 20, y0 - 20, x1 - x0 + 40, y1 - y0 + 40, Math.max(s, 1)); touched = true; }
+  }
+
+  // changeLine describes a change in the list: the target in bold, the
+  // detail after it.
+  function changeLine(c) {
+    var li = document.createElement('li');
+    li.className = 'op-' + c.o;
+    var mk = c.o === 'drop' ? 'del' : OPMARK[c.o];
+    span(li, 'g ' + mk + '-t', GLYPH[c.o] || '?');
+    var what, target, detail = c.d || '';
+    switch (c.k) {
+      case 'rel':
+        what = c.o === 'alter' ? 'table' : (c.d || 'table');
+        detail = c.o === 'alter' ? c.d : '';
+        target = c.o === 'rename' ? c.w + ' → ' + c.r : c.r;
+        break;
+      case 'col':
+        what = 'column';
+        target = c.o === 'rename' ? c.r + '.' + c.w + ' → ' + c.n : c.r + '.' + c.n;
+        break;
+      case 'type':
+        what = 'type';
+        target = c.n;
+        break;
+      default:
+        what = { pk: 'primary key', fk: 'foreign key', uq: 'unique', ix: 'index' }[c.k] || c.k;
+        target = c.r + (c.n ? ' ' + (c.o === 'rename' ? c.w + ' → ' + c.n : c.n) : '');
+    }
+    li.appendChild(document.createTextNode(what + ' '));
+    var b = document.createElement('b');
+    b.textContent = target;
+    li.appendChild(b);
+    if (detail) { li.appendChild(document.createTextNode(' ')); span(li, 'd', detail); }
+    if (c.b !== undefined) {
+      li.classList.add('go');
+      li.title = 'Show ' + rels[c.b].id;
+      li.addEventListener('click', function () {
+        zoomTo([c.b]);
+        pinned = { kind: 'rel', i: c.b };
+        focus(pinned);
+      });
+    }
+    return li;
+  }
+  function counts(m) {
+    var a = 0, d = 0, x = 0;
+    (m.c || []).forEach(function (c) { if (c.o === 'add') { a++; } else if (c.o === 'drop') { d++; } else { x++; } });
+    var out = [];
+    if (a) { out.push(['add-t', '+' + a]); }
+    if (d) { out.push(['del-t', '−' + d]); }
+    if (x) { out.push(['chg-t', '~' + x]); }
+    return out;
+  }
+  function buildList() {
+    list = $('pgd-hlist');
+    for (var k = migs.length - 1; k >= 0; k--) {
+      (function (k) {
+        var m = migs[k];
+        var li = document.createElement('li');
+        li.className = 'pgd-m';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pgd-mh';
+        btn.title = m.f;
+        span(btn, 'v', m.v || '');
+        span(btn, 'n', m.n || m.f);
+        var c = document.createElement('span');
+        c.className = 'c';
+        var cs = counts(m);
+        if (!cs.length) { c.textContent = '–'; c.title = 'no change to the diagram'; }
+        cs.forEach(function (p, i) { if (i) { c.appendChild(document.createTextNode(' ')); } span(c, p[0], p[1]); });
+        btn.appendChild(c);
+        li.appendChild(btn);
+        var ul = document.createElement('ul');
+        ul.className = 'pgd-mc';
+        (m.c || []).forEach(function (ch) { ul.appendChild(changeLine(ch)); });
+        li.appendChild(ul);
+        btn.addEventListener('click', function () {
+          var n = migs.length - k;
+          if (hN === n && li.classList.contains('open')) { li.classList.remove('open'); return; }
+          li.classList.add('open');
+          setN(n);
+        });
+        btn.addEventListener('mouseenter', function () { preview = k; refresh(); });
+        btn.addEventListener('mouseleave', function () { if (preview === k) { preview = -1; refresh(); } });
+        btn.addEventListener('focus', function () { preview = k; refresh(); });
+        btn.addEventListener('blur', function () { if (preview === k) { preview = -1; refresh(); } });
+        items[k] = li;
+        list.appendChild(li);
+      })(k);
+    }
+  }
+
+  // Lines for the tooltips: when a table or a column came and last changed,
+  // and what the highlighted migrations did to a table.
+  // born is the entry that created the object, when the history has it.
+  function provenance(h, born) {
+    if (born) { line('s ch', 'added in ' + migLabel(born.k)); }
+    var last = h && h.length ? h[h.length - 1] : null;
+    if (last && last !== born) { line('s', (last.c.o === 'rename' ? 'renamed' : 'changed') + ' in ' + migLabel(last.k)); }
+  }
+  function created(h) { return h && h[0].c.k === 'rel' && h[0].c.o === 'add' ? h[0] : null; }
+  histRelTip = function (ri) {
+    provenance(relHist[ri], created(relHist[ri]));
+    var l = shown && shown.list[ri];
+    if (!l) { return; }
+    var head = shown.lo === shown.hi ? migLabel(shown.lo) : 'the last ' + (shown.hi - shown.lo + 1) + ' migrations';
+    line('s ch', 'In ' + head + ':');
+    l.slice(0, 10).forEach(function (x) {
+      var d = line('m', '');
+      span(d, x.c.o === 'drop' ? 'del-t' : OPMARK[x.c.o] + '-t', (GLYPH[x.c.o] || '') + ' ');
+      d.appendChild(document.createTextNode((x.c.k === 'rel' ? (x.c.o === 'rename' ? 'was ' + x.c.w : x.c.d || 'table') :
+        (x.c.n || x.c.k) + (x.c.o === 'rename' ? ' (was ' + x.c.w + ')' : '') + (x.c.d ? ': ' + x.c.d : ''))));
+    });
+    if (l.length > 10) { line('s', '… ' + (l.length - 10) + ' more'); }
+  };
+  histColTip = function (ri, k) {
+    var h = rowHist[ri + ':' + k];
+    // A column the table was created with has no entry of its own.
+    provenance(h, h && h[0].c.o === 'add' ? h[0] : created(relHist[ri]));
+  };
+
+  if (hist && migs.length) {
+    hn = $('pgd-hn');
+    hr = $('pgd-hr');
+    hsum = $('pgd-hsum');
+    hN = Math.max(0, Math.min(migs.length, +hn.value || 0));
+    buildList();
+    // On a narrow canvas the open panel would cover half the diagram.
+    if (wrap.clientWidth && wrap.clientWidth <= 760) { hist.open = false; }
+    if (hN && items[migs.length - 1]) { items[migs.length - 1].classList.add('open'); }
+    hn.addEventListener('input', function () { setN(+hn.value); });
+    hr.addEventListener('input', function () { setN(+hr.value); });
+    hist.addEventListener('toggle', resized);
+    $('pgd-hf').addEventListener('change', function (ev) { fade = ev.target.checked; refresh(); });
+    $('pgd-hfit').addEventListener('click', function () { if (shown) { zoomTo(Object.keys(shown.rel).map(Number)); } });
+    refresh();
+  }
 
   fit();
   apply();

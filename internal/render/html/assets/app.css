@@ -65,4 +65,63 @@
 #R svg.searching:not(.focus) .rel:not(.match){opacity:.15}
 #R svg.searching:not(.focus) .fk,#R svg.searching:not(.focus) .dep,#R svg.searching:not(.focus) .lbl{opacity:.15}
 #R svg.pgd .rel.match .frame{stroke:var(--accent);stroke-width:2}
-@media print{#R .pgd-bar,#R .pgd-legend,#R .pgd-stats,#R .pgd-tip,#R .pgd-toast{display:none}}
+#R{container-type:size}
+#R .pgd-hist{position:absolute;top:12px;right:12px;width:320px;max-height:calc(100% - 52px);margin:0;
+  padding:8px 12px;font-size:12px;overflow:hidden}
+#R .pgd-hist:not([open]){width:auto}
+#R.pgd-hashist .pgd-bar{right:344px}
+@container (max-width:760px){#R.pgd-hashist .pgd-bar{right:12px}#R .pgd-hist{top:auto;bottom:50px;left:12px;width:auto;max-height:50%}
+  #R .pgd-hlist{max-height:calc(50cqh - 170px)}}
+#R .pgd-hist summary{cursor:pointer;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+#R .pgd-hsum{margin-left:6px;text-transform:none;letter-spacing:0;color:var(--fg)}
+#R .pgd-hctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+#R .pgd-hn{width:5ch;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;
+  padding:2px 4px;margin:0 2px}
+#R .pgd-hfit{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:4px;
+  padding:2px 10px;margin:0;cursor:pointer}
+#R .pgd-hfit:hover{border-color:var(--accent)}
+#R .pgd-hr{width:100%;margin:8px 0 4px;accent-color:var(--accent)}
+#R .pgd-hkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;color:var(--muted)}
+#R .pgd-hkey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#R .pgd-hkey label{margin-left:auto;display:flex;align-items:center;gap:4px;cursor:pointer}
+#R .pgd-hkey input{margin:0}
+#R i.add{background:var(--add)}#R i.chg{background:var(--chg)}#R i.ren{background:var(--ren)}
+#R .pgd-hlist{list-style:none;margin:8px -12px 0;padding:0;overflow:auto;max-height:calc(100cqh - 230px);min-height:40px;
+  border-top:1px solid var(--line)}
+#R .pgd-m{margin:0;padding:0;border-bottom:1px solid var(--line)}
+#R .pgd-m:not(.in){opacity:.55}
+#R .pgd-mh{display:flex;align-items:baseline;gap:8px;width:100%;font:inherit;color:var(--fg);background:transparent;
+  border:0;border-left:3px solid transparent;padding:5px 12px 5px 9px;margin:0;cursor:pointer;text-align:left}
+#R .pgd-m.in .pgd-mh{border-left-color:var(--accent)}
+#R .pgd-mh:hover,#R .pgd-mh:focus-visible{background:var(--bg);outline:none}
+#R .pgd-mh .v{font:11px pgd-mono,monospace;color:var(--muted);white-space:nowrap}
+#R .pgd-mh .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#R .pgd-mh .c{font:11px pgd-mono,monospace;white-space:nowrap}
+#R .pgd-mc{list-style:none;margin:0;padding:0 12px 6px 24px;display:none}
+#R .pgd-m.open .pgd-mc{display:block}
+#R .pgd-mc li{margin:0;padding:1px 0;line-height:1.35;overflow-wrap:anywhere}
+#R .pgd-mc li.go{cursor:pointer}
+#R .pgd-mc li.go:hover b{text-decoration:underline}
+#R .pgd-mc .g{display:inline-block;width:1.4em;font:11px pgd-mono,monospace;font-weight:bold}
+#R .pgd-mc .d{color:var(--muted)}
+#R .pgd-mc .op-drop b{text-decoration:line-through}
+#R .add-t{color:var(--add)}#R .chg-t{color:var(--chg)}#R .ren-t{color:var(--ren)}#R .del-t{color:var(--del)}
+#R .pgd-hist .pgd-hint{margin-top:6px}
+#R .pgd-tip .ch{margin-top:4px}
+#R svg .rel.ch-add .frame{stroke:var(--add);stroke-width:2.2}
+#R svg .rel.ch-chg .frame{stroke:var(--chg);stroke-width:2.2}
+#R svg .rel.ch-ren .frame{stroke:var(--ren);stroke-width:2.2}
+#R svg :is(.fk,.dep).ch-add :is(.ln,path.mk[fill=none],circle.mk){stroke:var(--add);stroke-width:2}
+#R svg :is(.fk,.dep).ch-chg :is(.ln,path.mk[fill=none],circle.mk){stroke:var(--chg);stroke-width:2}
+#R svg :is(.fk,.dep).ch-ren :is(.ln,path.mk[fill=none],circle.mk){stroke:var(--ren);stroke-width:2}
+#R svg .lbl.ch-add text{fill:var(--add)}#R svg .lbl.ch-chg text{fill:var(--chg)}#R svg .lbl.ch-ren text{fill:var(--ren)}
+#R svg .chrow{pointer-events:none}
+#R svg .chrow.add{fill:var(--add)}#R svg .chrow.chg{fill:var(--chg)}#R svg .chrow.ren{fill:var(--ren)}
+#R svg .chrow.tint{fill-opacity:.15}
+#R svg .chbadge{pointer-events:none}
+#R svg .chbadge rect{stroke:none}
+#R svg .chbadge.add rect{fill:var(--add)}#R svg .chbadge.chg rect{fill:var(--chg)}#R svg .chbadge.ren rect{fill:var(--ren)}
+#R svg .chbadge text{fill:#fff;font:bold 9.5px pgd-bold,system-ui,sans-serif}
+#R svg.chfade:not(.focus):not(.searching) :is(.rel,.fk,.dep,.lbl):not(.ch){opacity:.25}
+#R.pgd-nojs .pgd-hist{display:none}
+@media print{#R .pgd-bar,#R .pgd-legend,#R .pgd-stats,#R .pgd-tip,#R .pgd-toast,#R .pgd-hist{display:none}}

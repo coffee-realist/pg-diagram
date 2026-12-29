@@ -51,41 +51,15 @@ var ErrNoStatements = errors.New("sqldump: no statement could be parsed")
 // Parse reads the schema from SQL text. A statement that does not parse is
 // skipped with a warning; Parse fails only when nothing parses or ctx ends.
 func Parse(ctx context.Context, src []byte, opts Options) (*schema.Schema, error) {
-	text := preprocess(src)
-	stmts, err := split(text)
+	s := NewSession(opts)
+	parsed, err := s.Apply(ctx, src)
 	if err != nil {
 		return nil, err
-	}
-
-	p := newParser(opts.Warn)
-	parsed := 0
-	for _, st := range stmts {
-		if err := ctx.Err(); err != nil {
-			return nil, fmt.Errorf("sqldump: %w", err)
-		}
-		if len(st.text) > maxStatementBytes {
-			p.warnf("line %d: statement of %d bytes skipped: too long", st.line, len(st.text))
-			continue
-		}
-		if countTokens([]byte(st.text), maxStatementTokens) > maxStatementTokens {
-			p.warnf("line %d: statement of more than %d tokens skipped: too long", st.line, maxStatementTokens)
-			continue
-		}
-		tree, err := pg_query.Parse(st.text)
-		if err != nil {
-			p.warnf("line %d: statement skipped: %s", errorLine(st, err), errorText(err))
-			continue
-		}
-		parsed++
-		for _, raw := range tree.GetStmts() {
-			p.line = st.line
-			p.statement(raw.GetStmt())
-		}
 	}
 	if parsed == 0 {
 		return nil, ErrNoStatements
 	}
-	return p.finish(), nil
+	return s.Schema(), nil
 }
 
 type statement struct {
@@ -188,27 +162,44 @@ type parser struct {
 	// indexes holds the index names seen per schema, where PostgreSQL
 	// keeps them unique together with relation names.
 	indexes map[schema.Name]bool
+	// pkNames holds the name of each primary key, which the model does not
+	// keep, for DROP and RENAME CONSTRAINT and ALTER INDEX RENAME.
+	pkNames map[*schema.Relation]string
+	// otherCons holds the names of the CHECK and EXCLUDE constraints of each
+	// relation, which the model does not keep either, so that dropping one
+	// is not reported as dropping a missing constraint.
+	otherCons map[*schema.Relation]map[string]bool
 	// totalColumns counts the columns of all relations; see roomForColumn.
 	totalColumns int
 	overBudget   bool
 	tooWide      map[*schema.Relation]bool
 	// pendingRefs are foreign keys written as "REFERENCES t" without
-	// columns; they point at t's primary key, known only at the end.
+	// columns; they point at t's primary key, which snapshot resolves.
 	pendingRefs []pendingRef
+	// renames are the renames applied since Session.TakeRenames.
+	renames []Rename
 }
 
 type pendingRef struct {
 	rel *schema.Relation
 	fk  int
+	// warned is set once the key was reported unresolved, so that each
+	// snapshot does not report it again.
+	warned bool
 }
+
+// defaultSearchPath is the search path a session starts with.
+func defaultSearchPath() []string { return []string{"public"} }
 
 func newParser(warn func(string)) *parser {
 	return &parser{
 		warn:       warn,
-		searchPath: []string{"public"},
+		searchPath: defaultSearchPath(),
 		rels:       map[schema.Name]*schema.Relation{},
 		enums:      map[string][]string{},
 		indexes:    map[schema.Name]bool{},
+		pkNames:    map[*schema.Relation]string{},
+		otherCons:  map[*schema.Relation]map[string]bool{},
 		tooWide:    map[*schema.Relation]bool{},
 	}
 }
@@ -219,26 +210,42 @@ func (p *parser) warnf(format string, args ...any) {
 	}
 }
 
-// finish resolves deferred references and returns relations sorted by name.
-func (p *parser) finish() *schema.Schema {
-	for _, pr := range p.pendingRefs {
-		fk := &pr.rel.ForeignKeys[pr.fk]
+// snapshot returns a deep copy of the state as a schema, relations sorted
+// by name, with deferred references resolved in the copy: the state keeps
+// them pending, so that a later primary key still resolves them.
+func (p *parser) snapshot() *schema.Schema {
+	rels := make(map[schema.Name]*schema.Relation, len(p.rels))
+	clones := make(map[*schema.Relation]*schema.Relation, len(p.rels))
+	for n, r := range p.rels {
+		c := r.Clone()
+		rels[n], clones[r] = c, c
+	}
+	for i := range p.pendingRefs {
+		pr := &p.pendingRefs[i]
+		owner := clones[pr.rel]
+		if owner == nil || pr.fk >= len(owner.ForeignKeys) {
+			continue
+		}
+		fk := &owner.ForeignKeys[pr.fk]
 		if len(fk.RefColumns) > 0 {
 			continue
 		}
-		if ref := p.rels[fk.RefTable]; ref != nil && len(ref.PrimaryKey) == len(fk.Columns) {
+		if ref := rels[fk.RefTable]; ref != nil && len(ref.PrimaryKey) == len(fk.Columns) {
 			fk.RefColumns = slices.Clone(ref.PrimaryKey)
-		} else {
-			fk.RefColumns = []string{} // unknown key; see schema.ForeignKey
+			continue
+		}
+		fk.RefColumns = []string{} // unknown key; see schema.ForeignKey
+		if !pr.warned {
+			pr.warned = true
 			p.warnf("foreign key %s of %s: referenced table %s has no matching primary key",
-				fk.Name, pr.rel.Name, fk.RefTable)
+				fk.Name, owner.Name, fk.RefTable)
 		}
 	}
-	for _, r := range p.rels {
-		p.inheritIdentity(r, 0)
+	for _, r := range rels {
+		inheritIdentity(rels, r, 0)
 	}
-	s := &schema.Schema{Relations: make([]*schema.Relation, 0, len(p.rels))}
-	for _, r := range p.rels {
+	s := &schema.Schema{Relations: make([]*schema.Relation, 0, len(rels))}
+	for _, r := range rels {
 		if r.Columns == nil {
 			r.Columns = []schema.Column{}
 		}
@@ -248,7 +255,10 @@ func (p *parser) finish() *schema.Schema {
 		return compareNames(a.Name, b.Name)
 	})
 	if len(p.enums) > 0 {
-		s.Enums = p.enums
+		s.Enums = make(map[string][]string, len(p.enums))
+		for k, v := range p.enums {
+			s.Enums[k] = slices.Clone(v)
+		}
 	}
 	return s
 }
@@ -256,15 +266,15 @@ func (p *parser) finish() *schema.Schema {
 // inheritIdentity marks the columns of a partition that are identity
 // columns of its parent: pg_dump creates partitions as plain tables and
 // attaches them later, but PostgreSQL 17 shares the identity with them.
-func (p *parser) inheritIdentity(r *schema.Relation, depth int) {
+func inheritIdentity(rels map[schema.Name]*schema.Relation, r *schema.Relation, depth int) {
 	if r.PartitionOf == nil || depth > 100 {
 		return
 	}
-	parent := p.rels[*r.PartitionOf]
+	parent := rels[*r.PartitionOf]
 	if parent == nil {
 		return
 	}
-	p.inheritIdentity(parent, depth+1)
+	inheritIdentity(rels, parent, depth+1)
 	for i := range r.Columns {
 		if j := parent.Column(r.Columns[i].Name); j >= 0 && parent.Columns[j].Generated == "identity" {
 			r.Columns[i].Generated = "identity"

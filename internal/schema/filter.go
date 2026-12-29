@@ -216,6 +216,12 @@ func (s *Schema) Clone() *Schema {
 			out.Enums[k] = slices.Clone(v)
 		}
 	}
+	if s.Migrations != nil {
+		out.Migrations = slices.Clone(s.Migrations)
+		for i := range out.Migrations {
+			out.Migrations[i].Changes = slices.Clone(out.Migrations[i].Changes)
+		}
+	}
 	return out
 }
 
