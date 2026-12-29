@@ -2,6 +2,7 @@ package sqldump
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -34,6 +35,14 @@ func (p *parser) statement(n *pg_query.Node) {
 		p.setVariable(n.GetVariableSetStmt())
 	case n.GetSelectStmt() != nil:
 		p.selectSetConfig(n.GetSelectStmt())
+	case n.GetDropStmt() != nil:
+		p.drop(n.GetDropStmt())
+	case n.GetRenameStmt() != nil:
+		p.rename(n.GetRenameStmt())
+	case n.GetAlterObjectSchemaStmt() != nil:
+		p.setSchema(n.GetAlterObjectSchemaStmt())
+	case n.GetAlterEnumStmt() != nil:
+		p.alterEnum(n.GetAlterEnumStmt())
 	}
 }
 
@@ -186,6 +195,12 @@ func (p *parser) addColumn(r *schema.Relation, cd *pg_query.ColumnDef) {
 			col.Default = ""
 		case pg_query.ConstrType_CONSTR_GENERATED:
 			col.Generated = deparseExpr(c.GetRawExpr())
+		case pg_query.ConstrType_CONSTR_CHECK:
+			name := c.GetConname()
+			if name == "" {
+				name = r.Name.Name + "_" + cd.GetColname() + "_check"
+			}
+			p.noteConstraint(r, name)
 		case pg_query.ConstrType_CONSTR_PRIMARY,
 			pg_query.ConstrType_CONSTR_UNIQUE,
 			pg_query.ConstrType_CONSTR_FOREIGN:
@@ -212,7 +227,7 @@ func (p *parser) addColumnConstraint(r *schema.Relation, col string, c *pg_query
 }
 
 // addConstraint records a table constraint; CHECK, EXCLUDE and the like are
-// not part of the model and are ignored.
+// not part of the model, only their names are noted.
 func (p *parser) addConstraint(r *schema.Relation, c *pg_query.Constraint) {
 	switch c.GetContype() {
 	case pg_query.ConstrType_CONSTR_PRIMARY:
@@ -221,6 +236,10 @@ func (p *parser) addConstraint(r *schema.Relation, c *pg_query.Constraint) {
 			return
 		}
 		r.PrimaryKey = cols
+		p.pkNames[r] = c.GetConname()
+		if p.pkNames[r] == "" {
+			p.pkNames[r] = r.Name.Name + "_pkey"
+		}
 		for _, k := range cols {
 			if i := r.Column(k); i >= 0 {
 				r.Columns[i].NotNull = true
@@ -257,6 +276,8 @@ func (p *parser) addConstraint(r *schema.Relation, c *pg_query.Constraint) {
 		if len(fk.RefColumns) == 0 {
 			p.pendingRefs = append(p.pendingRefs, pendingRef{rel: r, fk: len(r.ForeignKeys) - 1})
 		}
+	case pg_query.ConstrType_CONSTR_CHECK, pg_query.ConstrType_CONSTR_EXCLUSION:
+		p.noteConstraint(r, c.GetConname())
 	}
 }
 
@@ -284,13 +305,20 @@ func sequenceName(table schema.Name, col string) string {
 }
 
 // alterTable handles the ALTER TABLE subcommands that pg_dump uses to add
-// keys, defaults, identities and partitions after the CREATE TABLE.
+// keys, defaults, identities and partitions after the CREATE TABLE, and
+// those of migrations that drop columns and constraints or change column
+// types. A missing relation is reported only for the latter: dumps alter
+// relations that were skipped.
 func (p *parser) alterTable(at *pg_query.AlterTableStmt) {
 	if at.GetRelation() == nil {
 		return
 	}
-	r := p.rels[p.refName(at.GetRelation())]
+	n := p.refName(at.GetRelation())
+	r := p.rels[n]
 	if r == nil {
+		if !at.GetMissingOk() && slices.ContainsFunc(at.GetCmds(), removingCmd) {
+			p.warnMissing("relation " + n.String())
+		}
 		return
 	}
 	for _, cn := range at.GetCmds() {
@@ -328,6 +356,27 @@ func (p *parser) alterTable(at *pg_query.AlterTableStmt) {
 				r.Columns[i].Generated = "identity"
 				r.Columns[i].NotNull = true
 			}
+		case pg_query.AlterTableType_AT_DropColumn:
+			if r.Column(cmd.GetName()) < 0 {
+				if !cmd.GetMissingOk() {
+					p.warnMissing("column " + cmd.GetName() + " of " + r.Name.String())
+				}
+				continue
+			}
+			p.dropColumns(r, []string{cmd.GetName()}, 0)
+		case pg_query.AlterTableType_AT_DropConstraint:
+			if !p.dropConstraint(r, cmd.GetName()) && !cmd.GetMissingOk() {
+				p.warnMissing("constraint " + cmd.GetName() + " of " + r.Name.String())
+			}
+		case pg_query.AlterTableType_AT_AlterColumnType:
+			tn := cmd.GetDef().GetColumnDef().GetTypeName()
+			switch {
+			case r.Column(cmd.GetName()) < 0:
+				p.warnMissing("column " + cmd.GetName() + " of " + r.Name.String())
+			case tn != nil:
+				typ, _ := p.formatType(tn)
+				p.setColumnType(r, cmd.GetName(), typ, 0)
+			}
 		case pg_query.AlterTableType_AT_AttachPartition:
 			if pc := cmd.GetDef().GetPartitionCmd(); pc != nil && pc.GetName() != nil {
 				if child := p.rels[p.refName(pc.GetName())]; child != nil {
@@ -340,6 +389,16 @@ func (p *parser) alterTable(at *pg_query.AlterTableStmt) {
 			}
 		}
 	}
+}
+
+// removingCmd reports whether an ALTER TABLE subcommand is one of those
+// that migrations use to drop columns and constraints or change types.
+func removingCmd(n *pg_query.Node) bool {
+	switch n.GetAlterTableCmd().GetSubtype() {
+	case pg_query.AlterTableType_AT_DropColumn, pg_query.AlterTableType_AT_DropConstraint, pg_query.AlterTableType_AT_AlterColumnType:
+		return true
+	}
+	return false
 }
 
 // createIndex handles CREATE [UNIQUE] INDEX.

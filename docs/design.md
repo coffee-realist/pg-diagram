@@ -17,6 +17,7 @@ file ──source──▶ schema.Schema ──filter──▶ schema.Schema ─
 | `internal/cli` | cobra commands and flags, wiring | everything below |
 | `internal/schema` | the model; filters (include/exclude, focus, partitions) | nothing |
 | `internal/source` | `Load`: detects the format and parses | `schema` |
+| `internal/source/migrations` | a directory of migrations: finds the files and their order, replays them through a `sqldump.Session`, diffs the schema after each one | `schema`, `sqldump` |
 | `internal/source/sqldump` | `pg_dump --schema-only` and plain DDL, via the real PostgreSQL parser (libpg_query: cgo or WebAssembly) | `schema` |
 | `internal/source/catalog` | JSON produced by our introspection query run with `psql` | `schema` |
 | `internal/layout` | generic layered layout and orthogonal routing of boxes with ports | nothing |
@@ -239,6 +240,27 @@ distance between neighbouring ports.
 - Ends: crow's foot by default (many at the child, one at the parent,
   zero-or-one when the FK columns are nullable); `--notation=arrow|none`.
 
+### Migrations
+
+A directory given as input is a history of migrations. `internal/source/
+migrations` finds the files by the layouts of the common tools
+(golang-migrate, goose, dbmate, sql-migrate, Flyway, Prisma, Diesel,
+Sqitch, plain numbered files) without being told which: down and undo
+files are skipped, goose-style files keep only their up section (the rest
+blanked, so warnings keep their line numbers), and files sort by the
+version their name starts with, digit runs compared as numbers.
+
+The files go one by one through a `sqldump.Session`, which keeps the
+state of `sqldump.Parse` between texts and resets `search_path` for each,
+as a new database session would. After each file the loader takes a copy
+of the schema and `schema.Diff` compares it with the previous one. Renames
+come from the session (`TakeRenames`), so a renamed table or column is a
+rename and not a drop plus an add; renamed constraints and indexes are
+found by their unchanged definitions. The result is
+`schema.Schema.Migrations`: per migration, a list of `schema.Change`
+(op, object, relation, name, detail). It goes into `inspect --json`, and
+`render` accepts it back.
+
 ## HTML
 
 One self-contained file: the SVG inline, CSS and a small vanilla JS (no
@@ -272,3 +294,15 @@ The same markup comes in three modes (`html.Mode`):
   `sandbox="allow-scripts"`. The page runs in an opaque origin, with no
   access to the host or its cookies. It notices that it is framed and
   behaves as the inline mode does (Ctrl + wheel, full screen).
+
+For a schema with a history the page gets the Changes panel. Each change
+in the page data already points at the scene elements it is about today:
+`render/html/history.go` walks the migrations newest first and keeps a map
+from the names objects had to their names now, so a column added in 0004
+and renamed in 0006 points at the renamed row, and an index dropped later
+points at nothing. The script then only colours: the frames of changed
+boxes, a badge with counts (`new`, `+2 −1 ~1`), a tinted band under
+changed rows and index rows, the edges of changed foreign keys, all in
+diff colours (green added, amber changed, blue renamed), and fades the
+rest. The tooltip of a table or a column says in which migration it
+appeared and last changed.

@@ -1,5 +1,6 @@
-// Package source loads a schema file in any supported format: catalog JSON
-// (internal/source/catalog) or SQL (internal/source/sqldump).
+// Package source loads a schema in any supported format: catalog JSON
+// (internal/source/catalog), SQL (internal/source/sqldump), or a directory
+// of SQL migrations (internal/source/migrations).
 package source
 
 import (
@@ -12,6 +13,7 @@ import (
 
 	"pgdiagram/internal/schema"
 	"pgdiagram/internal/source/catalog"
+	"pgdiagram/internal/source/migrations"
 	"pgdiagram/internal/source/sqldump"
 )
 
@@ -50,9 +52,20 @@ func load(ctx context.Context, r io.Reader, opts Options, limit int64) (*schema.
 }
 
 // LoadFile loads a schema from the named file; "-" reads standard input.
+// A directory is a history of migrations, replayed in order.
 func LoadFile(ctx context.Context, path string, opts Options) (*schema.Schema, error) {
 	if path == "-" {
 		return Load(ctx, os.Stdin, opts)
+	}
+	if st, err := os.Stat(path); err == nil && st.IsDir() {
+		s, err := migrations.Load(ctx, path, migrations.Options{Warn: opts.Warn, MaxBytes: MaxInputBytes})
+		if errors.Is(err, migrations.ErrTooLarge) {
+			err = ErrTooLarge
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		return s, nil
 	}
 	f, err := os.Open(path)
 	if err != nil {

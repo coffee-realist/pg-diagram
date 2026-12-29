@@ -288,3 +288,45 @@ func TestRenderEmbed(t *testing.T) {
 		t.Errorf("stdout is not an iframe of the default height: %.100q", out)
 	}
 }
+func TestMigrationsDirectory(t *testing.T) {
+	t.Parallel()
+	const dir = "../../testdata/migrations"
+	code, stdout, stderr := run(t, "", "inspect", dir, "--changes", "1")
+	if code != 0 {
+		t.Fatalf("inspect: exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"public.customers", "built from 10 migrations, the last 0010 audit log",
+		"0010 audit log (0010_audit_log.up.sql)", "  add relation public.audit_log: table"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("inspect output lacks %q:\n%s", want, stdout)
+		}
+	}
+	if strings.Contains(stdout, "0009 cancelled orders") {
+		t.Error("--changes 1 lists more than the last migration")
+	}
+
+	out := filepath.Join(t.TempDir(), "er.html")
+	code, _, stderr = run(t, "", "render", dir, "--changes", "2", "-o", out)
+	if code != 0 {
+		t.Fatalf("render: exit %d: %s", code, stderr)
+	}
+	page, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), `class="pgd-hn" type="number" min="0" max="10" value="2"`) {
+		t.Error("the page does not start with the last 2 migrations")
+	}
+
+	if code, _, stderr = run(t, "", "render", dir, "--changes", "-1"); code != 2 || !strings.Contains(stderr, "--changes") {
+		t.Errorf("--changes -1: exit %d, stderr %q; want a usage error", code, stderr)
+	}
+	for _, sub := range []string{"render", "inspect"} {
+		_, stdout, _ = run(t, "", sub, "-h")
+		for _, want := range []string{"pgdiagram " + sub + " <schema-file | migrations-dir | -> [flags]", "--changes int"} {
+			if !strings.Contains(stdout, want) {
+				t.Errorf("%s -h lacks %q", sub, want)
+			}
+		}
+	}
+}
