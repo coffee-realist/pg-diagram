@@ -7,12 +7,13 @@ import (
 )
 
 // ALTER TABLE, ALTER FOREIGN TABLE, ALTER VIEW and ALTER MATERIALIZED VIEW
-// with the subcommands of alter_table_cmd. The other ALTER statements,
-// and RENAME, SET SCHEMA and the like, which make other node types, are
-// skipped.
+// with the subcommands of alter_table_cmd, RENAME and SET SCHEMA; ALTER
+// INDEX ... RENAME TO; ALTER TYPE ... ADD VALUE, RENAME VALUE and RENAME
+// TO. The other ALTER statements are skipped.
 
 // alterStmt parses ALTER {TABLE | FOREIGN TABLE | VIEW | MATERIALIZED
-// VIEW} [IF EXISTS] name and its subcommands.
+// VIEW} [IF EXISTS] name and its subcommands, RENAME or SET SCHEMA, and
+// dispatches ALTER INDEX and ALTER TYPE.
 func (g *gram) alterStmt() (pgast.Node, error) {
 	start := g.i
 	g.next() // ALTER
@@ -31,6 +32,10 @@ func (g *gram) alterStmt() (pgast.Node, error) {
 		at.Objtype, only = pgast.ObjectView, false
 	case g.acceptSeq("materialized", "view"):
 		at.Objtype, only = pgast.ObjectMatView, false
+	case g.is("index"):
+		return g.alterIndex(start)
+	case g.is("type"):
+		return g.alterType(start)
 	case t.kind == tQIdent || !alterWords[t.str]:
 		return nil, g.syntaxError()
 	default:
@@ -52,9 +57,19 @@ func (g *gram) alterStmt() (pgast.Node, error) {
 		return nil, err
 	}
 	if g.accept("rename") {
-		return nil, g.renameRest()
+		return g.renameRest(at)
 	}
-	if g.is("set") && g.isAt(1, "schema") || g.is("depends") || g.is("no") && g.isAt(1, "depends") {
+	if g.is("set") && g.isAt(1, "schema") {
+		g.i += 2
+		schema, err := g.colID()
+		if err != nil {
+			return nil, err
+		}
+		return &pgast.AlterObjectSchemaStmt{
+			ObjectType: at.Objtype, Relation: at.Relation, Newschema: schema, MissingOk: at.MissingOk,
+		}, nil
+	}
+	if g.is("depends") || g.is("no") && g.isAt(1, "depends") {
 		g.i = start
 		return g.skipStatement()
 	}
@@ -490,23 +505,35 @@ func (g *gram) replicaIdentity() (*pgast.AlterTableCmd, error) {
 	return cmd, nil
 }
 
-// renameRest checks what follows ALTER TABLE ... RENAME, which does not
-// shape the diagram: TO name, [COLUMN] name TO name or CONSTRAINT name TO
-// name.
-func (g *gram) renameRest() error {
-	if g.accept("to") {
-		_, err := g.colID()
-		return err
-	}
-	if !g.accept("constraint") {
+// renameRest parses what follows ALTER {TABLE | FOREIGN TABLE | VIEW |
+// MATERIALIZED VIEW | INDEX} name RENAME: TO name, [COLUMN] name TO name,
+// or for a table CONSTRAINT name TO name. An index has only the first.
+func (g *gram) renameRest(at *pgast.AlterTableStmt) (pgast.Node, error) {
+	rs := &pgast.RenameStmt{Relation: at.Relation, MissingOk: at.MissingOk}
+	var err error
+	switch {
+	case g.accept("to"):
+		rs.RenameType = at.Objtype
+		if rs.Newname, err = g.colID(); err != nil {
+			return nil, err
+		}
+		return rs, nil
+	case at.Objtype == pgast.ObjectIndex:
+		return nil, g.syntaxError()
+	case at.Objtype == pgast.ObjectTable && g.accept("constraint"):
+		rs.RenameType = pgast.ObjectTabConstraint
+	default:
 		g.accept("column")
+		rs.RenameType, rs.RelationType = pgast.ObjectColumn, at.Objtype
 	}
-	if _, err := g.colID(); err != nil {
-		return err
+	if rs.Subname, err = g.colID(); err != nil {
+		return nil, err
 	}
 	if err := g.expect("to"); err != nil {
-		return err
+		return nil, err
 	}
-	_, err := g.colID()
-	return err
+	if rs.Newname, err = g.colID(); err != nil {
+		return nil, err
+	}
+	return rs, nil
 }

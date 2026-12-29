@@ -400,7 +400,7 @@ func TestHelp(t *testing.T) {
 		{"no arguments", nil, []string{"Available Commands:"}},
 		{"render", []string{"render", "-h"}, []string{
 			"Render reads a schema file",
-			"Usage:\n  pgdiagram render <schema-file | -> [flags]\n\nExamples:\n",
+			"Usage:\n  pgdiagram render <schema-file | migrations-dir | -> [flags]\n\nExamples:\n",
 			"\n  -o, --output stringArray         output file;",
 			"\n      --depth int                  neighbourhood size for --focus, in references (default 1)\n",
 			"\n      --views                      draw views and materialized views (default true)\n",
@@ -410,7 +410,7 @@ func TestHelp(t *testing.T) {
 			"\n  -h, --help                       help for render\n",
 		}},
 		{"help command", []string{"help", "inspect"}, []string{
-			"Usage:\n  pgdiagram inspect <schema-file | -> [flags]\n\nFlags:\n  -h, --help    help for inspect\n      --json    print",
+			"Usage:\n  pgdiagram inspect <schema-file | migrations-dir | -> [flags]\n\nFlags:\n      --changes int   for a migrations directory",
 		}},
 		{"help after errors in arguments", []string{"version", "-h", "extra"}, []string{"pgdiagram version [flags]"}},
 		{"unknown topic", []string{"help", "bogus"}, []string{"Unknown help topic [`bogus`]\nUsage:\n  pgdiagram [command]\n"}},
@@ -428,5 +428,40 @@ func TestHelp(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMigrationsDirectory(t *testing.T) {
+	t.Parallel()
+	const dir = "../../testdata/migrations"
+	code, stdout, stderr := run(t, "", "inspect", dir, "--changes", "1")
+	if code != 0 {
+		t.Fatalf("inspect: exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"public.customers", "built from 10 migrations, the last 0010 audit log",
+		"0010 audit log (0010_audit_log.up.sql)", "  add relation public.audit_log: table"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("inspect output lacks %q:\n%s", want, stdout)
+		}
+	}
+	if strings.Contains(stdout, "0009 cancelled orders") {
+		t.Error("--changes 1 lists more than the last migration")
+	}
+
+	out := filepath.Join(t.TempDir(), "er.html")
+	code, _, stderr = run(t, "", "render", dir, "--changes", "2", "-o", out)
+	if code != 0 {
+		t.Fatalf("render: exit %d: %s", code, stderr)
+	}
+	page, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), `class="pgd-hn" type="number" min="0" max="10" value="2"`) {
+		t.Error("the page does not start with the last 2 migrations")
+	}
+
+	if code, _, stderr = run(t, "", "render", dir, "--changes", "-1"); code != 2 || !strings.Contains(stderr, "--changes") {
+		t.Errorf("--changes -1: exit %d, stderr %q; want a usage error", code, stderr)
 	}
 }

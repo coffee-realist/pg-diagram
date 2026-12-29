@@ -858,6 +858,21 @@ func walkChildren(v Visitor, node Node) {
 		if n.Object != nil {
 			Walk(v, n.Object)
 		}
+	case *DropStmt:
+		for _, c := range n.Objects {
+			Walk(v, c)
+		}
+	case *AlterObjectSchemaStmt:
+		if n.Relation != nil {
+			Walk(v, n.Relation)
+		}
+		if n.Object != nil {
+			Walk(v, n.Object)
+		}
+	case *AlterEnumStmt:
+		for _, c := range n.TypeName {
+			Walk(v, c)
+		}
 	case *CompositeTypeStmt:
 		if n.Typevar != nil {
 			Walk(v, n.Typevar)

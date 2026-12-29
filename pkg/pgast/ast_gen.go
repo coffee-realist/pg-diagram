@@ -2111,6 +2111,9 @@ func (*DefineStmt) node()                {}
 func (*CommentStmt) node()               {}
 func (*CreateFunctionStmt) node()        {}
 func (*RenameStmt) node()                {}
+func (*DropStmt) node()                  {}
+func (*AlterObjectSchemaStmt) node()     {}
+func (*AlterEnumStmt) node()             {}
 func (*CompositeTypeStmt) node()         {}
 func (*CreateEnumStmt) node()            {}
 func (*ViewStmt) node()                  {}
@@ -5983,6 +5986,118 @@ func (x *RenameStmt) GetBehavior() DropBehavior {
 func (x *RenameStmt) GetMissingOk() bool {
 	if x != nil {
 		return x.MissingOk
+	}
+	return false
+}
+
+func (x *DropStmt) GetObjects() []Node {
+	if x != nil {
+		return x.Objects
+	}
+	return nil
+}
+
+func (x *DropStmt) GetRemoveType() ObjectType {
+	if x != nil {
+		return x.RemoveType
+	}
+	return 0
+}
+
+func (x *DropStmt) GetBehavior() DropBehavior {
+	if x != nil {
+		return x.Behavior
+	}
+	return 0
+}
+
+func (x *DropStmt) GetMissingOk() bool {
+	if x != nil {
+		return x.MissingOk
+	}
+	return false
+}
+
+func (x *DropStmt) GetConcurrent() bool {
+	if x != nil {
+		return x.Concurrent
+	}
+	return false
+}
+
+func (x *AlterObjectSchemaStmt) GetObjectType() ObjectType {
+	if x != nil {
+		return x.ObjectType
+	}
+	return 0
+}
+
+func (x *AlterObjectSchemaStmt) GetRelation() *RangeVar {
+	if x != nil {
+		return x.Relation
+	}
+	return nil
+}
+
+func (x *AlterObjectSchemaStmt) GetObject() Node {
+	if x != nil {
+		return x.Object
+	}
+	return nil
+}
+
+func (x *AlterObjectSchemaStmt) GetNewschema() string {
+	if x != nil {
+		return x.Newschema
+	}
+	return ""
+}
+
+func (x *AlterObjectSchemaStmt) GetMissingOk() bool {
+	if x != nil {
+		return x.MissingOk
+	}
+	return false
+}
+
+func (x *AlterEnumStmt) GetTypeName() []Node {
+	if x != nil {
+		return x.TypeName
+	}
+	return nil
+}
+
+func (x *AlterEnumStmt) GetOldVal() string {
+	if x != nil {
+		return x.OldVal
+	}
+	return ""
+}
+
+func (x *AlterEnumStmt) GetNewVal() string {
+	if x != nil {
+		return x.NewVal
+	}
+	return ""
+}
+
+func (x *AlterEnumStmt) GetNewValNeighbor() string {
+	if x != nil {
+		return x.NewValNeighbor
+	}
+	return ""
+}
+
+func (x *AlterEnumStmt) GetNewValIsAfter() bool {
+	if x != nil {
+		return x.NewValIsAfter
+	}
+	return false
+}
+
+func (x *AlterEnumStmt) GetSkipIfNewValExists() bool {
+	if x != nil {
+		return x.SkipIfNewValExists
 	}
 	return false
 }

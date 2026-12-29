@@ -206,6 +206,12 @@ func newNode(name string) Node {
 		return new(CreateFunctionStmt)
 	case "RenameStmt":
 		return new(RenameStmt)
+	case "DropStmt":
+		return new(DropStmt)
+	case "AlterObjectSchemaStmt":
+		return new(AlterObjectSchemaStmt)
+	case "AlterEnumStmt":
+		return new(AlterEnumStmt)
 	case "CompositeTypeStmt":
 		return new(CompositeTypeStmt)
 	case "CreateEnumStmt":
@@ -3328,6 +3334,117 @@ func (x *RenameStmt) UnmarshalJSON(data []byte) error {
 		Newname:      j.Newname,
 		Behavior:     j.Behavior,
 		MissingOk:    j.MissingOk,
+	}
+	return nil
+}
+
+type dropStmtJSON struct {
+	Objects    []jsonNode   `json:"objects,omitempty"`
+	RemoveType ObjectType   `json:"removeType"`
+	Behavior   DropBehavior `json:"behavior"`
+	MissingOk  bool         `json:"missing_ok,omitempty"`
+	Concurrent bool         `json:"concurrent,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *DropStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&dropStmtJSON{
+		Objects:    wrapNodes(x.Objects),
+		RemoveType: x.RemoveType,
+		Behavior:   x.Behavior,
+		MissingOk:  x.MissingOk,
+		Concurrent: x.Concurrent,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *DropStmt) UnmarshalJSON(data []byte) error {
+	var j dropStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = DropStmt{
+		Objects:    unwrapNodes(j.Objects),
+		RemoveType: j.RemoveType,
+		Behavior:   j.Behavior,
+		MissingOk:  j.MissingOk,
+		Concurrent: j.Concurrent,
+	}
+	return nil
+}
+
+type alterObjectSchemaStmtJSON struct {
+	ObjectType ObjectType `json:"objectType"`
+	Relation   *RangeVar  `json:"relation,omitempty"`
+	Object     jsonNode   `json:"object,omitzero"`
+	Newschema  string     `json:"newschema,omitempty"`
+	MissingOk  bool       `json:"missing_ok,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *AlterObjectSchemaStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&alterObjectSchemaStmtJSON{
+		ObjectType: x.ObjectType,
+		Relation:   x.Relation,
+		Object:     jsonNode{x.Object},
+		Newschema:  x.Newschema,
+		MissingOk:  x.MissingOk,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *AlterObjectSchemaStmt) UnmarshalJSON(data []byte) error {
+	var j alterObjectSchemaStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = AlterObjectSchemaStmt{
+		ObjectType: j.ObjectType,
+		Relation:   j.Relation,
+		Object:     j.Object.n,
+		Newschema:  j.Newschema,
+		MissingOk:  j.MissingOk,
+	}
+	return nil
+}
+
+type alterEnumStmtJSON struct {
+	TypeName           []jsonNode `json:"typeName,omitempty"`
+	OldVal             string     `json:"oldVal,omitempty"`
+	NewVal             string     `json:"newVal,omitempty"`
+	NewValNeighbor     string     `json:"newValNeighbor,omitempty"`
+	NewValIsAfter      bool       `json:"newValIsAfter,omitempty"`
+	SkipIfNewValExists bool       `json:"skipIfNewValExists,omitempty"`
+}
+
+// MarshalJSON writes x as libpg_query does, each Node as an object keyed by
+// the name of its struct.
+func (x *AlterEnumStmt) MarshalJSON() ([]byte, error) {
+	return json.Marshal(&alterEnumStmtJSON{
+		TypeName:           wrapNodes(x.TypeName),
+		OldVal:             x.OldVal,
+		NewVal:             x.NewVal,
+		NewValNeighbor:     x.NewValNeighbor,
+		NewValIsAfter:      x.NewValIsAfter,
+		SkipIfNewValExists: x.SkipIfNewValExists,
+	})
+}
+
+// UnmarshalJSON reads x as libpg_query writes it, refusing unknown keys.
+func (x *AlterEnumStmt) UnmarshalJSON(data []byte) error {
+	var j alterEnumStmtJSON
+	if err := decodeStrict(data, &j); err != nil {
+		return err
+	}
+	*x = AlterEnumStmt{
+		TypeName:           unwrapNodes(j.TypeName),
+		OldVal:             j.OldVal,
+		NewVal:             j.NewVal,
+		NewValNeighbor:     j.NewValNeighbor,
+		NewValIsAfter:      j.NewValIsAfter,
+		SkipIfNewValExists: j.SkipIfNewValExists,
 	}
 	return nil
 }

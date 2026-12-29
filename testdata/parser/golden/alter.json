@@ -19,14 +19,14 @@
         },
         {
           "name": "name",
-          "type": "text"
+          "type": "character varying(50)"
         },
         {
           "name": "extra",
           "type": "text"
         },
         {
-          "name": "extra2",
+          "name": "extra3",
           "type": "integer",
           "notNull": true
         }

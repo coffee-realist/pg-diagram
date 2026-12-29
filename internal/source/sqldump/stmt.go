@@ -2,6 +2,7 @@ package sqldump
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -33,6 +34,14 @@ func (p *parser) statement(n pgast.Node) {
 		p.setVariable(n)
 	case *pgast.SelectStmt:
 		p.selectSetConfig(n)
+	case *pgast.DropStmt:
+		p.drop(n)
+	case *pgast.RenameStmt:
+		p.rename(n)
+	case *pgast.AlterObjectSchemaStmt:
+		p.setSchema(n)
+	case *pgast.AlterEnumStmt:
+		p.alterEnum(n)
 	}
 }
 
@@ -185,6 +194,12 @@ func (p *parser) addColumn(r *schema.Relation, cd *pgast.ColumnDef) {
 			col.Default = ""
 		case pgast.ConstrGenerated:
 			col.Generated = deparseExpr(c.GetRawExpr())
+		case pgast.ConstrCheck:
+			name := c.GetConname()
+			if name == "" {
+				name = r.Name.Name + "_" + cd.GetColname() + "_check"
+			}
+			p.noteConstraint(r, name)
 		case pgast.ConstrPrimary,
 			pgast.ConstrUnique,
 			pgast.ConstrForeign:
@@ -211,7 +226,7 @@ func (p *parser) addColumnConstraint(r *schema.Relation, col string, c *pgast.Co
 }
 
 // addConstraint records a table constraint; CHECK, EXCLUDE and the like are
-// not part of the model and are ignored.
+// not part of the model, only their names are noted.
 func (p *parser) addConstraint(r *schema.Relation, c *pgast.Constraint) {
 	switch c.GetContype() {
 	case pgast.ConstrPrimary:
@@ -220,6 +235,10 @@ func (p *parser) addConstraint(r *schema.Relation, c *pgast.Constraint) {
 			return
 		}
 		r.PrimaryKey = cols
+		p.pkNames[r] = c.GetConname()
+		if p.pkNames[r] == "" {
+			p.pkNames[r] = r.Name.Name + "_pkey"
+		}
 		for _, k := range cols {
 			if i := r.Column(k); i >= 0 {
 				r.Columns[i].NotNull = true
@@ -256,6 +275,8 @@ func (p *parser) addConstraint(r *schema.Relation, c *pgast.Constraint) {
 		if len(fk.RefColumns) == 0 {
 			p.pendingRefs = append(p.pendingRefs, pendingRef{rel: r, fk: len(r.ForeignKeys) - 1})
 		}
+	case pgast.ConstrCheck, pgast.ConstrExclusion:
+		p.noteConstraint(r, c.GetConname())
 	}
 }
 
@@ -283,13 +304,20 @@ func sequenceName(table schema.Name, col string) string {
 }
 
 // alterTable handles the ALTER TABLE subcommands that pg_dump uses to add
-// keys, defaults, identities and partitions after the CREATE TABLE.
+// keys, defaults, identities and partitions after the CREATE TABLE, and
+// those of migrations that drop columns and constraints or change column
+// types. A missing relation is reported only for the latter: dumps alter
+// relations that were skipped.
 func (p *parser) alterTable(at *pgast.AlterTableStmt) {
 	if at.GetRelation() == nil {
 		return
 	}
-	r := p.rels[p.refName(at.GetRelation())]
+	n := p.refName(at.GetRelation())
+	r := p.rels[n]
 	if r == nil {
+		if !at.GetMissingOk() && slices.ContainsFunc(at.GetCmds(), removingCmd) {
+			p.warnMissing("relation " + n.String())
+		}
 		return
 	}
 	for _, cn := range at.GetCmds() {
@@ -327,6 +355,27 @@ func (p *parser) alterTable(at *pgast.AlterTableStmt) {
 				r.Columns[i].Generated = "identity"
 				r.Columns[i].NotNull = true
 			}
+		case pgast.ATDropColumn:
+			if r.Column(cmd.GetName()) < 0 {
+				if !cmd.GetMissingOk() {
+					p.warnMissing("column " + cmd.GetName() + " of " + r.Name.String())
+				}
+				continue
+			}
+			p.dropColumns(r, []string{cmd.GetName()}, 0)
+		case pgast.ATDropConstraint:
+			if !p.dropConstraint(r, cmd.GetName()) && !cmd.GetMissingOk() {
+				p.warnMissing("constraint " + cmd.GetName() + " of " + r.Name.String())
+			}
+		case pgast.ATAlterColumnType:
+			tn := as[*pgast.ColumnDef](cmd.GetDef()).GetTypeName()
+			switch {
+			case r.Column(cmd.GetName()) < 0:
+				p.warnMissing("column " + cmd.GetName() + " of " + r.Name.String())
+			case tn != nil:
+				typ, _ := p.formatType(tn)
+				p.setColumnType(r, cmd.GetName(), typ, 0)
+			}
 		case pgast.ATAttachPartition:
 			if pc := as[*pgast.PartitionCmd](cmd.GetDef()); pc != nil && pc.GetName() != nil {
 				if child := p.rels[p.refName(pc.GetName())]; child != nil {
@@ -339,6 +388,16 @@ func (p *parser) alterTable(at *pgast.AlterTableStmt) {
 			}
 		}
 	}
+}
+
+// removingCmd reports whether an ALTER TABLE subcommand is one of those
+// that migrations use to drop columns and constraints or change types.
+func removingCmd(n pgast.Node) bool {
+	switch as[*pgast.AlterTableCmd](n).GetSubtype() {
+	case pgast.ATDropColumn, pgast.ATDropConstraint, pgast.ATAlterColumnType:
+		return true
+	}
+	return false
 }
 
 // createIndex handles CREATE [UNIQUE] INDEX.

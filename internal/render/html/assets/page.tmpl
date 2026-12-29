@@ -15,7 +15,7 @@
 {{end}}
 
 {{- define "root" -}}
-<div id="{{.ID}}" class="pgd-root pgd-{{.Mode}}{{if .NoJS}} pgd-nojs{{end}}"{{if .Inline}} tabindex="0" role="group" aria-label="{{.Title}}"{{end}}>
+<div id="{{.ID}}" class="pgd-root pgd-{{.Mode}}{{if .NoJS}} pgd-nojs{{end}}{{if .Migrations}} pgd-hashist{{end}}"{{if .Inline}} tabindex="0" role="group" aria-label="{{.Title}}"{{end}}>
 <style>{{.CSS}}</style>
 <div class="pgd-canvas">{{.SVG}}</div>
 <div class="pgd-bar pgd-panel">
@@ -35,7 +35,18 @@
   <div class="pgd-items">{{.Legend}}</div>
   <p class="pgd-hint">Drag to pan, <span class="pgd-wheel">{{if .Inline}}Ctrl + wheel{{else}}wheel{{end}}</span> to zoom. Hover a table or line to trace it, click to pin, Esc to clear.</p>
 </details>
-<div class="pgd-stats">{{.Stats}}</div>
+{{if .Migrations}}<details class="pgd-hist pgd-panel"{{if not .Inline}} open{{end}}>
+  <summary>Changes <span class="pgd-hsum"></span></summary>
+  <div class="pgd-hctl">
+    <label>Last <input class="pgd-hn" type="number" min="0" max="{{.Migrations}}" value="{{.Recent}}"> of {{.Migrations}} migrations</label>
+    <button type="button" class="pgd-hfit" title="Zoom to the changes">Show</button>
+  </div>
+  <input class="pgd-hr" type="range" min="0" max="{{.Migrations}}" value="{{.Recent}}" aria-label="Latest migrations to highlight">
+  <div class="pgd-hkey"><span><i class="add"></i>added</span><span><i class="chg"></i>changed</span><span><i class="ren"></i>renamed</span><label><input type="checkbox" class="pgd-hf" checked>fade the rest</label></div>
+  <ol class="pgd-hlist"></ol>
+  <p class="pgd-hint">Click a migration to highlight the changes since it, hover it to see it alone. Keys <b>[</b> and <b>]</b>: fewer or more.</p>
+</details>
+{{end}}<div class="pgd-stats">{{.Stats}}</div>
 <div class="pgd-tip pgd-panel" role="tooltip" hidden></div>
 <div class="pgd-toast" aria-hidden="true">Ctrl + scroll to zoom</div>
 <script type="application/json" class="pgd-data">{{.Data}}</script>

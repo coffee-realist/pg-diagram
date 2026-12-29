@@ -201,6 +201,38 @@ type RenameStmt struct {
 	MissingOk    bool         `json:"missing_ok,omitempty"`
 }
 
+// DropStmt is DROP of objects of one kind: tables, views, indexes, types,
+// schemas and the like. Objects holds a List of names per relation, a
+// TypeName per type or a String per schema.
+type DropStmt struct {
+	Objects    []Node       `json:"objects,omitempty"`
+	RemoveType ObjectType   `json:"removeType"`
+	Behavior   DropBehavior `json:"behavior"`
+	MissingOk  bool         `json:"missing_ok,omitempty"`
+	Concurrent bool         `json:"concurrent,omitempty"`
+}
+
+// AlterObjectSchemaStmt is ALTER ... SET SCHEMA: Relation names a relation,
+// Object any other object.
+type AlterObjectSchemaStmt struct {
+	ObjectType ObjectType `json:"objectType"`
+	Relation   *RangeVar  `json:"relation,omitempty"`
+	Object     Node       `json:"object,omitempty"`
+	Newschema  string     `json:"newschema,omitempty"`
+	MissingOk  bool       `json:"missing_ok,omitempty"`
+}
+
+// AlterEnumStmt is ALTER TYPE name ADD VALUE, with NewVal the new label, or
+// RENAME VALUE OldVal TO NewVal.
+type AlterEnumStmt struct {
+	TypeName           []Node `json:"typeName,omitempty"`
+	OldVal             string `json:"oldVal,omitempty"`
+	NewVal             string `json:"newVal,omitempty"`
+	NewValNeighbor     string `json:"newValNeighbor,omitempty"`
+	NewValIsAfter      bool   `json:"newValIsAfter,omitempty"`
+	SkipIfNewValExists bool   `json:"skipIfNewValExists,omitempty"`
+}
+
 // CompositeTypeStmt is CREATE TYPE name AS (columns).
 type CompositeTypeStmt struct {
 	Typevar    *RangeVar `json:"typevar,omitempty"`
